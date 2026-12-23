@@ -2,16 +2,13 @@
 <header><div class="wrap bar"><strong><img src=mark.svg width=43>Lab<span>Turno</span></strong><nav></nav><img width=142 src=logo.jpg alt="Hospital Departamental San Rafael de Zarzal"></div></header>
 
 <div class=wrap id=net role=status style="margin-top:16px;font-weight:600"></div>
-<main class=wrap><article style="max-width:520px;margin:6vh auto">
+<div class=wrap><small>Acceso público · Cualquier persona puede ver y modificar los registros. No ingreses datos personales ni de pacientes.</small></div><main class=wrap><article style="max-width:520px;margin:6vh auto">
 <h1>LabTurno</h1><p id=info>Abriendo el laboratorio…</p>
-<div id=setup hidden><p>Selecciona una sola vez el archivo privado del laboratorio en este navegador. El archivo se lee en tu equipo.</p>
-<label class="hint">Acceso del laboratorio<input type=file id=file accept=".html"></label>
-<button class=link id=local>Consultar registros locales anteriores</button></div>
 <noscript>Activa JavaScript para abrir LabTurno.</noscript></article></main><dialog></dialog>
 <script>
-const bootKey=location.hash.match(/^#lab=([a-f0-9]{64})$/)?.[1]
-if(bootKey) history.replaceState(null,'',location.pathname)
+if(location.hash.startsWith('#lab='))history.replaceState(null,'',location.pathname)
+try{localStorage.removeItem('labturno.access.v2')}catch{}
 setTimeout(()=>{const el=document.getElementById('info');if(el&&el.textContent.startsWith('Abriendo'))el.textContent='La carga está tardando. Comprueba internet y recarga la página.'},12000)
 </script>
 <script src="icons.js"></script><script src="zip.js"></script><script src="export.js"></script>
-<script type=module src="sync-bundle.js?v=interno2"></script></html>
+<script type=module src="sync-bundle.js?v=directo3"></script></html>

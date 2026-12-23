@@ -1,41 +1,36 @@
 import {app} from './firebase-config.js'
 import {initializeFirestore,collection,doc,runTransaction,serverTimestamp,onSnapshot} from 'firebase/firestore'
-const cacheKey='labturno.access.v2'
+
 const info=document.querySelector('#info')
-const setup=document.querySelector('#setup')
+
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=interno2'
+ script.src='main.js?v=directo3'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
-function setupDevice(){
- info.textContent='Vincula este equipo para ver los registros compartidos.'
- setup.hidden=false
- document.querySelector('#file').onchange=async event=>{
- const file=event.target.files[0]
- if(!file)return
- const code=(await file.text()).match(/[a-f0-9]{64}/g)||[]
- for(const value of code){
- if(await valid(value)){setup.hidden=true;connect(value);return}
+function parseRecord(key,content){
+ const obj=JSON.parse(content,(key,v)=>{
+ if(['__proto__','constructor','prototype'].includes(key))throw Error()
+ return v
+ })
+ const equipment=e=>e&&typeof e.name==='string'&&['°C','%'].includes(e.unit)&&[e.min,e.max,e.factor].every(Number.isFinite)
+ if(key==='config'){
+ if(!Array.isArray(obj.eq)||obj.eq.length!==5||!obj.eq.every(equipment)||!Array.isArray(obj.audit))throw Error()
+ return {eq:obj.eq,audit:obj.audit}
  }
- info.textContent='Selecciona LabTurno-interno.html o Acceso-LabTurno.html.'
+ if(!obj.days||Array.isArray(obj.days)||typeof obj.days!=='object'||!Array.isArray(obj.turns))throw Error()
+ for(const [d,rs] of Object.entries(obj.days)){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!d.startsWith(key)||!Array.isArray(rs)||rs.length>2)throw Error()
+ for(const r of rs)if(r&&(!Array.isArray(r.items)||r.items.length!==5||!r.items.every(v=>equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))||typeof r.time!=='string'))throw Error()
  }
- document.querySelector('#local').onclick=()=>startApp()
-}
-async function valid(value){
- if(!value||!/^[a-f0-9]{64}$/.test(value))return false
- const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
- return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')==='5caa491c6dfbbf6e3a9d9e7da3057fc0d0bb27eafde2c53eae5acaeb731e6688'
+ for(const t of obj.turns){
+ if(typeof t.day!=='string'||!t.day.startsWith(key)||!Array.isArray(t.stock)||!t.stock.every(Number.isSafeInteger)||!Array.isArray(t.checks)||!t.checks.every(c=>['Cumple','No cumple'].includes(c))||!Array.isArray(t.changes)||!Array.isArray(t.notes))throw Error()
+ }
+ return obj
 }
 async function boot(){
- let room=bootKey
- try{room||=localStorage.getItem(cacheKey)}catch{}
- if(await valid(room))connect(room)
- else setupDevice()
-}
-function connect(room){
- try{localStorage.setItem(cacheKey,room)}catch{}
+ const room='directo'
  info.textContent='Consultando los registros compartidos…'
  const store=initializeFirestore(app,{experimentalAutoDetectLongPolling:true})
 const records=collection(store,'labturno',room,'registros')
@@ -53,7 +48,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  const result={days:{},turns:[],audit:[]},incoming={}
  for(const item of snap.docs){
  incoming[item.id]=item.data().content
- const part=JSON.parse(incoming[item.id])
+ const part=parseRecord(item.id,incoming[item.id])
  if(item.id==='config')Object.assign(result,part)
  else {Object.assign(result.days,part.days);result.turns.push(...part.turns)}
  }
@@ -104,9 +99,9 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
 
  startApp()
  }
- onSnapshot(records,{includeMetadataChanges:true},update,err=>{
+ onSnapshot(records,{includeMetadataChanges:true},snap=>update(snap).catch(()=>{main.inert=true;status('Hay un registro no válido. Se detuvo el guardado para proteger los datos.','#aa3131')}),err=>{
  status('No se pudo conectar · '+err.code+' · Recarga la página.','#aa3131')
- setup.hidden=false
+ main.inert=true
  })
 }
-boot().catch(()=>{info.textContent='No se pudo abrir la conexión. Vuelve a abrir el acceso privado.'})
+boot().catch(()=>{info.textContent='No se pudo abrir la conexión. Recarga la página.'})
