@@ -17,6 +17,7 @@ function modal(title,body,large=false){
  dlg.className=large?'large':''
  dlg.innerHTML='<div class=row><h2>'+title+'</h2>'+btn('','x','dlg.close()','compact')+'</div>'+body
  if(!dlg.open)dlg.showModal()
+ watchMarkers(dlg)
  icons()
 }
 function scene(i){
@@ -191,32 +192,41 @@ function configure(f,j){
 }
 const extras=new Set()
 const last=()=>turns.at(-1),stockText=t=>groups.map((g,i)=>g+' '+t.stock[i]).join(' · ')
-function bulletList(text,editing=false){
- const lines=String(text??'').split(/\r?\n/).map(s=>s.replace(/^\s*(?:•\s*)+/,''))
- return (editing?lines:lines.map(s=>s.trim()).filter(Boolean)).map(s=>'• '+s).join('\n')
+function pendingLines(text){
+ return String(text??'').split(/\r?\n/).map(s=>s.replace(/^\s*(?:•\s*)+/,''))
+}
+function bulletList(text){
+ return pendingLines(text).map(s=>s.trim()).filter(Boolean).map(s=>'• '+s).join('\n')
+}
+function showList(text){
+ return '<ul class="taskList">'+map(pendingLines(text),s=>'<li>'+esc(s)+'</li>')+'</ul>'
+}
+function pendingEditor(text='',hidden=false){
+ return `<span class="taskEditor" ${hidden?'hidden':''}><textarea aria-label="Pendientes" name=note ${hidden?'hidden disabled':''} oninput="formatPending(this)" onscroll="scrollMarkers(this)" title="Un pendiente por línea. No incluyas datos de pacientes.">${esc(pendingLines(text).join('\n'))}</textarea><span aria-hidden="true" class="markers"></span></span>`
+}
+// Mirror the wrapping of the native text area, with markers outside its text.
+function scrollMarkers(el){
+ const markers=el.nextElementSibling
+ markers.style.transform='translateY('+(-el.scrollTop)+'px)'
 }
 function formatPending(el){
- const raw=el.value,formatted=bulletList(raw,true)
  el.setCustomValidity('')
- if(raw===formatted)return
- const cursor=bulletList(raw.slice(0,el.selectionStart),true).length
- el.value=formatted
- el.setSelectionRange(cursor,cursor)
+ const markers=el.nextElementSibling
+ markers.style.width=el.clientWidth+'px'
+ markers.innerHTML=map(el.value.split('\n'),line=>'<span>'+esc(line)+'</span>')
+ scrollMarkers(el)
 }
-function pendingBackspace(event){
- const el=event.target,pos=el.selectionStart
- if(event.inputType!=='deleteContentBackward'||!event.cancelable||pos!==el.selectionEnd)return
- const start=el.value.lastIndexOf('\n',pos-1)+1
- if(pos>start+2)return
- event.preventDefault()
- if(start)el.setRangeText('',start-1,start+2,'end')
- else el.setSelectionRange(2,2)
- el.dispatchEvent(new Event('input',{bubbles:true}))
+const markerObserver=new ResizeObserver(entries=>entries.forEach(({target})=>{
+ if(target.isConnected&&target.clientWidth)formatPending(target)
+}))
+function watchMarkers(root){
+ const el=root.querySelector('.taskEditor textarea')
+ if(el)markerObserver.observe(el)
 }
 function togglePending(select){
  const el=select.form.note
  el.required=select.value==='Sí'
- el.disabled=el.hidden=!el.required
+ el.parentElement.hidden=el.disabled=el.hidden=!el.required
  if(el.required)formatPending(el)
 }
 function pendingText(t,compact=false){
@@ -230,7 +240,7 @@ function summary(t){
  const pending=pendingText(t)
  return `<div class=report>
  <div class="row identity"><div><small>Entregó</small><strong>${esc(t.who)}</strong></div><div>Turno · ${esc(t.shift)}<small>${esc(t.time)}</small></div></div>
- <div class=alerts><div class="${pending?'attention':'ok'}"><b>${ic('clipboard-check')} Pendientes</b><div>${esc(pending||'Sin pendientes')}</div></div>
+ <div class=alerts><div class="${pending?'attention':'ok'}"><b>${ic('clipboard-check')} Pendientes</b><div>${pending.startsWith('• ')?showList(pending):esc(pending||'Sin pendientes')}</div></div>
  <div class=notes><b>${ic('message-square-plus')} Notas adicionales · ${t.notes.length}</b>${map(t.notes,n=>'<div>'+esc(n)+'</div>')||'<div>Sin notas adicionales</div>'}</div></div>
  <h3>Verificación del turno</h3>${map(criteria,(c,i)=>`<div class=review>${c}<b class="${t.checks[i]==='Cumple'?'ok':'attention'}">${t.checks[i]==='Cumple'?'✓':'!'} ${esc(t.checks[i])}</b></div>`)}
  <h3>Unidades de sangre</h3><div class=bags>${map(groups,(g,i)=>i<2||t.stock[i]?`<span>${g} <b>${t.stock[i]}</b></span>`:'')}</div>
@@ -254,7 +264,7 @@ function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select><textarea hidden disabled aria-label="Pendientes" oninput="if(!event?.isComposing)formatPending(this)" oncompositionend="formatPending(this)" onbeforeinput="pendingBackspace(event)" title="Un pendiente por línea. No incluyas datos de pacientes." name=note></textarea></label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
@@ -291,7 +301,7 @@ function render(){
  $('nav button:last-child').ariaLabel='Configuración'
  $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1><p>${ic('calendar-days')}${cap(format(today,{dateStyle:'full'}))}</p></div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
- restoreTurn();icons()
+ restoreTurn();watchMarkers($('main'));icons()
 }
 let chartMonth=month
 render()
@@ -435,7 +445,7 @@ function editShift(d,i){
  <label>Jornada<select name=shift>${choices(['Día','Tarde','Noche'],shift)}</select></label>
  ${map(criteria,(c,j)=>`<label>${c}<select required name=c${j}>${choices(['','Cumple','No cumple'],t?.checks[j])}</select></label>`)}
  <div class=stock>${map(groups,(g,j)=>`<label>${g}<input required min=0 type=number name=b${j} value="${t?.stock[j]??''}"></label>`)}</div>
- <label>Pendientes<textarea aria-label="Pendientes" oninput="if(!event?.isComposing)formatPending(this)" oncompositionend="formatPending(this)" onbeforeinput="pendingBackspace(event)" name=note>${esc(bulletList(t?.note,true))}</textarea></label>
+ <label>Pendientes${pendingEditor(t?.note)}</label>
  <label>Notas adicionales · una por línea<textarea name=notes>${esc(t?.notes.join('\n'))}</textarea></label>
  <label>Quién recibe<input name=by value="${esc(t?.by)}"></label><label>Fecha y hora de recepción<input type=datetime-local name=when value="${esc(t?.received?.replace(' ','T')||'')}"></label>
  <label>Qué recibió<textarea name=what>${esc(t?.what)}</textarea></label>
@@ -468,10 +478,10 @@ function preferredPage(){
 }
 function recent(){
  const label=d=>cap(format(d,{weekday:'long',day:'numeric',month:'short'}))
- return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-2).reverse(),t=>{
+ return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-2).reverse(),(t,i)=>{
  const note=pendingText(t,true),received=t.received?.slice(0,10)
  const target=received&&received!==t.day?' → '+label(received):''
- return `<div class="${note?'wait':'clear'}"><b>${label(t.day)} · ${esc(t.shift)}${target}</b><div>${note?esc(note):'Sin pendientes'}</div></div>`
+ return `<div class="${note?(i?'earlier':'latest'):'clear'}"><b>${label(t.day)} · ${esc(t.shift)}${target}</b><div>${note?showList(note):'Sin pendientes'}</div></div>`
  })+'</div>':''
 }
 function labArt(){

@@ -161,3 +161,14 @@ select:is([name=who],[name=by]):valid,.field select[name=who]:disabled,
  font-weight:700;color:#112849;-webkit-text-fill-color:#112849;opacity:1
 }
 .pending textarea[name=note],dialog textarea[aria-label="Pendientes"],.alerts>div:first-child>div,.recent .wait>div{line-height:1.6}
+.taskEditor{display:block;position:relative;grid-column:1/-1;width:100%;overflow:hidden;border-radius:11px}
+.taskEditor[hidden]{display:none}
+.taskEditor:focus-within{box-shadow:0 0 0 2px #86b6ff}
+.taskEditor textarea[name=note],.taskEditor .markers{display:block;font:400 14px/1.6 Inter,sans-serif;white-space:pre-wrap;overflow-wrap:break-word;padding:12px 12px 12px 29px;letter-spacing:normal;text-align:left}
+.taskEditor textarea[name=note]{outline:none;resize:vertical}
+.taskEditor .markers{pointer-events:none;position:absolute;left:1px;top:1px;color:transparent;user-select:none}
+.markers>span{display:block;position:relative;min-height:1.6em}
+.markers>span:before{content:'•';color:#193457;position:absolute;left:-15px}
+.taskList{padding:0 0 0 1.18em;margin:0;line-height:1.6;white-space:normal;overflow-wrap:anywhere}
+.recent .latest{background:#fff0db;color:#854111;border-left:4px solid #ef9c48}
+.recent .earlier{background:#e7f1ff;color:#24528b;border-left:4px solid #79a6df}
