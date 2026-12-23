@@ -172,3 +172,21 @@ select:is([name=who],[name=by]):valid,.field select[name=who]:disabled,
 .taskList{padding:0 0 0 1.18em;margin:0;line-height:1.6;white-space:normal;overflow-wrap:anywhere}
 .recent .latest{background:#fff0db;color:#854111;border-left:4px solid #ef9c48}
 .recent .earlier{background:#e7f1ff;color:#24528b;border-left:4px solid #79a6df}
+.recent>div>b{font-size:14px;margin:0}
+.recent time{display:block;font-size:12px;font-weight:500;margin:3px 0 6px}
+header{position:relative;isolation:isolate}
+.microflora{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:-1;background:linear-gradient(110deg,#f7fbff,white 47%,#f4fbfb)}
+.microflora .micro{position:absolute;height:auto;color:#4696cf;opacity:.17;transform:translate(-50%,-50%) rotate(var(--tilt))}
+.micro:nth-child(odd){color:#1ca8a1;opacity:.2}
+.micro:nth-child(3n){opacity:.13;filter:blur(.45px)}
+@media(prefers-reduced-motion:no-preference){
+ .microflora .micro{animation:floatCell 16s ease-in-out infinite alternate}
+ .microflora .micro:nth-child(odd){animation-duration:12s;animation-direction:alternate-reverse}
+ @keyframes floatCell{
+ from{transform:translate(-80%,-78%) rotate(calc(var(--tilt) - 16deg))}
+ 48%{transform:translate(-45%,-24%) rotate(calc(var(--tilt) + 5deg))}
+ to{transform:translate(-13%,-65%) rotate(calc(var(--tilt) + 24deg))}
+ }
+}
+@media(max-width:950px){.microflora{bottom:48%}.microflora .micro{opacity:.14}}
+@media(max-width:550px){.microflora .micro{display:none}.microflora .micro:nth-child(5),.microflora .micro:nth-child(6){display:block;left:52%!important;top:32%!important}.microflora .micro:nth-child(6){left:57%!important;top:74%!important}}

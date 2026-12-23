@@ -481,7 +481,7 @@ function recent(){
  return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-2).reverse(),(t,i)=>{
  const note=pendingText(t,true),received=t.received?.slice(0,10)
  const target=received&&received!==t.day?' → '+label(received):''
- return `<div class="${note?(i?'earlier':'latest'):'clear'}"><b>${label(t.day)} · ${esc(t.shift)}${target}</b><div>${note?showList(note):'Sin pendientes'}</div></div>`
+ return `<div class="${note?(i?'earlier':'latest'):'clear'}"><b>Entrega del turno de ${esc(String(t.shift).toLowerCase())}</b><time>${label(t.day)}${target}</time><div>${note?showList(note):'Sin pendientes'}</div></div>`
  })+'</div>':''
 }
 function labArt(){
