@@ -98,3 +98,4 @@ aside:has(>article:only-child){display:block}
 .review{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #edf1f7;font-size:14px}
 .review b{font-size:12px;white-space:nowrap;padding:4px 10px;border-radius:20px}
 @media(max-width:560px){.alerts{grid-template-columns:1fr}.turnColumn .handover{padding:12px}.handover .line,.handover .pending{grid-template-columns:1fr 112px}.handover label b{font-size:14px}.review{font-size:12px}.turnColumn .pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.recent .wait,.report .alerts .attention{background:#ffe5e7;color:#a01632;border-left:4px solid #e13250}

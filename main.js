@@ -146,8 +146,15 @@ function configure(f,j){
 }
 const extras=new Set()
 const last=()=>turns.at(-1),stockText=t=>groups.map((g,i)=>g+' '+t.stock[i]).join(' · ')
+function pendingText(t,compact=false){
+ const original=String(t.note||'').trim()
+ const notes=t.notes.map(n=>String(n).trim()).filter(Boolean)
+ if(!notes.length)return original
+ if(compact)return [original,...notes].filter(Boolean).join(' · ')
+ return original||(notes.length===1?'Revisar la nota adicional':'Revisar las notas adicionales')
+}
 function summary(t){
- const pending=String(t.note||'').trim()
+ const pending=pendingText(t)
  return `<div class=report>
  <div class="row identity"><div><small>Entregó</small><strong>${esc(t.who)}</strong></div><div>Turno · ${esc(t.shift)}<small>${esc(t.time)}</small></div></div>
  <div class=alerts><div class="${pending?'attention':'ok'}"><b>${ic('clipboard-check')} Pendientes</b><div>${esc(pending||'Sin pendientes')}</div></div>
@@ -185,7 +192,7 @@ function deliver(f){turnDraft=[];extras.clear();
  groups.forEach((g,i)=>{if(f['q'+i]){let n=stock[i]-last().stock[i];changes.push(g+' '+(n>0?'+':'')+n+' · '+(f['q'+i].value==='Sí'?(n>0?'Ingreso':'Transfusión'):f['r'+i].value))}})
  turns.push({day:today,time:stamp(),who:f.who.value,shift:f.shift.value,checks:criteria.map((c,i)=>f['c'+i].value),stock,changes,note:f.note.disabled?'':f.note.value,notes:[]});persist()
 }
-function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();rememberTurn();last().notes.push(stamp()+\' · \'+this.note.value);persist()"><label>Nota de entrega<textarea name=note required></textarea></label><button class=primary>Agregar nota</button></form>')}
+function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();if(!this.note.value.trim())return;rememberTurn();last().notes.push(stamp()+\' · \'+this.note.value);persist()"><label>Nota de entrega<textarea name=note required></textarea></label><button class=primary>Agregar nota</button></form>')}
 function receive(f){if(f.what.value==='No recibí nada'&&!confirm('Se registrará que no recibiste nada y se habilitará la próxima entrega. ¿Continuar?'))return;turnDraft=[];Object.assign(last(),{by:f.by.value,what:[f.what.value,f.comments.value.trim()].filter(Boolean).join(" · "),received:stamp()});persist()}
 let turnDraft=[]
 function rememberTurn(){
@@ -350,7 +357,7 @@ function preferredPage(){
 function recent(){
  const label=d=>cap(format(d,{weekday:'long',day:'numeric',month:'short'}))
  return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-2).reverse(),t=>{
- const note=String(t.note||'').trim(),received=t.received?.slice(0,10)
+ const note=pendingText(t,true),received=t.received?.slice(0,10)
  const target=received&&received!==t.day?' → '+label(received):''
  return `<div class="${note?'wait':'clear'}"><b>${label(t.day)} · ${esc(t.shift)}${target}</b><div>${note?'Pendiente · '+esc(note):'Sin pendientes'}</div></div>`
  })+'</div>':''
