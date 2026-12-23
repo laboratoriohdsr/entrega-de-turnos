@@ -57,6 +57,8 @@ async function excel(k){
  if(!k)eq.forEach((e,j)=>{
  const series=[{},{}]
  let data={G7:m,I6:e.factor,D7:e.name,F7:'MIN: '+e.min+e.unit+' - MAX: '+e.max+e.unit}
+ const label=e.unit==="%"?"Humedad":"Medición"
+ Object.assign(data,{F6:"TOLERANCIA ("+e.unit+")",H6:"FACTOR DE CORRECCIÓN ("+e.unit+")",H8:label+" AM ("+e.unit+")",I8:label+" PM ("+e.unit+")"})
  for(let [d,rs] of Object.entries(days))if(within(d)&&d.startsWith(m)){
  let row=8+Number(d.slice(-2)),notes=[]
  rs.forEach((r,i)=>{if(!r)return
@@ -87,6 +89,7 @@ async function excel(k){
  }).join('')
  return part.replace(/<c:numCache>[\s\S]*?<\/c:numCache>/,'<c:numCache><c:formatCode>0.00</c:formatCode><c:ptCount val="31"/>'+points+'</c:numCache>')
  })
+ xml=xml.replace(/TEMPERATURA \([^)]*\)/g,label+" ("+e.unit+")")
  z[chartKey]=fflate.strToU8(xml)
 
  })

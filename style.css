@@ -34,3 +34,20 @@
 #trend .flex,#trend .row{flex-wrap:wrap}
 #trend svg{fill:#506688;font-size:16px}
 #trend .flex{font-size:13px;justify-content:center}
+.graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:15px}
+.graphs article{position:relative;margin:0}
+.graphs h3{margin-bottom:12px;color:#1c4684}
+.graphs circle{cursor:pointer;stroke:white;stroke-width:1}
+.graphs circle:hover,.graphs circle:focus{stroke:#18305c;stroke-width:3;outline:none}
+.graphs output{position:absolute;transform:translate(-50%,-120%);background:#142e54;color:white;padding:7px 10px;border-radius:9px;font-size:13px;pointer-events:none;white-space:nowrap}
+.handover .line,.handover .pending{display:grid;grid-template-columns:minmax(0,310px) 135px;justify-content:start;gap:14px}
+.handover .pending textarea{grid-column:1/-1}
+.handover label b{font-size:18px}
+.handover .pair{max-width:530px}
+.tabs{flex-wrap:wrap}
+.records{display:flex;gap:5px;align-items:center;border-bottom:1px solid #edf1f8}
+.records button:first-child{flex:1;justify-content:start;text-align:left}
+.records button+button{color:#bd3845}
+@media(max-width:850px){.graphs{grid-template-columns:1fr}}
+@media(max-width:550px){.handover .line,.handover .pending{grid-template-columns:1fr 115px;gap:6px}.tabs button{flex-basis:42%}}
+#trend svg{display:block;width:100%;height:auto}#trend circle{touch-action:manipulation}

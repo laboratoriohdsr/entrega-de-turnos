@@ -5,7 +5,7 @@ const info=document.querySelector('#info')
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab5'
+ script.src='main.js?v=lab6'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -14,7 +14,7 @@ function parseRecord(key,content){
  if(['__proto__','constructor','prototype'].includes(key))throw Error()
  return v
  })
- const equipment=e=>e&&typeof e.name==='string'&&['°C','%'].includes(e.unit)&&[e.min,e.max,e.factor].every(Number.isFinite)
+ const equipment=e=>e&&typeof e.name==='string'&&['°C','%','°F','K','hPa','mmHg','ppm','mg/L','pH','lux','mL'].includes(e.unit)&&[e.min,e.max,e.factor].every(Number.isFinite)
  if(key==='config'){
  if(!Array.isArray(obj.eq)||obj.eq.length<5||!obj.eq.every(equipment)||!Array.isArray(obj.audit))throw Error()
  if(obj.people&&(!Array.isArray(obj.people)||!obj.people.every(p=>typeof p.name==='string'&&[0,1,2,3].includes(p.role))))throw Error()
@@ -77,6 +77,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  function month(d){return parts[d.slice(0,7)]??={days:{},turns:[]}}
  for(const [d,rs] of Object.entries(data.days))month(d).days[d]=rs
  for(const t of data.turns)month(t.day).turns.push(t)
+ for(const key of Object.keys(original))if(key!=='config')month(key)
  try{
  await runTransaction(store,async tx=>{
  const head=await tx.get(doc(records,'config'))
