@@ -1,0 +1,115 @@
+const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),ic=x=>'<i data-lucide="'+x+'"></i>',icons=()=>lucide.createIcons(),map=(a,f)=>a.map(f).join(''),btn=(name,icon,action,cls='')=>`<button type=button class="${cls}" onclick="${action}" aria-label="${name||icon}">${ic(icon)}${name}</button>`
+const now=()=>new Date(Date.now()-18000000).toISOString(),today=now().slice(0,10),date=d=>new Date(d+'T12:00:00'),format=(d,opt)=>date(d).toLocaleDateString('es-CO',opt),cap=s=>s[0].toUpperCase()+s.slice(1),pad=n=>String(n).padStart(2,'0'),stamp=()=>now().slice(0,16).replace('T',' '),round=n=>Number(n.toFixed(5))
+let month=today.slice(0,7),page=0,old=localStorage.labturno
+const db=JSON.parse(old||'null')||{days:{},turns:[],audit:[],eq:['Nevera de reactivos','Nevera de muestras','Nevera de hemocomponentes','Temperatura ambiente','Humedad relativa'].map((name,i)=>({name,min:[2,2,2,15,40][i],max:[8,8,6,25,60][i],factor:i===4?6.4:1.2,unit:i===4?'%':'°C'}))}
+const eq=db.eq,days=db.days,turns=db.turns,period=['AM','PM'],criteria=['Equipos y mantenimientos al día','Controles de equipos al día','Stock de unidades de sangre actualizado','Entrega de muestras y papelería pendiente'],groups=['O+','O−','A+','A−','B+','B−','AB+','AB−']
+function persist(){
+ if(localStorage.labturno!==old||today!==now().slice(0,10)){alert('Cambió la fecha o hay nuevos datos. Recarga para continuar.');location.reload();return}
+ try{localStorage.labturno=JSON.stringify(db);old=localStorage.labturno}catch{alert('No se pudo guardar. Almacenamiento lleno.');location.reload();return}
+ dlg.close();render()
+}
+function modal(title,body,large=false){
+ dlg.className=large?'large':''
+ dlg.innerHTML='<div class=row><h2>'+title+'</h2>'+btn('','x','dlg.close()','compact')+'</div>'+body
+ if(!dlg.open)dlg.showModal()
+ icons()
+}
+function scene(i){
+ let c=i?['#ffd79e','#ffae61','#ff9560','#ed714b','#fffae1']:['#badfff','#86c1f7','#62a7ed','#478cde','#ffcf60']
+ return `<svg class=scene viewBox="0 0 300 102" preserveAspectRatio="none"><defs><linearGradient id="g${i}"><stop stop-color="${c[0]}" stop-opacity="0"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs><rect width="300" height="102" fill="url(#g${i})"/><circle cx="236" cy="${i?65:45}" r="32" fill="#fff" opacity=".25"/><circle cx="236" cy="${i?65:45}" r="23" fill="${c[4]}"/><path d="M160 37h42q-2-7-10-6q-10-15-20 0q-10-1-12 6M258 22h33q-5-7-11-5q-11-10-16 1z" fill="white" opacity=".8"/><path fill="${c[1]}" d="M100 102Q165 40 207 62T300 48V102"/><path fill="${c[2]}" d="M120 102Q160 72 192 79T255 74T300 62V102"/><path fill="${c[3]}" d="M164 102Q195 82 224 90T300 74V102"/></svg>`
+}
+const dot=s=>'<i class="dot s'+s+'"></i>',status=d=>days[d]||[],legend='<div class=legend>'+map([['Completo',3],['Sin registro',0],['Solo AM',1],['Solo PM',2]],([t,n])=>'<span>'+dot(n)+t+'</span>')+'</div>'
+function calendar(big=false){
+ let start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
+ return `<div class=row><h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,'+big+')')}${btn('','chevron-right','move(1,'+big+')')}</div></div><div class="week ${big?'big':''}">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],x=>'<b>'+x+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}${map(Array.from({length:count},(_,i)=>i+1),n=>{
+ let d=month+'-'+pad(n),r=status(d),s=d>today?4:!!r[0]+2*!!r[1],ts=turns.filter(t=>t.day===d),label=['Sin registro','Solo AM','Solo PM','Completo',''][s]
+ return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`<small>${label}</small>${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
+ })}</div>${legend}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
+}
+function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
+function expand(){modal('Calendario de actividad','<br>'+calendar(true),true)}
+function detail(d){
+ modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+'<h3>Temperaturas</h3>'+map(period,(p,i)=>{
+ let r=status(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+r.time+map(r.items,v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'<h3>Turnos</h3>'+(map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>'))
+}
+const outside=v=>v.value<v.min||v.value>v.max
+function field(body,icon=''){return '<div class=field>'+(icon?ic(icon):'')+body+'</div>'}
+function temperatures(){
+ let r=status(today)
+ return '<section class=matrix><div class=head><h2>Equipo / Área<small>Rango permitido</small></h2></div>'+map(period,(p,i)=>`<div class="head ${i?'pm':'am'}">${scene(i)}<div><h2>${i?'Tarde':'Mañana'} · ${p}</h2><span class=badge>${r[i]?'✓ Guardado':'Pendiente'}</span></div></div>`)+
+ '<div class=device><span class=tile>'+ic('user-round')+'</span>Responsable</div>'+map(period,(p,i)=>'<div>'+field(`<input form=f${i} name=who aria-label="Responsable ${p}" placeholder="Nombre completo" required pattern=".*\\S.*" value="${esc(r[i]?.who)}" ${r[i]?'readonly':''}>` )+'</div>')+
+ map(eq,(v,j)=>`<div class=device><span class="tile t${j}">${ic(['snowflake','test-tubes','droplets','thermometer','droplet'][j])}</span><div>${esc(v.name)}<small>${v.min} – ${v.max} ${v.unit}</small></div></div>`+map(period,(p,i)=>`<div><div class=cell>${field(`<input form=f${i} type=number step=any required aria-label="${esc(v.name)} ${p}" name=v${j} placeholder="– –" oninput="reading(this,${j})" value="${r[i]?.items[j].raw??''}" ${r[i]?'readonly':''}><span>${v.unit}</span>`)}<small></small></div></div>`))+
+ '<div>'+btn('Observaciones','message-square-plus','observations()','link compact')+'</div>'+map(period,(p,i)=>`<div><form class=wide id=f${i} onsubmit="event.preventDefault();saveTemp(this,${i})"><button class="save ${i?'evening':''}" ${r[i]?'disabled':''}>${ic('check')}${r[i]?'Guardado':'Guardar'} ${p}</button></form></div>`)+'</section>'
+}
+function reading(el,j){
+ let v={...eq[j],raw:+el.value,value:round(+el.value+eq[j].factor)},s=el.parentNode.nextElementSibling
+ s.textContent=el.value?'Corregida · '+v.value+' '+v.unit+(outside(v)?' · Fuera de rango':''):''
+ s.className=outside(v)?'warn':''
+ return v
+}
+let obs=['','']
+function observations(){modal('Observaciones',map(period,(p,i)=>`<label>${p}<textarea ${status(today)[i]?'readonly':''} oninput="obs[${i}]=this.value">${esc(status(today)[i]?.obs??obs[i])}</textarea></label>`)+btn('Listo','check','dlg.close()','primary'))}
+function saveTemp(f,i){
+ let items=eq.map((v,j)=>reading(f['v'+j],j))
+ if(items.some(outside)&&!confirm('Hay lecturas corregidas fuera de rango. ¿Guardar de todos modos?'))return
+ ;(days[today]??=[])[i]={items,who:f.who.value,obs:obs[i],time:stamp()}
+ keepDraft(i);persist()
+}
+let drafts={}
+function keepDraft(skip=-1){period.forEach((p,i)=>{let f=$('#f'+i);if(f)drafts[i]=i===skip?{}:Object.fromEntries(new FormData(f))})}
+function settings(j=0){rememberTurn();
+ let v=eq[j]
+ modal('Configuración de equipos',`<label>Equipo<select onchange="settings(+this.value)">${map(eq,(e,i)=>'<option value='+i+(i===j?' selected':'')+'>'+esc(e.name)+'</option>')}</select></label><form onsubmit="event.preventDefault();configure(this,${j})"><label>Nombre<input required name=labelName value="${esc(v.name)}"></label><div class=pair>${map(['min','max','factor'],(k,i)=>`<label>${['Mínimo','Máximo','Factor de corrección'][i]} (${v.unit})<input required type=number step=any name=${k} value=${v[k]}></label>`)}</div><p>Valor corregido = lectura + factor</p><br><button class=primary>Guardar cambios</button></form>`)
+}
+function configure(f,j){
+ let v=eq[j],n={...v,name:f.labelName.value,min:+f.min.value,max:+f.max.value,factor:+f.factor.value}
+ if(n.min>=n.max)return alert('El mínimo debe ser menor que el máximo.')
+ function apply(from){
+ db.audit.push({time:stamp(),before:v,after:n,from})
+ eq[j]=n
+ if(n.factor!==v.factor)for(let [d,rs] of Object.entries(days))if(d>=from)for(let r of rs)if(r){let a=r.items[j];a.factor=n.factor;a.value=round(a.raw+n.factor)}
+ keepDraft();persist()
+ }
+ if(n.factor===v.factor)return apply(today)
+ modal('¿Desde cuándo aplicar el factor?',`<p>${esc(v.name)} · ${v.factor} → ${n.factor}</p><p>Se recalcularán las lecturas desde la fecha elegida, incluida esa fecha. Se conservarán los valores originales.</p><form><label>Aplicar a<select onchange="this.form.start.hidden=this.selectedIndex===0"><option>Desde hoy</option><option>También a registros anteriores</option></select><input hidden type=date name=start max="${today}" value="${today}" required></label><button class=primary>Confirmar actualización</button></form>`)
+ $('dialog form').onsubmit=e=>{e.preventDefault();let f=e.target;apply(f.start.hidden?today:f.start.value)}
+}
+const last=()=>turns.at(-1),stockText=t=>groups.map((g,i)=>g+' '+t.stock[i]).join(' · ')
+function summary(t){return `<div class=hint><b>${esc(t.shift)} · ${esc(t.who)}</b> · ${t.time}${map(criteria,(c,i)=>'<p>'+c+' · '+t.checks[i]+'</p>')}<p>${stockText(t)}</p><p>${esc(t.changes.join(' · '))}</p><p>Pendientes · ${esc(t.note||'Ninguno')}</p><details open><summary>Notas adicionales (${t.notes.length})</summary>${map(t.notes,n=>'<p>'+esc(n)+'</p>')}</details>${t.by?'Recibido por '+esc(t.by)+' · '+t.received+' · '+esc(t.what):'Pendiente de recepción'}</div>`}
+function handover(){
+ let t=last()
+ if(t&&!t.by)return `<section class=pad><h2>Recibir turno</h2>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><label>Quién recibe<input required pattern=".*\\S.*" name=by></label><label>Qué recibió<textarea required name=what></textarea></label><button class=primary>Recibir turno</button></form></section>`
+ return `<section class=pad><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label>Quién entrega<input name=who pattern=".*\\S.*" required placeholder="Nombre completo"></label><label>Jornada<select name=shift><option>Día completo</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<br><h3>Unidades de sangre</h3><p>Recuerda actualizar el stock en C-Heavy.</p><div class=stock>${map(groups,(g,i)=>`<label>${g}<input min=0 type=number required name=b${i} value="${t?.stock[i]??''}" oninput="changeStock(this,${i})"></label>`)}</div>${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label>¿Quedan pendientes?<select required onchange="this.form.note.hidden=!(this.form.note.required=this.value==='Sí');this.form.note.disabled=this.form.note.hidden"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select><textarea hidden disabled placeholder="Describe los pendientes" name=note></textarea></label><button class=primary>Entregar turno</button></form></section>`
+}
+function changeStock(el,i){
+ if(!last())return
+ let n=+el.value-last().stock[i]
+ $('#change'+i).innerHTML=n?`<label>${groups[i]} (${n>0?'+':''}${n}) · ${n>0?'¿Llegó nueva sangre?':'¿Se transfundieron unidades?'}<select name=q${i} required onchange="this.nextElementSibling.hidden=!(this.nextElementSibling.required=this.value==='No')"><option value="">Seleccionar</option><option>Sí</option><option>No</option></select><input name=r${i} hidden placeholder="Motivo del cambio"></label>`:''
+}
+function deliver(f){turnDraft=[];
+ let stock=groups.map((g,i)=>+f['b'+i].value),changes=[]
+ groups.forEach((g,i)=>{if(f['q'+i]){let n=stock[i]-last().stock[i];changes.push(g+' '+(n>0?'+':'')+n+' · '+(f['q'+i].value==='Sí'?(n>0?'Ingreso':'Transfusión'):f['r'+i].value))}})
+ turns.push({day:today,time:stamp(),who:f.who.value,shift:f.shift.value,checks:criteria.map((c,i)=>f['c'+i].value),stock,changes,note:f.note.disabled?'':f.note.value,notes:[]});persist()
+}
+function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();rememberTurn();last().notes.push(stamp()+\' · \'+this.note.value);persist()"><label>Nota de entrega<textarea name=note required></textarea></label><button class=primary>Agregar nota</button></form>')}
+function receive(f){turnDraft=[];Object.assign(last(),{by:f.by.value,what:f.what.value,received:stamp()});persist()}
+let turnDraft=[]
+function rememberTurn(){
+ if(page)turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].map(x=>[x.name,x.value])
+}
+function restoreTurn(){
+ if(!page)return
+ for(let [name,value] of turnDraft){
+ let el=[...document.querySelectorAll('main form input,main form select,main form textarea')].find(x=>x.name===name)
+ if(el){el.value=value;el.oninput?.();el.onchange?.()}
+ }
+}
+function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;render()}
+function render(){
+ $('nav').innerHTML=map(['Temperaturas','Entrega de turno','Calendario'],(n,i)=>btn(n,['thermometer','clipboard-check','calendar-days'][i],i===2?'expand()':'go('+i+')',i===page?'active':''))+btn('','settings-2','settings()')
+ $('nav button:last-child').ariaLabel='Configuración'
+ $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1><p>${ic('calendar-days')}${cap(format(today,{dateStyle:'full'}))}</p></div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?handover():temperatures()}<aside><article id=mini>${calendar()}</article><article><div class=flex><span class=tile>${ic(page?'clipboard-list':'sliders-horizontal')}</span><h3>${page?'Última entrega':'Configuración'}</h3></div><p>${page?esc(last()?.time??'Sin entregas registradas'):'Ajusta los rangos y factores de corrección de cada equipo.'}</p>${page?btn('Ver historial','history','expand()','link'):btn('Configurar equipos','settings','settings()','link')}</article></aside></div><footer>Laboratorio clínico · Guardado local · Sin sincronización entre equipos</footer>`
+ if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))f[k].value=v;eq.forEach((e,j)=>reading(f['v'+j],j))})
+ restoreTurn();icons()
+}
+render()
