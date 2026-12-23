@@ -5,7 +5,7 @@ const info=document.querySelector('#info')
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab13'
+ script.src='main.js?v=lab16'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -31,6 +31,33 @@ function parseRecord(key,content){
  }
  return obj
 }
+// A month holds several independent records. Compare each against the version
+// the editor saw, inside Firestore's retryable transaction.
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+function combine(base,local,latest){
+ if(same(local,base))return latest
+ if(same(latest,base)||same(latest,local))return local
+ throw Error('conflict')
+}
+function mergeMonth(base,local,latest){
+ const days={}
+ for(const d of new Set([...Object.keys(base.days),...Object.keys(local.days),...Object.keys(latest.days)])){
+ const slots=[0,1].map(i=>combine(base.days[d]?.[i]??null,local.days[d]?.[i]??null,latest.days[d]?.[i]??null))
+ if(slots.some(Boolean))days[d]=slots[1]?slots:[slots[0]]
+ }
+ const turns=combine(base.turns,local.turns,latest.turns)
+ const missed=combine(base.missed||[],local.missed||[],latest.missed||[])
+ return missed.length?{days,turns,missed}:{days,turns}
+}
+function unpack(incoming){
+ const result={days:{},turns:[],missed:[],audit:[]}
+ for(const key of Object.keys(incoming).sort()){
+ const part=parseRecord(key,incoming[key])
+ if(key==='config')Object.assign(result,part)
+ else {Object.assign(result.days,part.days);result.turns.push(...part.turns);result.missed.push(...(part.missed||[]))}
+ }
+ return result
+}
 async function boot(){
  const room='directo'
 
@@ -47,22 +74,13 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(snap.metadata.fromCache){status('Reconectando… No guardes hasta recuperar la conexión.','#a55a00');return}
  status('● Sincronizado · Laboratorio')
  if(busy){pending=snap;return}
- const result={days:{},turns:[],missed:[],audit:[]},incoming={}
- for(const item of snap.docs){
- incoming[item.id]=item.data().content
- const part=parseRecord(item.id,incoming[item.id])
- if(item.id==='config')Object.assign(result,part)
- else {Object.assign(result.days,part.days);result.turns.push(...part.turns);result.missed.push(...(part.missed||[]))}
- }
+ const incoming=Object.fromEntries(snap.docs.map(item=>[item.id,item.data().content]))
+ const result=unpack(incoming)
  const version=JSON.stringify(incoming)
  if(loaded){
  if(version===revision)return
  if(window.applyRemote?.(result)){
  original=incoming;revision=version
- }else if(!document.querySelector('#changed')){
- const warning=document.createElement('button')
- warning.id='changed';warning.className='hint wide';warning.textContent='Otro equipo guardó cambios. Revisa tu borrador y pulsa para recargar.';warning.onclick=()=>location.reload()
- main.before(warning)
  }
  return
  }
@@ -81,31 +99,52 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  for(const t of data.turns)month(t.day).turns.push(t)
  for(const key of Object.keys(original))if(key!=='config')month(key)
  try{
- await runTransaction(store,async tx=>{
- const head=await tx.get(doc(records,'config'))
- if(head.data()?.content!==original.config)throw Error('conflict')
- parts.config.version=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
- for(const [key,value] of Object.entries(parts)){
- const content=JSON.stringify(value)
- if(content!==original[key])tx.set(doc(records,key),{content,saved:serverTimestamp()})
+ const committed=await runTransaction(store,async tx=>{
+ const head=(await tx.get(doc(records,'config'))).data()?.content
+ const config=head?parseRecord('config',head):null
+ const stale=head!==original.config
+ if(stale){
+ const base=original.config?parseRecord('config',original.config):window.initialConfig
+ // Administrative changes can affect every historical record.
+ if(!same(config,base)||!same(parts.config,{...base,people:base.people??window.initialConfig.people}))throw Error('conflict')
  }
+ const result={...original},writes={}
+ const keys=Object.keys(parts).filter(k=>k!=='config'&&JSON.stringify(parts[k])!==original[k])
+ const snapshots=await Promise.all(keys.map(k=>tx.get(doc(records,k))))
+ for(const [i,key] of keys.entries()){
+ const current=snapshots[i].data()?.content
+ const empty={days:{},turns:[]}
+ const base=original[key]?parseRecord(key,original[key]):empty
+ const latest=current?parseRecord(key,current):empty
+ const value=mergeMonth(base,parts[key],latest)
+ writes[key]=JSON.stringify(value)
+ }
+ writes.config=JSON.stringify({...parts.config,version:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')})
+ for(const [key,content] of Object.entries(writes)){
+ tx.set(doc(records,key),{content,saved:serverTimestamp()})
+ result[key]=content
+ }
+ return result
  })
- for(const [key,value] of Object.entries(parts))original[key]=JSON.stringify(value)
+ original=committed
  revision=JSON.stringify(Object.fromEntries(Object.keys(original).sort().map(k=>[k,original[k]])))
+ window.applyRemote(unpack(original),true)
  document.body.inert=false
  busy=false
  status('● Guardado y sincronizado');window.afterSave()
- if(pending){const next=pending;pending=null;if(next.docs.find(x=>x.id==='config')?.data().content!==original.config)await update(next)}
+ // Reconnect after a race to discard snapshots queued before our commit.
+ if(pending){pending=null;unsubscribe();unsubscribe=listen()}
  return
- }catch(e){console.warn('save-error',e.code||e.name);alert(e.message==='conflict'?'Otro equipo guardó cambios. Este registro no se guardó. Revisa los datos actualizados.':'No se pudo confirmar el guardado. Verifica la conexión y los registros antes de repetir.')}
+ }catch(e){console.warn('save-error',e.code||e.name);alert(e.message==='conflict'?'Se modificó el mismo registro o su configuración. Para evitar sobrescribir datos, revisa la versión actualizada antes de guardar de nuevo.':'No se pudo confirmar el guardado. Verifica la conexión y los registros antes de repetir.')}
  location.reload()
  }
 
  startApp()
  }
- onSnapshot(records,{includeMetadataChanges:true},snap=>update(snap).catch(()=>{main.inert=true;status('Hay un registro no válido. Se detuvo el guardado para proteger los datos.','#aa3131')}),err=>{
+ const listen=()=>onSnapshot(records,{includeMetadataChanges:true},snap=>update(snap).catch(()=>{main.inert=true;status('Hay un registro no válido. Se detuvo el guardado para proteger los datos.','#aa3131')}),err=>{
  status('No se pudo conectar · '+err.code+' · Recarga la página.','#aa3131')
  main.inert=true
  })
+ let unsubscribe=listen()
 }
 boot().catch(()=>{info.textContent='No se pudo abrir la conexión. Recarga la página.'})

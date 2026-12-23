@@ -242,7 +242,7 @@ function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();
 function receive(f){if(f.what.value==='No recibí nada'&&!confirm('Se registrará que no recibiste nada y se habilitará la próxima entrega. ¿Continuar?'))return;turnDraft=[];Object.assign(last(),{by:f.by.value,what:[f.what.value,f.comments.value.trim()].filter(Boolean).join(" · "),received:stamp()});persist()}
 let turnDraft=[]
 function rememberTurn(){
- if(page)turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].map(x=>[x.name,x.value])
+ if(page&&(dirty||turnDraft.length))turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].map(x=>[x.name,x.value])
 }
 function restoreTurn(){
  if(!page)return
@@ -279,8 +279,20 @@ window.afterSave=()=>{
  $('dialog .tabs').after(notice)
 }
 dlg.addEventListener('cancel',e=>{if(dlg.dataset.config)e.preventDefault()})
-window.applyRemote=data=>{
- if(dirty||dlg.open||!data.eq)return false
+window.initialConfig=JSON.parse(JSON.stringify({eq,audit:db.audit,people:db.people,passHash:db.passHash}))
+window.applyRemote=(data,committed=false)=>{
+ if(!data.eq)return false
+ const editing=dirty||dlg.open
+ if(editing&&!committed){
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
+ if(!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
+ // Keep active form nodes and the cursor when only the other module changed.
+ if(dlg.open)return false
+ if(!same(data.turns,turns)||!same(data.missed||[],db.missed)){
+ if(page||turnDraft.length)return false
+ }
+ if(!same(data.days,days)&&(!page||Object.values(drafts).some(d=>Object.keys(d).length)))return false
+ }
  eq.splice(0,eq.length,...data.eq)
  turns.splice(0,turns.length,...data.turns)
  for(const k of Object.keys(days))delete days[k]
@@ -288,7 +300,9 @@ window.applyRemote=data=>{
  db.people=data.people??initialPeople();db.passHash=data.passHash
  db.missed=data.missed||[]
  db.audit=data.audit
- render()
+ if(committed)return true
+ if(editing){$('#mini').innerHTML=calendar();icons()}
+ else render()
  return true
 }
 
