@@ -3,13 +3,17 @@ const now=()=>new Date(Date.now()-18000000).toISOString(),today=now().slice(0,10
 let month=today.slice(0,7),page=preferredPage(),remote=!!window.saveRemote,old=remote?window.initial:localStorage.labturno
 const db=JSON.parse(old||'null')||{days:{},turns:[],audit:[],eq:['Nevera de reactivos','Nevera de muestras','Nevera de hemocomponentes','Temperatura ambiente','Humedad relativa'].map((name,i)=>({name,min:[2,2,2,15,40][i],max:[8,8,6,25,60][i],factor:i===4?6.4:1.2,unit:i===4?'%':'°C'}))}
 const eq=db.eq,days=db.days,turns=db.turns,period=['AM','PM'],criteria=['Equipos y mantenimientos al día','Controles de equipos al día','Stock de unidades de sangre actualizado','Entrega de muestras y papelería pendiente'],groups=['O+','O−','A+','A−','B+','B−','AB+','AB−']
-function persist(){
+let returnMenu=null
+function persist(menu=null){
+ returnMenu=menu
  if(remote)return window.saveRemote(db,today)
  if(localStorage.labturno!==old||today!==now().slice(0,10)){alert('Cambió la fecha o hay nuevos datos. Recarga para continuar.');location.reload();return}
  try{localStorage.labturno=JSON.stringify(db);remote=!!window.saveRemote,old=remote?window.initial:localStorage.labturno}catch{alert('No se pudo guardar. Almacenamiento lleno.');location.reload();return}
- window.dirtyLocal=false;dlg.close();render()
+ window.afterSave()
 }
 function modal(title,body,large=false){
+ if(title==='Configuración')dlg.dataset.config='1'
+ else if(title!=='¿Desde cuándo aplicar el factor?'&&!dlg.open)delete dlg.dataset.config
  dlg.className=large?'large':''
  dlg.innerHTML='<div class=row><h2>'+title+'</h2>'+btn('','x','dlg.close()','compact')+'</div>'+body
  if(!dlg.open)dlg.showModal()
@@ -92,7 +96,7 @@ function passwordPanel(){
  e.preventDefault()
  if(!f[0].value.trim()||f[0].value!==f[1].value)return alert('Escribe dos veces la misma contraseña.')
  const hash=await digest(f[0].value)
- if(f.isConnected&&dlg.open){db.passHash=hash;persist()}
+ if(f.isConnected&&dlg.open){db.passHash=hash;persist(passwordPanel)}
  }
 }
 function directory(staff){
@@ -101,13 +105,25 @@ function directory(staff){
  <button onclick="${edit}(${j})"><span>${esc(x.name)}</span><small>${staff?roles[x.role]:x.min+' – '+x.max+' '+x.unit+' · Factor '+x.factor}</small>${ic('pencil')}</button>
  <button aria-label="Eliminar ${esc(x.name)}" onclick="removeEntry(${staff},${j})">${ic('trash-2')}</button></div>`)+btn(staff?'Agregar responsable':'Agregar nevera','plus',edit+'('+rows.length+')','link'))
 }
+// Freeze retired names so a later employee with the same alias cannot rename them.
+function updateStaff(previous,name){
+ function update(row,key){
+ if(!row||row[key]!==previous||row[key+'Retired'])return
+ if(name)row[key]=name
+ else row[key+'Retired']=true
+ }
+ for(const rs of Object.values(days))for(const r of rs)update(r,'who')
+ for(const t of turns){update(t,'who');update(t,'by')}
+ for(const draft of Object.values(drafts))if(draft.who===previous)draft.who=name||''
+ for(const entry of turnDraft)if(['who','by'].includes(entry[0])&&entry[1]===previous)entry[1]=name||''
+}
 function removeEntry(staff,j){
  const rows=staff?db.people:eq
  if(!staff&&rows.filter(x=>!x.removed).length===1)return alert('Debe quedar al menos un equipo.')
  if(!confirm('¿Eliminar '+rows[j].name+' de la lista? Se conservarán sus registros anteriores.'))return
- if(staff)rows.splice(j,1)
+ if(staff){updateStaff(rows[j].name);rows.splice(j,1)}
  else {rows[j].removed=true}
- persist()
+ persist(()=>directory(staff))
 }
 function person(j){
  if(j===undefined)return directory(true)
@@ -118,7 +134,8 @@ function person(j){
  e.preventDefault()
  const name=f[0].value.trim()
  if(!name||people.some((x,i)=>i!==j&&x.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre distinto para cada persona.')
- people[j]={name,role:f[1].selectedIndex};persist()
+ if(people[j]&&p.name!==name)updateStaff(p.name,name)
+ people[j]={name,role:f[1].selectedIndex};persist(person)
  }
 }
 function equipment(j){
@@ -132,13 +149,16 @@ function configure(f,j){
  if(n.min>=n.max)return alert('El mínimo debe ser menor que el máximo.')
  if(v&&v.unit!==n.unit&&Object.values(days).some(rs=>rs.some(r=>r?.items[j]))){
  if(!confirm('Se conservarán las lecturas anteriores en su unidad original y se iniciará una serie nueva. Revisa el rango y el factor. ¿Continuar?'))return
- v.removed=true;eq.push(n);keepDraft();persist();return
+ v.removed=true;eq.push(n);keepDraft();persist(equipment);return
  }
  function apply(from){
  db.audit.push({time:stamp(),before:v,after:n,from})
+ if(v&&v.name!==n.name){
+ for(const rs of Object.values(days))for(const r of rs)if(r?.items[j])r.items[j].name=n.name
+ }
  eq[j]=n
  if(v&&n.factor!==v.factor)for(let [d,rs] of Object.entries(days))if(d>=from)for(let r of rs)if(r?.items[j]){let a=r.items[j];a.factor=n.factor;a.value=round(a.raw+n.factor)}
- keepDraft();persist()
+ keepDraft();persist(equipment)
  }
  if(!v||n.factor===v.factor)return apply(today)
  modal('¿Desde cuándo aplicar el factor?',`<p>${esc(v.name)} · ${v.factor} → ${n.factor}</p><p>Se recalcularán las lecturas desde la fecha elegida, incluida esa fecha. Se conservarán los valores originales.</p><form><label>Aplicar a<select onchange="this.form.start.hidden=this.selectedIndex===0"><option>Desde hoy</option><option>También a registros anteriores</option></select><input hidden type=date name=start max="${today}" value="${today}" required></label><button class=primary>Confirmar actualización</button></form>`)
@@ -218,7 +238,21 @@ render()
 
 let dirty=false
 document.addEventListener('input',()=>{dirty=true;window.dirtyLocal=true})
-window.afterSave=()=>{dirty=false;window.dirtyLocal=false;dlg.close();render()}
+window.afterSave=()=>{
+ dirty=false;window.dirtyLocal=false
+ const menu=returnMenu
+ returnMenu=null
+ render()
+ if(!menu||!dlg.open){dlg.close();return}
+ menu()
+ dlg.scrollTop=0
+ const notice=document.createElement('div')
+ notice.setAttribute('role','status')
+ notice.style.cssText='color:#126449;background:#e2f7ec;padding:9px 12px;border-radius:10px'
+ notice.textContent='✓ Cambios guardados'
+ $('dialog .tabs').after(notice)
+}
+dlg.addEventListener('cancel',e=>{if(dlg.dataset.config)e.preventDefault()})
 window.applyRemote=data=>{
  if(dirty||dlg.open||!data.eq)return false
  eq.splice(0,eq.length,...data.eq)
@@ -282,7 +316,7 @@ function erase(d,i,shift){
  if(!confirm('¿Eliminar '+(shift?'la entrega y su recepción':'el registro '+period[i])+' del '+d+'? Este cambio se sincronizará en todos los equipos.'))return
  if(shift){turns.splice(i,1);reviseStock(i)}
  else{days[d][i]=null;if(!days[d].some(Boolean))delete days[d]}
- persist()
+ persist(()=>records(d))
 }
 function editReading(d,i,admin){
  const old=status(d)[i]
@@ -306,9 +340,9 @@ function editReading(d,i,admin){
  if(!items.some(Boolean))return alert('Ingresa al menos una lectura.')
  if(items.some((v,j)=>!v&&old?.items[j])&&!confirm('¿Eliminar las lecturas que dejaste vacías?'))return
  if(items.some(v=>v&&outside(v))&&!confirm('Hay valores fuera de rango. ¿Guardar?'))return
- ;(days[d]??=[])[i]={items,who:f.who.value,time:d+' '+f.hour.value,obs:f.obs.value}
+ ;(days[d]??=[])[i]={items,whoRetired:old?.who===f.who.value&&!!old.whoRetired,who:f.who.value,time:d+' '+f.hour.value,obs:f.obs.value}
  if(d===today){drafts[i]={};obs[i]=''}
- persist()
+ persist(admin?()=>records(d):null)
  }
 }
 function reviseStock(i){
@@ -338,6 +372,8 @@ function editShift(d,i){
  if((by||received||what)&&(!by||!received||!what||received<time||received>stamp()))return alert('Completa la recepción con fecha y hora válidas o deja sus tres campos vacíos.')
  if(time>stamp()||!f.who.value.trim())return alert('Verifica la hora y el responsable.')
  const next={day:d,time,who:f.who.value.trim(),by,received,what,shift:f.shift.value,checks:criteria.map((_,j)=>f['c'+j].value),stock:groups.map((_,j)=>+f['b'+j].value),note:f.note.value,notes:f.notes.value.split('\n').filter(Boolean),changes:t?.changes||[]}
+ if(t?.whoRetired&&next.who===t.who)next.whoRetired=true
+ if(t?.byRetired&&next.by===t.by)next.byRetired=true
  const sorted=turns.slice()
  if(t)sorted[i]=next;else sorted.push(next)
  sorted.sort((a,b)=>a.time.localeCompare(b.time))
@@ -347,7 +383,7 @@ function editShift(d,i){
  if(!t||i!==j||t.stock.some((v,k)=>v!==next.stock[k])){
  reviseStock(j);reviseStock(j+1);if(t)reviseStock(i+(j<i?1:0))
  }
- persist()
+ persist(()=>records(d))
  }
 }
 
