@@ -1,7 +1,7 @@
 # LabTurno
 
-Aplicación estática del laboratorio. Para publicarla desde GitHub Pages selecciona Settings → Pages → Deploy from a branch → main → / (root) y guarda.
+GitHub Pages sirve la raíz de main. La pantalla inicial conserva los registros locales en el navegador. El botón Sincronizar abre el espacio independiente de Firestore con Google. No importa el historial local. Para volver a los datos locales, pulsa Salir o regresa al enlace principal.
 
-La configuración pública de Firebase se encuentra en firebase-config.js. El módulo compilado firebase-init.js inicializa registros-hdsr. Los registros se guardan en el navegador y no se sincronizan entre equipos. Exporta los formatos antes de borrar los datos del sitio. No subas archivos diligenciados al repositorio.
+Se requiere activar Google en Firebase Authentication, autorizar laboratoriohdsr.github.io y configurar permisos de Firestore para la colección labturno. Los datos se organizan por mes y se verifica la versión de configuración en cada transacción. Un borrador abierto requiere revisión cuando llegan cambios.
 
-Para desarrollo local, ejecuta `python -m http.server 3000` y abre http://localhost:3000/. Si cambia la configuración, instala firebase y esbuild con npm y ejecuta `npx esbuild firebase-config.js --bundle --minify --format=esm --outfile=firebase-init.js`.
+Para probar, ejecuta `python -m http.server 3000`. Instala firebase y esbuild mediante npm y ejecuta `npx esbuild sync.js --bundle --minify --format=esm --outfile=sync-bundle.js` después de cambiar sync.js o firebase-config.js. No subas archivos diligenciados al repositorio.

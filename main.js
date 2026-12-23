@@ -1,12 +1,13 @@
 const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),ic=x=>'<i data-lucide="'+x+'"></i>',icons=()=>lucide.createIcons(),map=(a,f)=>a.map(f).join(''),btn=(name,icon,action,cls='')=>`<button type=button class="${cls}" onclick="${action}" aria-label="${name||icon}">${ic(icon)}${name}</button>`
 const now=()=>new Date(Date.now()-18000000).toISOString(),today=now().slice(0,10),date=d=>new Date(d+'T12:00:00'),format=(d,opt)=>date(d).toLocaleDateString('es-CO',opt),cap=s=>s[0].toUpperCase()+s.slice(1),pad=n=>String(n).padStart(2,'0'),stamp=()=>now().slice(0,16).replace('T',' '),round=n=>Number(n.toFixed(5))
-let month=today.slice(0,7),page=0,old=localStorage.labturno
+let month=today.slice(0,7),page=0,remote=!!window.saveRemote,old=remote?window.initial:localStorage.labturno
 const db=JSON.parse(old||'null')||{days:{},turns:[],audit:[],eq:['Nevera de reactivos','Nevera de muestras','Nevera de hemocomponentes','Temperatura ambiente','Humedad relativa'].map((name,i)=>({name,min:[2,2,2,15,40][i],max:[8,8,6,25,60][i],factor:i===4?6.4:1.2,unit:i===4?'%':'°C'}))}
 const eq=db.eq,days=db.days,turns=db.turns,period=['AM','PM'],criteria=['Equipos y mantenimientos al día','Controles de equipos al día','Stock de unidades de sangre actualizado','Entrega de muestras y papelería pendiente'],groups=['O+','O−','A+','A−','B+','B−','AB+','AB−']
 function persist(){
+ if(remote)return window.saveRemote(db,today)
  if(localStorage.labturno!==old||today!==now().slice(0,10)){alert('Cambió la fecha o hay nuevos datos. Recarga para continuar.');location.reload();return}
- try{localStorage.labturno=JSON.stringify(db);old=localStorage.labturno}catch{alert('No se pudo guardar. Almacenamiento lleno.');location.reload();return}
- dlg.close();render()
+ try{localStorage.labturno=JSON.stringify(db);remote=!!window.saveRemote,old=remote?window.initial:localStorage.labturno}catch{alert('No se pudo guardar. Almacenamiento lleno.');location.reload();return}
+ window.dirtyLocal=false;dlg.close();render()
 }
 function modal(title,body,large=false){
  dlg.className=large?'large':''
@@ -108,8 +109,21 @@ function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;render()}
 function render(){
  $('nav').innerHTML=map(['Temperaturas','Entrega de turno','Calendario'],(n,i)=>btn(n,['thermometer','clipboard-check','calendar-days'][i],i===2?'expand()':'go('+i+')',i===page?'active':''))+btn('','settings-2','settings()')
  $('nav button:last-child').ariaLabel='Configuración'
- $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1><p>${ic('calendar-days')}${cap(format(today,{dateStyle:'full'}))}</p></div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?handover():temperatures()}<aside><article id=mini>${calendar()}</article><article><div class=flex><span class=tile>${ic(page?'clipboard-list':'sliders-horizontal')}</span><h3>${page?'Última entrega':'Configuración'}</h3></div><p>${page?esc(last()?.time??'Sin entregas registradas'):'Ajusta los rangos y factores de corrección de cada equipo.'}</p>${page?btn('Ver historial','history','expand()','link'):btn('Configurar equipos','settings','settings()','link')}</article></aside></div><footer>Laboratorio clínico · Guardado local · Sin sincronización entre equipos</footer>`
+ $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1><p>${ic('calendar-days')}${cap(format(today,{dateStyle:'full'}))}</p></div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?handover():temperatures()}<aside><article id=mini>${calendar()}</article><article><div class=flex><span class=tile>${ic(page?'clipboard-list':'sliders-horizontal')}</span><h3>${page?'Última entrega':'Configuración'}</h3></div><p>${page?esc(last()?.time??'Sin entregas registradas'):'Ajusta los rangos y factores de corrección de cada equipo.'}</p>${page?btn('Ver historial','history','expand()','link'):btn('Configurar equipos','settings','settings()','link')}</article></aside></div><footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))f[k].value=v;eq.forEach((e,j)=>reading(f['v'+j],j))})
  restoreTurn();icons()
 }
 render()
+
+let dirty=false
+document.addEventListener('input',()=>{dirty=true;window.dirtyLocal=true})
+window.afterSave=()=>{dirty=false;window.dirtyLocal=false;dlg.close();render()}
+window.applyRemote=data=>{
+ if(dirty||dlg.open||!data.eq)return false
+ eq.splice(0,eq.length,...data.eq)
+ turns.splice(0,turns.length,...data.turns)
+ Object.assign(days,data.days)
+ db.audit=data.audit
+ render()
+ return true
+}
