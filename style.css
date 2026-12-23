@@ -160,3 +160,4 @@ select:is([name=who],[name=by]):valid,.field select[name=who]:disabled,
 .handover select:is([name=who],[name=by]):valid,dialog input:is([name=who],[name=by]){
  font-weight:700;color:#112849;-webkit-text-fill-color:#112849;opacity:1
 }
+.pending textarea[name=note],dialog textarea[aria-label="Pendientes"],.alerts>div:first-child>div,.recent .wait>div{line-height:1.6}

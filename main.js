@@ -191,11 +191,39 @@ function configure(f,j){
 }
 const extras=new Set()
 const last=()=>turns.at(-1),stockText=t=>groups.map((g,i)=>g+' '+t.stock[i]).join(' · ')
+function bulletList(text,editing=false){
+ const lines=String(text??'').split(/\r?\n/).map(s=>s.replace(/^\s*(?:•\s*)+/,''))
+ return (editing?lines:lines.map(s=>s.trim()).filter(Boolean)).map(s=>'• '+s).join('\n')
+}
+function formatPending(el){
+ const raw=el.value,formatted=bulletList(raw,true)
+ el.setCustomValidity('')
+ if(raw===formatted)return
+ const cursor=bulletList(raw.slice(0,el.selectionStart),true).length
+ el.value=formatted
+ el.setSelectionRange(cursor,cursor)
+}
+function pendingBackspace(event){
+ const el=event.target,pos=el.selectionStart
+ if(event.inputType!=='deleteContentBackward'||!event.cancelable||pos!==el.selectionEnd)return
+ const start=el.value.lastIndexOf('\n',pos-1)+1
+ if(pos>start+2)return
+ event.preventDefault()
+ if(start)el.setRangeText('',start-1,start+2,'end')
+ else el.setSelectionRange(2,2)
+ el.dispatchEvent(new Event('input',{bubbles:true}))
+}
+function togglePending(select){
+ const el=select.form.note
+ el.required=select.value==='Sí'
+ el.disabled=el.hidden=!el.required
+ if(el.required)formatPending(el)
+}
 function pendingText(t,compact=false){
- const original=String(t.note||'').trim()
+ const original=bulletList(t.note)
  const notes=t.notes.map(n=>String(n).trim()).filter(Boolean)
  if(!notes.length)return original
- if(compact)return [original,...notes].filter(Boolean).join(' · ')
+ if(compact)return [original,...notes.map(n=>bulletList(n))].filter(Boolean).join('\n')
  return original||(notes.length===1?'Revisar la nota adicional':'Revisar las notas adicionales')
 }
 function summary(t){
@@ -226,17 +254,23 @@ function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="this.form.note.hidden=!(this.form.note.required=this.value==='Sí');this.form.note.disabled=this.form.note.hidden"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select><textarea hidden disabled placeholder="Describe los pendientes sin identificar pacientes" name=note></textarea></label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select><textarea hidden disabled aria-label="Pendientes" oninput="if(!event?.isComposing)formatPending(this)" oncompositionend="formatPending(this)" onbeforeinput="pendingBackspace(event)" title="Un pendiente por línea. No incluyas datos de pacientes." name=note></textarea></label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
  let n=+el.value-last().stock[i]
  $('#change'+i).innerHTML=n?`<label>${groups[i]} (${n>0?'+':''}${n}) · ${n>0?'¿Llegó nueva sangre?':'¿Se transfundieron unidades?'}<select name=q${i} required onchange="this.nextElementSibling.hidden=!(this.nextElementSibling.required=this.value==='No')"><option value="">Seleccionar</option><option>Sí</option><option>No</option></select><input name=r${i} hidden placeholder="Motivo del cambio"></label>`:''
 }
-function deliver(f){turnDraft=[];extras.clear();
+function deliver(f){
+ if(!f.note.disabled&&!bulletList(f.note.value)){
+ f.note.setCustomValidity('Escribe al menos un pendiente o selecciona No.')
+ f.note.reportValidity()
+ return
+ }
+ turnDraft=[];extras.clear();
  let stock=groups.map((g,i)=>+f['b'+i].value),changes=[]
  groups.forEach((g,i)=>{if(f['q'+i]){let n=stock[i]-last().stock[i];changes.push(g+' '+(n>0?'+':'')+n+' · '+(f['q'+i].value==='Sí'?(n>0?'Ingreso':'Transfusión'):f['r'+i].value))}})
- turns.push({day:today,time:stamp(),who:f.who.value,shift:f.shift.value,checks:criteria.map((c,i)=>f['c'+i].value),stock,changes,note:f.note.disabled?'':f.note.value,notes:[]});persist()
+ turns.push({day:today,time:stamp(),who:f.who.value,shift:f.shift.value,checks:criteria.map((c,i)=>f['c'+i].value),stock,changes,note:f.note.disabled?'':bulletList(f.note.value),notes:[]});persist()
 }
 function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();if(!this.note.value.trim())return;rememberTurn();last().notes.push(stamp()+\' · \'+this.note.value);persist()"><label>Nota de entrega<textarea name=note required></textarea></label><button class=primary>Agregar nota</button></form>')}
 function receive(f){if(f.what.value==='No recibí nada'&&!confirm('Se registrará que no recibiste nada y se habilitará la próxima entrega. ¿Continuar?'))return;turnDraft=[];Object.assign(last(),{by:f.by.value,what:[f.what.value,f.comments.value.trim()].filter(Boolean).join(" · "),received:stamp()});persist()}
@@ -401,7 +435,7 @@ function editShift(d,i){
  <label>Jornada<select name=shift>${choices(['Día','Tarde','Noche'],shift)}</select></label>
  ${map(criteria,(c,j)=>`<label>${c}<select required name=c${j}>${choices(['','Cumple','No cumple'],t?.checks[j])}</select></label>`)}
  <div class=stock>${map(groups,(g,j)=>`<label>${g}<input required min=0 type=number name=b${j} value="${t?.stock[j]??''}"></label>`)}</div>
- <label>Pendientes<textarea name=note>${esc(t?.note)}</textarea></label>
+ <label>Pendientes<textarea aria-label="Pendientes" oninput="if(!event?.isComposing)formatPending(this)" oncompositionend="formatPending(this)" onbeforeinput="pendingBackspace(event)" name=note>${esc(bulletList(t?.note,true))}</textarea></label>
  <label>Notas adicionales · una por línea<textarea name=notes>${esc(t?.notes.join('\n'))}</textarea></label>
  <label>Quién recibe<input name=by value="${esc(t?.by)}"></label><label>Fecha y hora de recepción<input type=datetime-local name=when value="${esc(t?.received?.replace(' ','T')||'')}"></label>
  <label>Qué recibió<textarea name=what>${esc(t?.what)}</textarea></label>
@@ -412,7 +446,7 @@ function editShift(d,i){
  const by=f.by.value.trim(),received=f.when.value.replace('T',' '),what=f.what.value.trim(),time=d+' '+f.hour.value
  if((by||received||what)&&(!by||!received||!what||received<time||received>stamp()))return alert('Completa la recepción con fecha y hora válidas o deja sus tres campos vacíos.')
  if(time>stamp()||!f.who.value.trim())return alert('Verifica la hora y el responsable.')
- const next={day:d,time,who:f.who.value.trim(),by,received,what,shift:f.shift.value,checks:criteria.map((_,j)=>f['c'+j].value),stock:groups.map((_,j)=>+f['b'+j].value),note:f.note.value,notes:f.notes.value.split('\n').filter(Boolean),changes:t?.changes||[]}
+ const next={day:d,time,who:f.who.value.trim(),by,received,what,shift:f.shift.value,checks:criteria.map((_,j)=>f['c'+j].value),stock:groups.map((_,j)=>+f['b'+j].value),note:bulletList(f.note.value),notes:f.notes.value.split('\n').filter(Boolean),changes:t?.changes||[]}
  if(t?.whoRetired&&next.who===t.who)next.whoRetired=true
  if(t?.byRetired&&next.by===t.by)next.byRetired=true
  const sorted=turns.slice()
@@ -437,7 +471,7 @@ function recent(){
  return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-2).reverse(),t=>{
  const note=pendingText(t,true),received=t.received?.slice(0,10)
  const target=received&&received!==t.day?' → '+label(received):''
- return `<div class="${note?'wait':'clear'}"><b>${label(t.day)} · ${esc(t.shift)}${target}</b><div>${note?'Pendiente · '+esc(note):'Sin pendientes'}</div></div>`
+ return `<div class="${note?'wait':'clear'}"><b>${label(t.day)} · ${esc(t.shift)}${target}</b><div>${note?esc(note):'Sin pendientes'}</div></div>`
  })+'</div>':''
 }
 function labArt(){

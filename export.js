@@ -109,7 +109,7 @@ async function excel(k){
  }
  data['I'+n]=t.by?'Recibido':t.closedAt?'Sin recepción':'Pendiente';data['H'+(n+2)]=t.who;data['I'+(n+2)]=t.by||''
  t.checks.forEach((v,a)=>data[(v==='Cumple'?'F':'G')+(n+2*a)]='X')
- data['B'+(n+10)]=[t.time,stockText(t),...t.changes,t.note,...t.notes,t.received,t.what].filter(Boolean).join('\n')
+ data['B'+(n+10)]=[t.time,stockText(t),...t.changes,bulletList(t.note),...t.notes,t.received,t.what].filter(Boolean).join('\n')
  })
  fill(i,data)
  }
