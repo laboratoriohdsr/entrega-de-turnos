@@ -125,3 +125,34 @@ button.missingButton:hover{background:#f9d5dc}
 .turnActions .primary{grid-column:2}
 .turnActions .missingButton{justify-self:end}
 @media(max-width:650px){.turnActions{display:flex;justify-content:space-between;flex-wrap:wrap}.turnActions button.missingButton{font-size:12px;padding:9px}}
+
+html{scrollbar-gutter:stable}
+@supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
+main .title{margin:19px 0 14px}
+.handover label.pending{font-size:16px;font-weight:650}
+.handover .pending textarea{font-size:14px;font-weight:400}
+@media(max-width:650px){.handover label.pending{font-size:14px}}
+@media(max-width:370px){.title h1{font-size:17px}.title{min-height:66px}}
+.flask{display:inline-block;position:relative;width:43px;height:43px;margin-right:11px}
+.flask img{display:block;margin:0}
+.flask i{position:absolute;left:20px;top:22px;border-radius:50%;width:3px;height:3px;background:#97fff0;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+ .flask i{animation:fizz 3s ease-in infinite}
+ .flask i:nth-of-type(2){animation-delay:-1.1s;--drift:-5px;width:4px;height:4px}
+ .flask i:nth-of-type(3){animation-delay:-2.2s;--drift:1px}
+}
+@keyframes fizz{
+ 0%{opacity:0;transform:translateY(4px) scale(.4)}
+ 18%{opacity:1}
+ 52%{transform:translate(0,-13px) scale(.9);background:#97fff0}
+ 80%{opacity:1;background:#23b7c1}
+ 100%{opacity:0;transform:translate(var(--drift,5px),-31px) scale(1.35);background:#23b7c1}
+}
+body:has(.loading){background:white}
+body:has(.loading) :is(header,#net){display:none}
+.loading{position:fixed;inset:0;display:grid;place-items:center;background:white}
+.spinner{width:36px;height:36px;border:4px solid #e2ecff;border-top-color:#2361db;border-radius:50%;animation:turnRing .85s linear infinite}
+@keyframes turnRing{to{transform:rotate(360deg)}}
+.loading :is(p,noscript){position:absolute;top:55%;max-width:85%;text-align:center}
+.loading:has(#info:not(:empty)) .spinner{animation:none}
+@media(prefers-reduced-motion:reduce){.spinner{animation:none}}

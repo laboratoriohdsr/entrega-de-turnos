@@ -33,12 +33,12 @@ function parseRecord(key,content){
 }
 async function boot(){
  const room='directo'
- info.textContent='Consultando los registros compartidos…'
+
  const store=initializeFirestore(app,{experimentalAutoDetectLongPolling:true})
 const records=collection(store,'labturno',room,'registros')
 const main=document.querySelector('main')
 const bar=document.querySelector('#net')
-function status(message,color='#236342'){bar.textContent=message;bar.style.color=color}
+function status(message,color='#236342'){if(info.isConnected&&color==='#aa3131')info.textContent=message;bar.textContent=message;bar.style.color=color}
 status('Conectando con el laboratorio…')
 const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebase… Comprueba internet.','#a55a00')},10000)
  let loaded=false,busy=false,revision='',original={},pending=null

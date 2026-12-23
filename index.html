@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>LabTurno · San Rafael</title><link rel=icon href=mark.svg><link rel=stylesheet href=style.css?v=lab13>
+<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>LabTurno · San Rafael</title><link rel=icon href=mark.svg><link rel=stylesheet href=style.css?v=lab15>
 <link rel="manifest" href="app.webmanifest?v=14">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=14">
 <meta name="theme-color" content="#2361db">
@@ -7,16 +7,14 @@
 <script>
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn)
 </script>
-<header><div class="wrap bar"><strong><img src=mark.svg width=43>Lab<span>Turno</span></strong><nav></nav><img width=142 src=logo.jpg alt="Hospital Departamental San Rafael de Zarzal"></div></header>
+<header><div class="wrap bar"><strong><span class=flask aria-hidden=true><img src=mark.svg width=43 height=43 alt=""><i></i><i></i><i></i></span>Lab<span>Turno</span></strong><nav></nav><img width=142 src=logo.jpg alt="Hospital Departamental San Rafael de Zarzal"></div></header>
 
 <div class=wrap id=net role=status style="margin-top:16px;font-weight:600"></div>
-<main class=wrap><article style="max-width:520px;margin:6vh auto">
-<h1>LabTurno</h1><p id=info>Abriendo el laboratorio…</p>
-<noscript>Activa JavaScript para abrir LabTurno.</noscript></article></main><dialog></dialog>
+<main class=wrap><div class=loading role=status aria-label="Cargando"><div class=spinner></div><p id=info></p><noscript>Activa JavaScript para abrir LabTurno.</noscript></div></main><dialog></dialog>
 <script>
 if(location.hash.startsWith('#lab='))history.replaceState(null,'',location.pathname)
 try{localStorage.removeItem('labturno.access.v2')}catch{}
-setTimeout(()=>{const el=document.getElementById('info');if(el&&el.textContent.startsWith('Abriendo'))el.textContent='La carga está tardando. Comprueba internet y recarga la página.'},12000)
+setTimeout(()=>{const el=document.getElementById('info');if(el&&!el.textContent)el.textContent='La carga está tardando. Comprueba internet y recarga la página.'},12000)
 </script>
 <script src="icons.js"></script><script src="zip.js"></script><script src="export.js?v=lab13"></script>
-<script type=module src="sync-bundle.js?v=lab13"></script></html>
+<script type=module src="sync-bundle.js?v=lab15"></script></html>
