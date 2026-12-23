@@ -117,3 +117,11 @@ aside:has(>article:only-child){display:block}
  .handover .pending textarea{resize:vertical;min-height:126px;background:#f8faff}
  .handover form:has(.pending) .primary{justify-self:center;margin:12px 0 2px;min-width:180px;justify-content:center}
 }
+button.missingButton,.missed,.big small.missed{color:#98364a;background:#fbeaec}
+button.missingButton{font-size:13px;padding:10px 14px;border-radius:24px;font-weight:600}
+button.missingButton:hover{background:#f9d5dc}
+.missed{padding:12px 16px;border-radius:12px;margin:8px 0;overflow-wrap:anywhere}
+.turnActions{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin-top:6px;gap:8px}
+.turnActions .primary{grid-column:2}
+.turnActions .missingButton{justify-self:end}
+@media(max-width:650px){.turnActions{display:flex;justify-content:space-between;flex-wrap:wrap}.turnActions button.missingButton{font-size:12px;padding:9px}}

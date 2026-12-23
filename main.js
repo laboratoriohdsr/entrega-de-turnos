@@ -28,14 +28,14 @@ function calendar(big=false){
  let start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  return `<div class="row ${big?'monthBar':''}">${big?labArt():''}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,'+big+')')}${btn('','chevron-right','move(1,'+big+')')}</div></div><div class="week ${big?'big':''}">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],x=>'<b>'+x+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}${map(Array.from({length:count},(_,i)=>i+1),n=>{
  let d=month+'-'+pad(n),r=status(d),s=d>today?4:!!r[0]+2*!!r[1],ts=turns.filter(t=>t.day===d),label=['Sin registro','Solo AM','Solo PM','Completo',''][s]
- return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`<small>${label}</small>${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
+ return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`<small>${label}</small>${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
  })}</div>${legend}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
 function expand(){modal('Calendario de actividad',calendar(true),true)}
 function detail(d){
  modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+'<h3>Temperaturas</h3>'+map(period,(p,i)=>{
- let r=status(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'<h3>Turnos</h3>'+(map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>'))
+ let r=status(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>'))
 }
 const outside=v=>v.value<v.min||v.value>v.max
 function field(body,icon=''){return '<div class=field>'+(icon?ic(icon):'')+body+'</div>'}
@@ -63,6 +63,30 @@ function saveTemp(f,i){
 }
 let drafts={}
 function keepDraft(skip=-1){period.forEach((p,i)=>{let f=$('#f'+i);if(f)drafts[i]=i===skip?{}:Object.fromEntries(new FormData(f))})}
+db.missed??=[]
+function missingNotice(m){
+ return '<div class=missed><b>No recibí turno · '+esc(m.shift)+'</b><div>'+esc(m.who)+' · '+esc(m.time)+'</div>'+esc(m.reason)+'</div>'
+}
+function reportMissing(){
+ const t=last(),open=t&&!t.by&&!t.closedAt
+ modal('No recibí turno',`<form><p>Esta constancia se guardará con la fecha y hora actuales. ${open?'La entrega del '+esc(t.time)+' quedará sin recepción y podrás entregar tu turno.':'Las entregas anteriores no cambiarán.'}</p>
+ <label>Quién informa${responsible('who')}</label>
+ <label>Jornada que inicias<select name=shift required><option value="">Seleccionar</option><option>Día</option><option>Tarde</option><option>Noche</option></select></label>
+ <label>Observación (opcional)<textarea name=reason placeholder="Sin datos de pacientes"></textarea></label>
+ <button class=missingButton>Registrar que no recibí turno</button></form>`)
+ const f=$('dialog form')
+ f.onsubmit=e=>{
+ e.preventDefault()
+ const who=f.who.value,shift=f.shift.value
+ if(db.missed.some(m=>m.day===today&&m.who===who&&m.shift===shift))return alert('Ya registraste esta constancia para la misma jornada de hoy.')
+ if(!confirm('¿Confirmas que no recibiste turno? La constancia quedará en el historial compartido.'))return
+ const time=stamp()
+ if(open){t.closedAt=time;turnDraft=[]}else rememberTurn()
+ db.missed.push({day:today,time,who,shift,reason:f.reason.value.trim()})
+ persist()
+ }
+}
+
 const initialPeople=()=>['Elizabeth P.','Emanuel B.','Laura A.','Mónica H.','Valeria H.'].map(name=>({name,role:0}))
 db.people??=initialPeople()
 const roles=['Turnos y temperaturas','Solo turnos','Solo temperaturas','Inactivo']
@@ -113,6 +137,7 @@ function updateStaff(previous,name){
  else row[key+'Retired']=true
  }
  for(const rs of Object.values(days))for(const r of rs)update(r,'who')
+ for(const m of db.missed)update(m,'who')
  for(const t of turns){update(t,'who');update(t,'by')}
  for(const draft of Object.values(drafts))if(draft.who===previous)draft.who=name||''
  for(const entry of turnDraft)if(['who','by'].includes(entry[0])&&entry[1]===previous)entry[1]=name||''
@@ -182,7 +207,7 @@ function summary(t){
  <h3>Verificación del turno</h3>${map(criteria,(c,i)=>`<div class=review>${c}<b class="${t.checks[i]==='Cumple'?'ok':'attention'}">${t.checks[i]==='Cumple'?'✓':'!'} ${esc(t.checks[i])}</b></div>`)}
  <h3>Unidades de sangre</h3><div class=bags>${map(groups,(g,i)=>i<2||t.stock[i]?`<span>${g} <b>${t.stock[i]}</b></span>`:'')}</div>
  ${map(t.changes,n=>'<p>'+esc(n)+'</p>')}
- ${t.by?`<div class=identity>Recibió · ${esc(t.by)}<small>${esc(t.received)}</small><div>${esc(t.what)}</div></div>`:''}</div>`
+ ${t.closedAt?'<div class=missed>Sin recepción · '+esc(t.closedAt)+'</div>':''}${t.by?`<div class=identity>Recibió · ${esc(t.by)}<small>${esc(t.received)}</small><div>${esc(t.what)}</div></div>`:''}</div>`
 }
 function bloodInputs(t){
  return '<div class=bags>'+map(groups,(g,i)=>{
@@ -198,9 +223,10 @@ function addGroup(select){
  el.focus();el.select()
 }
 function handover(){
+ const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
- if(t&&!t.by)return `<section class="pad handover"><h2>Recibir turno</h2>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="this.form.note.hidden=!(this.form.note.required=this.value==='Sí');this.form.note.disabled=this.form.note.hidden"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select><textarea hidden disabled placeholder="Describe los pendientes sin identificar pacientes" name=note></textarea></label><button class=primary>Entregar turno</button></form></section>`
+ if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="this.form.note.hidden=!(this.form.note.required=this.value==='Sí');this.form.note.disabled=this.form.note.hidden"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select><textarea hidden disabled placeholder="Describe los pendientes sin identificar pacientes" name=note></textarea></label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
@@ -229,7 +255,7 @@ function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;try{localSto
 function render(){
  $('nav').innerHTML=map([1,0,2],i=>btn(['Temperaturas','Entrega de turno','Calendario'][i],['thermometer','clipboard-check','calendar-days'][i],i===2?'expand()':'go('+i+')',i===page?'active':''))+btn('','settings-2','settings()')
  $('nav button:last-child').ariaLabel='Configuración'
- $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1><p>${ic('calendar-days')}${cap(format(today,{dateStyle:'full'}))}</p></div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
+ $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1><p>${ic('calendar-days')}${cap(format(today,{dateStyle:'full'}))}</p></div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
  restoreTurn();icons()
 }
@@ -260,6 +286,7 @@ window.applyRemote=data=>{
  for(const k of Object.keys(days))delete days[k]
  Object.assign(days,data.days)
  db.people=data.people??initialPeople();db.passHash=data.passHash
+ db.missed=data.missed||[]
  db.audit=data.audit
  render()
  return true
@@ -377,7 +404,8 @@ function editShift(d,i){
  const sorted=turns.slice()
  if(t)sorted[i]=next;else sorted.push(next)
  sorted.sort((a,b)=>a.time.localeCompare(b.time))
- if(sorted.slice(0,-1).some(x=>!x.by))return alert('Solo la última entrega puede quedar pendiente de recepción.')
+ if(t?.closedAt&&!by)next.closedAt=t.closedAt
+ if(sorted.slice(0,-1).some(x=>!x.by&&!x.closedAt))return alert('Solo la última entrega puede quedar pendiente de recepción.')
  const j=sorted.indexOf(next)
  turns.splice(0,turns.length,...sorted)
  if(!t||i!==j||t.stock.some((v,k)=>v!==next.stock[k])){

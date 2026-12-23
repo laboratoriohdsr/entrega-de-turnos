@@ -15,6 +15,8 @@ async function excel(k){
  let rows=[['Fecha','Responsable',...groups,'Movimientos'],...selected.map(t=>[t.time,t.who,...t.stock,t.changes.join(' / ')])]
  download('\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),'Stock-'+span+'.csv')
  }else{
+ if(k)selected.push(...db.missed.filter(m=>within(m.day)).map(m=>({...m,missed:true})))
+ selected.sort((a,b)=>a.time.localeCompare(b.time))
  const name=k?'turnos':'temperaturas',files={},multi=start.slice(0,7)!==end.slice(0,7)
  const months=multi?[...new Set((k?selected.map(t=>t.day):Object.keys(days).filter(within)).map(d=>d.slice(0,7)))].sort():[start.slice(0,7)]
  if(!months.length)throw Error('Sin registros en el intervalo.')
@@ -99,7 +101,13 @@ async function excel(k){
  ts.forEach((t,j)=>{
  let n=blocks[j]
  data['B'+n]=Date.parse(t.day)/86400000+25569
- data['H'+n]=t.shift;data['I'+n]=t.by?'Recibido':'Pendiente';data['H'+(n+2)]=t.who;data['I'+(n+2)]=t.by||''
+ data['H'+n]=t.shift
+ if(t.missed){
+ data['I'+n]='Sin recepción'
+ data['B'+(n+10)]=[t.time,'No recibí turno',t.shift,'Informa '+t.who,t.reason].filter(Boolean).join(' · ')
+ return
+ }
+ data['I'+n]=t.by?'Recibido':t.closedAt?'Sin recepción':'Pendiente';data['H'+(n+2)]=t.who;data['I'+(n+2)]=t.by||''
  t.checks.forEach((v,a)=>data[(v==='Cumple'?'F':'G')+(n+2*a)]='X')
  data['B'+(n+10)]=[t.time,stockText(t),...t.changes,t.note,...t.notes,t.received,t.what].filter(Boolean).join('\n')
  })

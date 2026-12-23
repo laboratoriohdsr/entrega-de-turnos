@@ -5,7 +5,7 @@ const info=document.querySelector('#info')
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab12'
+ script.src='main.js?v=lab13'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -25,6 +25,7 @@ function parseRecord(key,content){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!d.startsWith(key)||!Array.isArray(rs)||rs.length>2)throw Error()
  for(const r of rs)if(r&&(!Array.isArray(r.items)||r.items.length<5||!r.items.every(v=>v===null||equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))||typeof r.time!=='string'))throw Error()
  }
+ if(obj.missed!==undefined&&(!Array.isArray(obj.missed)||!obj.missed.every(m=>m&&typeof m.day==='string'&&m.day.startsWith(key)&&typeof m.who==='string'&&typeof m.time==='string')))throw Error()
  for(const t of obj.turns){
  if(typeof t.day!=='string'||!t.day.startsWith(key)||!Array.isArray(t.stock)||!t.stock.every(Number.isSafeInteger)||!Array.isArray(t.checks)||!t.checks.every(c=>['Cumple','No cumple'].includes(c))||!Array.isArray(t.changes)||!Array.isArray(t.notes))throw Error()
  }
@@ -46,12 +47,12 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(snap.metadata.fromCache){status('Reconectando… No guardes hasta recuperar la conexión.','#a55a00');return}
  status('● Sincronizado · Laboratorio')
  if(busy){pending=snap;return}
- const result={days:{},turns:[],audit:[]},incoming={}
+ const result={days:{},turns:[],missed:[],audit:[]},incoming={}
  for(const item of snap.docs){
  incoming[item.id]=item.data().content
  const part=parseRecord(item.id,incoming[item.id])
  if(item.id==='config')Object.assign(result,part)
- else {Object.assign(result.days,part.days);result.turns.push(...part.turns)}
+ else {Object.assign(result.days,part.days);result.turns.push(...part.turns);result.missed.push(...(part.missed||[]))}
  }
  const version=JSON.stringify(incoming)
  if(loaded){
@@ -76,6 +77,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash}}
  function month(d){return parts[d.slice(0,7)]??={days:{},turns:[]}}
  for(const [d,rs] of Object.entries(data.days))month(d).days[d]=rs
+ for(const m of data.missed)(month(m.day).missed??=[]).push(m)
  for(const t of data.turns)month(t.day).turns.push(t)
  for(const key of Object.keys(original))if(key!=='config')month(key)
  try{
