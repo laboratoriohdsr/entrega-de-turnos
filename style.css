@@ -70,3 +70,31 @@ svg.labArt{position:absolute;z-index:-1;right:16%;height:100%;width:auto;bottom:
 .big small{font-weight:500}
 aside:has(>article:only-child){display:block}
 @media(max-width:700px){.monthBar{padding:10px;align-items:start;min-height:100px}.monthBar button{padding:6px}svg.labArt{height:66%;right:16%}.week.big>b,.week.big .day{font-size:13px}.week.big{gap:1px}.big small{max-width:100%}}
+.turnColumn{min-width:0}
+.turnColumn .recent{grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
+.turnColumn .handover{padding:16px 20px}
+.handover .pair{max-width:none}
+.handover .line,.handover .pending{grid-template-columns:minmax(0,1fr) 145px;max-width:510px}
+.handover .line select,.handover .pending select{background:#f5f8ff}
+.handover .primary{margin-top:6px}
+.bags{display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+.bags label,.bags span{background:#fff1f3;color:#a32648;border-radius:12px;display:flex;flex-direction:row;align-items:center;padding:5px 9px;gap:9px;font-weight:650}
+.bags input{width:66px;text-align:center;border-color:#f6d5df;color:#172f50}
+.bags select{width:auto;color:#205ac0;border:1px dashed #8eafe6}
+.bags [hidden]{display:none}
+.bags span b{background:white;padding:4px 10px;border-radius:8px}
+.report{overflow-wrap:anywhere;margin:12px 0}
+.report .identity{background:#ebf2ff;color:#1b4b91;border-radius:14px;padding:12px 16px;margin:10px 0}
+.report strong{font-size:18px;letter-spacing:0}
+.identity>div:last-child{text-align:right}
+.report h3{font-size:15px;margin:14px 0 7px}
+.alerts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.alerts>div{padding:12px;border-radius:13px;min-width:0}
+.alerts b{display:flex;gap:6px;align-items:center;font-size:13px}
+.alerts div div{margin-top:6px;white-space:pre-wrap}
+.report .ok{background:#dff7ec;color:#09614a}
+.report .attention{background:#fff0d8;color:#904004}
+.report .notes{background:#f1efff;color:#524394}
+.review{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #edf1f7;font-size:14px}
+.review b{font-size:12px;white-space:nowrap;padding:4px 10px;border-radius:20px}
+@media(max-width:560px){.alerts{grid-template-columns:1fr}.turnColumn .handover{padding:12px}.handover .line,.handover .pending{grid-template-columns:1fr 112px}.handover label b{font-size:14px}.review{font-size:12px}.turnColumn .pair{grid-template-columns:repeat(2,minmax(0,1fr))}}
