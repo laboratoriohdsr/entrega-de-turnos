@@ -5,7 +5,7 @@ const info=document.querySelector('#info')
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=directo3'
+ script.src='main.js?v=lab4'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -16,13 +16,14 @@ function parseRecord(key,content){
  })
  const equipment=e=>e&&typeof e.name==='string'&&['°C','%'].includes(e.unit)&&[e.min,e.max,e.factor].every(Number.isFinite)
  if(key==='config'){
- if(!Array.isArray(obj.eq)||obj.eq.length!==5||!obj.eq.every(equipment)||!Array.isArray(obj.audit))throw Error()
- return {eq:obj.eq,audit:obj.audit}
+ if(!Array.isArray(obj.eq)||obj.eq.length<5||!obj.eq.every(equipment)||!Array.isArray(obj.audit))throw Error()
+ if(obj.people&&(!Array.isArray(obj.people)||!obj.people.every(p=>typeof p.name==='string'&&[0,1,2,3].includes(p.role))))throw Error()
+ return {eq:obj.eq,audit:obj.audit,people:obj.people,passHash:obj.passHash}
  }
  if(!obj.days||Array.isArray(obj.days)||typeof obj.days!=='object'||!Array.isArray(obj.turns))throw Error()
  for(const [d,rs] of Object.entries(obj.days)){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!d.startsWith(key)||!Array.isArray(rs)||rs.length>2)throw Error()
- for(const r of rs)if(r&&(!Array.isArray(r.items)||r.items.length!==5||!r.items.every(v=>equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))||typeof r.time!=='string'))throw Error()
+ for(const r of rs)if(r&&(!Array.isArray(r.items)||r.items.length<5||!r.items.every(v=>equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))||typeof r.time!=='string'))throw Error()
  }
  for(const t of obj.turns){
  if(typeof t.day!=='string'||!t.day.startsWith(key)||!Array.isArray(t.stock)||!t.stock.every(Number.isSafeInteger)||!Array.isArray(t.checks)||!t.checks.every(c=>['Cumple','No cumple'].includes(c))||!Array.isArray(t.changes)||!Array.isArray(t.notes))throw Error()
@@ -72,7 +73,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(day!==new Date(Date.now()-18000000).toISOString().slice(0,10))return location.reload()
  busy=true;status("Guardando…")
  document.body.inert=true
- const parts={config:{eq:data.eq,audit:data.audit}}
+ const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash}}
  function month(d){return parts[d.slice(0,7)]??={days:{},turns:[]}}
  for(const [d,rs] of Object.entries(data.days))month(d).days[d]=rs
  for(const t of data.turns)month(t.day).turns.push(t)

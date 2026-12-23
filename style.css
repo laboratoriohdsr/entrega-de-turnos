@@ -3,3 +3,22 @@
 @media(max-width:950px){.layout{display:flex;flex-direction:column}.layout>*{width:100%}aside{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}article+article{margin:0}.bar{height:auto;flex-wrap:wrap;padding:12px 0}nav{order:3;width:100%;justify-content:center}.title{margin:22px 0}}
 @media(max-width:650px){aside{display:block}article+article{margin-top:12px}h1{font-size:21px}.title p{font-size:12px}.title button{font-size:12px;padding:10px}nav{gap:0;justify-content:space-between}nav button{font-size:11px;gap:4px;flex-direction:column;padding:9px;border-radius:13px}.matrix>div{padding:11px 5px}.matrix .tile,.field svg,.save svg{display:none}.device,.matrix,small,.save,.badge{font-size:11px}.field{padding:0 5px;gap:2px}.head h2,h2{font-size:14px}.head .scene{opacity:.4}.matrix .head{height:78px}.save{padding:10px 2px}.matrix .link{font-size:11px;padding:0}.big small{font-size:8px;padding:0;overflow-wrap:anywhere}.big .day{padding:4px 0}.pad,dialog{padding:12px}.stock{grid-template-columns:1fr 1fr}.week{gap:1px}.row{flex-wrap:wrap}.line select{max-width:100%}}
 @media(max-width:650px){.matrix button.link{font-size:10px;overflow-wrap:anywhere;max-width:100%}.matrix button.link svg{display:none}nav button{padding:8px 4px;font-size:10px;white-space:nowrap}nav{gap:4px}.title button{padding:10px;gap:4px}.matrix .head h2{font-size:12px}.matrix .save{font-size:10px}.device,.cell{overflow-wrap:anywhere}.title h1{font-size:20px}.title .primary svg{display:none}.bar>img{width:120px}strong{font-size:20px}}
+.tabs{display:flex;gap:5px;margin:16px 0}
+.tabs button{flex:1;padding:10px 3px;font-size:clamp(11px,3vw,14px)}
+.field select{border:0;padding:10px 0;background:transparent;color:#162846}
+.handover{padding:12px 20px;align-self:start}
+.handover label{margin:5px 0;gap:5px;min-width:0}
+.handover input,.handover select{padding:7px 9px;font-size:14px}
+.handover .line{padding:5px 0;flex-wrap:nowrap}
+.line select,.pending select{flex:0 0 130px}
+.handover .blood{margin:14px 0 4px;flex-wrap:wrap;gap:3px}
+.handover .stock{grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+.stock label{align-items:center;font-size:13px;color:#364f77}
+.stock input{text-align:center;background:#f5f8fd;padding:8px 1px}
+.handover .pending{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;margin:10px 0}
+@media(max-width:650px){.handover{padding:10px;font-size:13px}.handover .stock{grid-template-columns:repeat(4,minmax(0,1fr))}.line select,.pending select{flex-basis:116px}.handover select,.field select{font-size:12px}}
+@media(prefers-reduced-motion:no-preference){
+.cloud{animation:drift 12s ease-in-out infinite alternate}
+.cloud.far{animation-duration:18s;animation-delay:-9s}
+@keyframes drift{from{transform:translate(-24px,2px)}to{transform:translate(8px,-2px)}}
+}

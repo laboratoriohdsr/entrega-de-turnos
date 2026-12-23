@@ -15,6 +15,20 @@ async function excel(k){
  download('\ufeff'+rows.map(r=>r.map(x=>'"'+String(x).replace(/^[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),'Stock-'+m+'.csv')
  }else{
  let name=k?'turnos':'temperaturas',z=fflate.unzipSync(new Uint8Array(await (await fetch(name+'.xlsx')).arrayBuffer()))
+ if(!k){
+ const insert=(path,end,xml)=>{z[path]=fflate.strToU8(fflate.strFromU8(z[path]).replace(end,()=>xml+end))}
+ for(let j=5;j<eq.length;j++){
+ const id=100+j,file='sheet'+id+'.xml',drawing='drawing'+id+'.xml'
+ const title=esc(('Equipo '+(j+1)+' · '+eq[j].name.replace(/[\\/*?:\[\]']/g,' ')).slice(0,31).trim())
+ insert('xl/workbook.xml','</sheets>',`<sheet name="${title}" sheetId="${id}" r:id="rId${id}"/>`)
+ insert('xl/_rels/workbook.xml.rels','</Relationships>',`<Relationship Id="rId${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/${file}"/>`)
+ insert('[Content_Types].xml','</Types>',`<Override PartName="/xl/worksheets/${file}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/drawings/${drawing}" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`)
+ z['xl/worksheets/'+file]=fflate.strToU8(fflate.strFromU8(z['xl/worksheets/sheet1.xml']).replace('tabSelected="1"','tabSelected="0"').replace(/ xr:uid="[^"]+"/g,''))
+ z['xl/worksheets/_rels/'+file+'.rels']=fflate.strToU8(fflate.strFromU8(z['xl/worksheets/_rels/sheet1.xml.rels']).replace('drawing1.xml',drawing))
+ z['xl/drawings/'+drawing]=z['xl/drawings/drawing1.xml']
+ z['xl/drawings/_rels/'+drawing+'.rels']=z['xl/drawings/_rels/drawing1.xml.rels']
+ }
+ }
  function fill(i,data){
  let key='xl/worksheets/sheet'+i+'.xml',xml=fflate.strFromU8(z[key])
  xml=xml.replace(/<c r="([A-Z]+\d+)"([^>]*?)(?:\/>|>[\s\S]*?<\/c>)/g,(full,r,attr)=>{
@@ -30,13 +44,13 @@ async function excel(k){
  for(let [d,rs] of Object.entries(days))if(d.startsWith(m)){
  let row=8+Number(d.slice(-2)),notes=[]
  rs.forEach((r,i)=>{if(!r)return
- let v=r.items[j];data[(i?'E':'C')+row]=v.raw;data[(i?'F':'D')+row]=r.who;data[(i?'I':'H')+row]=v.value
+ let v=r.items[j];if(!v)return;data[(i?'E':'C')+row]=v.raw;data[(i?'F':'D')+row]=r.who;data[(i?'I':'H')+row]=v.value
  if(v.factor!==e.factor)notes.push(period[i]+' factor '+v.factor)
  if(r.obs)notes.push(period[i]+' '+r.obs)
  })
  data['G'+row]=notes.join(' · ')
  }
- fill(j+1,data)
+ fill(j<5?j+1:100+j,data)
  })
  else{
  let i=+m.slice(-2),blocks=(await (await fetch('blocks.json')).json())[i-1],data={}
