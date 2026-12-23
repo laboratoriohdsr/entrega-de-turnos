@@ -1,51 +1,54 @@
 import {app} from './firebase-config.js'
-import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserSessionPersistence} from 'firebase/auth'
-import {getFirestore,collection,doc,runTransaction,serverTimestamp,onSnapshot} from 'firebase/firestore'
-const main=document.querySelector('main')
-const nav=document.querySelector('nav')
-function screen(text,label,action){
- main.replaceChildren()
- const panel=document.createElement('article')
- panel.style.margin='40px auto'
- panel.style.maxWidth='480px'
- const title=document.createElement('h2')
- title.textContent=text
- panel.append(title)
- if(label){
- const b=document.createElement('button')
- b.className='primary'
- b.style.marginTop='20px'
- b.textContent=label
- b.onclick=action
- panel.append(b)
- }
- main.append(panel)
-}
-function load(src){return new Promise((resolve,reject)=>{
+import {initializeFirestore,collection,doc,runTransaction,serverTimestamp,onSnapshot} from 'firebase/firestore'
+const cacheKey='labturno.access.v2'
+const info=document.querySelector('#info')
+const setup=document.querySelector('#setup')
+function startApp(){
  const script=document.createElement('script')
- script.onload=resolve;script.onerror=reject;script.src=src;document.body.append(script)
-})}
-async function start(){
- screen('Conectando con Firebase…')
- const auth=getAuth(app),store=getFirestore(app)
- await setPersistence(auth,browserSessionPersistence)
- const logout=async()=>{await signOut(auth);location.replace(location.pathname)}
- onAuthStateChanged(auth,user=>{
- if(!user){
- if(window.saveRemote)return location.replace(location.pathname)
- screen('LabTurno · Laboratorio clínico','Ingresar con Google',async()=>{
- try{await signInWithPopup(auth,new GoogleAuthProvider())}catch{alert('No se pudo iniciar sesión. Revisa los permisos de ventanas emergentes.')}
- })
- return
+ script.src='main.js?v=interno2'
+ script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
+ document.body.append(script)
+}
+function setupDevice(){
+ info.textContent='Vincula este equipo para ver los registros compartidos.'
+ setup.hidden=false
+ document.querySelector('#file').onchange=async event=>{
+ const file=event.target.files[0]
+ if(!file)return
+ const code=(await file.text()).match(/[a-f0-9]{64}/g)||[]
+ for(const value of code){
+ if(await valid(value)){setup.hidden=true;connect(value);return}
  }
- screen('Consultando los registros del laboratorio…')
- const out=document.createElement('button')
- out.textContent='Salir';out.onclick=logout;nav.after(out)
- document.querySelector('main + button')?.remove()
- const records=collection(store,'labturno')
+ info.textContent='Selecciona LabTurno-interno.html o Acceso-LabTurno.html.'
+ }
+ document.querySelector('#local').onclick=()=>startApp()
+}
+async function valid(value){
+ if(!value||!/^[a-f0-9]{64}$/.test(value))return false
+ const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value))
+ return Array.from(new Uint8Array(digest),x=>x.toString(16).padStart(2,'0')).join('')==='5caa491c6dfbbf6e3a9d9e7da3057fc0d0bb27eafde2c53eae5acaeb731e6688'
+}
+async function boot(){
+ let room=bootKey
+ try{room||=localStorage.getItem(cacheKey)}catch{}
+ if(await valid(room))connect(room)
+ else setupDevice()
+}
+function connect(room){
+ try{localStorage.setItem(cacheKey,room)}catch{}
+ info.textContent='Consultando los registros compartidos…'
+ const store=initializeFirestore(app,{experimentalAutoDetectLongPolling:true})
+const records=collection(store,'labturno',room,'registros')
+const main=document.querySelector('main')
+const bar=document.querySelector('#net')
+function status(message,color='#236342'){bar.textContent=message;bar.style.color=color}
+status('Conectando con el laboratorio…')
+const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebase… Comprueba internet.','#a55a00')},10000)
  let loaded=false,busy=false,revision='',original={},pending=null
  async function update(snap){
- if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return
+ if(snap.metadata.hasPendingWrites)return
+ if(snap.metadata.fromCache){status('Reconectando… No guardes hasta recuperar la conexión.','#a55a00');return}
+ status('● Sincronizado · Laboratorio')
  if(busy){pending=snap;return}
  const result={days:{},turns:[],audit:[]},incoming={}
  for(const item of snap.docs){
@@ -72,7 +75,7 @@ async function start(){
  window.saveRemote=async(data,day)=>{
  if(busy)return
  if(day!==new Date(Date.now()-18000000).toISOString().slice(0,10))return location.reload()
- busy=true
+ busy=true;status("Guardando…")
  document.body.inert=true
  const parts={config:{eq:data.eq,audit:data.audit}}
  function month(d){return parts[d.slice(0,7)]??={days:{},turns:[]}}
@@ -82,37 +85,28 @@ async function start(){
  await runTransaction(store,async tx=>{
  const head=await tx.get(doc(records,'config'))
  if(head.data()?.content!==original.config)throw Error('conflict')
- parts.config.version=crypto.randomUUID()
+ parts.config.version=Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')
  for(const [key,value] of Object.entries(parts)){
  const content=JSON.stringify(value)
- if(content!==original[key])tx.set(doc(records,key),{content,author:user.uid,saved:serverTimestamp()})
+ if(content!==original[key])tx.set(doc(records,key),{content,saved:serverTimestamp()})
  }
  })
  for(const [key,value] of Object.entries(parts))original[key]=JSON.stringify(value)
  revision=JSON.stringify(Object.fromEntries(Object.keys(original).sort().map(k=>[k,original[k]])))
  document.body.inert=false
  busy=false
- window.afterSave()
+ status('● Guardado y sincronizado');window.afterSave()
  if(pending){const next=pending;pending=null;if(next.docs.find(x=>x.id==='config')?.data().content!==original.config)await update(next)}
  return
- }catch(e){alert(e.message==='conflict'?'Otro equipo guardó cambios. Este registro no se guardó. Revisa los datos actualizados.':'No se pudo confirmar el guardado. Verifica la conexión y los registros antes de repetir.')}
+ }catch(e){console.warn('save-error',e.code||e.name);alert(e.message==='conflict'?'Otro equipo guardó cambios. Este registro no se guardó. Revisa los datos actualizados.':'No se pudo confirmar el guardado. Verifica la conexión y los registros antes de repetir.')}
  location.reload()
  }
- await load('export.js');await load('main.js?v=sync1')
+
+ startApp()
  }
- onSnapshot(records,{includeMetadataChanges:true},update,()=>{if(loaded)location.reload();else screen('Esta cuenta no tiene acceso a los registros.','Cambiar cuenta',logout)})
+ onSnapshot(records,{includeMetadataChanges:true},update,err=>{
+ status('No se pudo conectar · '+err.code+' · Recarga la página.','#aa3131')
+ setup.hidden=false
  })
 }
-if(location.hash==='#nube'||location.search==='?modo=compartido'){
- const back=document.createElement('button')
- back.className='link';back.textContent='Volver a registros locales';back.onclick=()=>location.replace(location.pathname)
- main.after(back)
- start().catch(()=>screen('No se pudo conectar con el proyecto del hospital.','Reintentar',()=>location.reload()))
-
-}else{
- const enter=document.createElement('button')
- enter.textContent='Sincronizar';enter.className='soft link'
- enter.onclick=()=>{if(!window.dirtyLocal||confirm('Hay datos sin guardar. ¿Abrir los registros compartidos sin guardar este borrador?'))location.assign(location.pathname+'?modo=compartido#nube')}
- nav.after(enter)
- load('export.js').then(()=>load('main.js?v=sync1'))
-}
+boot().catch(()=>{info.textContent='No se pudo abrir la conexión. Vuelve a abrir el acceso privado.'})
