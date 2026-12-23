@@ -5,7 +5,7 @@ const info=document.querySelector('#info')
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab4'
+ script.src='main.js?v=lab5'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -23,7 +23,7 @@ function parseRecord(key,content){
  if(!obj.days||Array.isArray(obj.days)||typeof obj.days!=='object'||!Array.isArray(obj.turns))throw Error()
  for(const [d,rs] of Object.entries(obj.days)){
  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!d.startsWith(key)||!Array.isArray(rs)||rs.length>2)throw Error()
- for(const r of rs)if(r&&(!Array.isArray(r.items)||r.items.length<5||!r.items.every(v=>equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))||typeof r.time!=='string'))throw Error()
+ for(const r of rs)if(r&&(!Array.isArray(r.items)||r.items.length<5||!r.items.every(v=>v===null||equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))||typeof r.time!=='string'))throw Error()
  }
  for(const t of obj.turns){
  if(typeof t.day!=='string'||!t.day.startsWith(key)||!Array.isArray(t.stock)||!t.stock.every(Number.isSafeInteger)||!Array.isArray(t.checks)||!t.checks.every(c=>['Cumple','No cumple'].includes(c))||!Array.isArray(t.changes)||!Array.isArray(t.notes))throw Error()

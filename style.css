@@ -22,3 +22,15 @@
 .cloud.far{animation-duration:18s;animation-delay:-9s}
 @keyframes drift{from{transform:translate(-24px,2px)}to{transform:translate(8px,-2px)}}
 }
+.directory,.directory button:first-child{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.directory{border-bottom:1px solid #e3eaf4}
+.directory button:first-child{flex:1;text-align:left;overflow-wrap:anywhere}
+.directory small{margin-left:auto;text-align:right}
+.directory button:last-child{color:#bc3942}
+.directory svg{flex-shrink:0}
+#trend{margin-top:16px}
+#trend input{width:auto;max-width:100%}
+#trend select{margin:12px 0}
+#trend .flex,#trend .row{flex-wrap:wrap}
+#trend svg{fill:#506688;font-size:16px}
+#trend .flex{font-size:13px;justify-content:center}
