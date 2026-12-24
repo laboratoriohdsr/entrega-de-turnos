@@ -165,10 +165,11 @@ function shiftOptions34(previous,receiving=false){
 function shiftSettings34(){
  const policy=shiftPolicy34()
  panel(7,`<form id=turnPrefs34>
- <h3>Jornadas y mantenimientos</h3>
+ <h3>Requisitos de entrega por turno</h3>
  <label class=checkStep><input type=checkbox name=enabled ${policy.enabled?'checked':''}>Exigir los registros de mantenimiento antes de entregar</label>
  <p>Se revisan los diarios de hoy y las rutinas que vencen hoy en el laboratorio general. Una novedad registrada cuenta como respuesta.</p>
- <div class=shifts34><b>Jornada</b><b>Activa</b><b>Mantenimiento obligatorio</b></div>
+ <p>Marca las temperaturas del laboratorio general que deben estar guardadas el día de la entrega. Puedes exigir AM, PM, ambas o ninguna, independientemente de los mantenimientos.</p>
+ <div class=shifts34><b>Jornada</b><b>Activa</b><b>Temp.<br>AM</b><b>Temp.<br>PM</b><b>Mantenim.</b></div>
  <div id=shiftList34></div>
  ${btn('Agregar jornada','plus','addShift34()','link')}
  <p>Desactiva una jornada para retirarla de las nuevas entregas. Los registros anteriores conservan su nombre.</p>
@@ -178,8 +179,8 @@ function shiftSettings34(){
  f.onsubmit=e=>{
  e.preventDefault()
  const rows=[...f.querySelectorAll('#shiftList34 .shifts34')].map(line=>{
- const [name,active,requires]=line.querySelectorAll('input')
- return {name:name.value.trim().replace(/\s+/g,' '),active:active.checked,requires:requires.checked}
+ const [name,active,am,pm,requires]=line.querySelectorAll('input')
+ return {name:name.value.trim().replace(/\s+/g,' '),active:active.checked,am:am.checked,pm:pm.checked,requires:requires.checked}
  }).filter(r=>r.name)
  if(!rows.some(r=>r.active))return alert('Deja al menos una jornada activa.')
  if(new Set(rows.map(r=>r.name.toLocaleLowerCase('es'))).size!==rows.length)return alert('Usa un nombre distinto para cada jornada.')
@@ -191,7 +192,9 @@ function addShift34(row={name:'',active:true,requires:false}){
  $('#shiftList34').insertAdjacentHTML('beforeend',`<div class=shifts34>
  <input aria-label="Nombre de jornada" placeholder="Nueva jornada" maxlength=45 value="${esc(row.name)}" ${row.name?'required':''}>
  <input type=checkbox aria-label="Jornada activa" ${row.active?'checked':''}>
- <input type=checkbox aria-label="Requiere mantenimiento" ${row.requires?'checked':''}></div>`)
+ <input type=checkbox aria-label="Requiere temperatura AM" ${row.am?'checked':''}>
+ <input type=checkbox aria-label="Requiere temperatura PM" ${row.pm?'checked':''}>
+ <input type=checkbox aria-label="Requiere mantenimiento"  ${row.requires?'checked':''}></div>`)
  if(!row.name)$('#shiftList34 .shifts34:last-child input').focus()
 }
 function panel(tab,body){
@@ -393,7 +396,10 @@ function correctDelivery42(){
  f.onsubmit=e=>{
  e.preventDefault()
  if(last()!==t||t.by||t.received||t.closedAt)return dlg.close()
- if(t.shift!==f.shift.value&&missingWork34(t.day,f.shift.value).length)return alert('Esa jornada requiere completar los mantenimientos de la fecha de entrega.')
+ if(t.shift!==f.shift.value){
+ const required=deliveryRequirements43(t.day,f.shift.value)
+ if(required.length)return alert('Para cambiar de jornada, completa estos registros del '+t.day+' · '+required.map(a=>a.name+' ('+a.jobs.join(', ')+')').join(' · '))
+ }
  const note=f.note.disabled?'':bulletList(f.note.value)
  if(!f.note.disabled&&!note)return alert('Escribe el pendiente o selecciona No.')
  const stock=groups.map((_,i)=>+f['b'+i].value)
@@ -459,7 +465,18 @@ function draftContext34(){
 }
 const draftKey34='labturno.deliveryDraft'
 let draftOwner34='',delivering34=false
-window.checkPendingDelivery=records=>delivering34&&missingWork34(today,last().shift,records).length>0
+window.checkPendingDelivery=data=>delivering34&&deliveryRequirements43(today,last().shift,data).length>0
+function deliveryRequirements43(day,shift,data=db){
+ const row=shiftPolicy34().rows.find(r=>r.active&&r.name===shift)
+ const missing=missingWork34(day,shift,data.extra)
+ const jobs=period.filter((label,i)=>{
+ if(!row?.[i?'pm':'am'])return false
+ const record=data.days[day]?.[i]
+ return !record?.who?.trim()||!record.items?.some(Boolean)||eq.some((e,k)=>!e.removed&&!Number.isFinite(record.items[k]?.raw))
+ })
+ if(jobs.length)missing.unshift({temperature:true,name:'Temperaturas del laboratorio',jobs})
+ return missing
+}
 function clearDelivery34(){
  turnDraft=[];extras.clear();draftOwner34=''
  try{sessionStorage.removeItem(draftKey34)}catch{}
@@ -478,19 +495,23 @@ function loadDelivery34(){
  }catch{clearDelivery34()}
 }
 function checkDelivery34(f){
- const missing=missingWork34(today,f.shift.value)
+ const missing=deliveryRequirements43(today,f.shift.value)
  if(!missing.length)return true
+ const temp=missing.find(r=>r.temperature),work=missing.filter(r=>!r.temperature)
  rememberTurn(true)
- modal('No se puede entregar el turno',`<p>Completa los registros de mantenimiento que vencen hoy, ${esc(format(today,{day:'numeric',month:'long'}))}.</p>
- <ul class=gate34>${map(missing,a=>'<li><b>'+esc(a.name)+'</b><br>'+esc(a.jobs.join(' · '))+'</li>')}</ul>
- <p class=hint>Tu borrador está guardado en esta pestaña. Puedes ir a Mantenimientos y volver a Turnos sin perder lo escrito.</p>
- <div class=row>${btn('Volver al borrador','arrow-left','dlg.close()','soft')}${btn('Ir a Mantenimientos','wrench','openWork34()','primary')}</div>`)
+ modal('No se puede entregar el turno',`<p>Para entregar el turno de ${esc(f.shift.value)} completa los registros pendientes de hoy, ${esc(format(today,{day:'numeric',month:'long'}))}.</p>
+ <div class=gate34>
+ ${temp?'<h3>Temperaturas del laboratorio</h3><ul><li>Falta guardar '+temp.jobs.join(' y ')+'.</li></ul>'+btn('Ir a Temperaturas','thermometer','dlg.close();go(0)','primary'):''}
+ ${work.length?'<h3>Mantenimientos</h3><ul>'+map(work,a=>'<li><b>'+esc(a.name)+'</b><br>'+esc(a.jobs.join(' · '))+'</li>')+'</ul>'+btn('Ir a Mantenimientos','wrench','openWork34()','primary'):''}
+ </div>
+ <p class=hint>Tu borrador está guardado en esta pestaña. Vuelve a Turnos cuando termines para continuar la entrega.</p>
+ ${btn('Volver al borrador','arrow-left','dlg.close()','soft')}`)
  return false
 }
 function showReturn34(){
- const head=$('.workHead')
+ const head=page===0?$('main .layout'):$('.workHead')
  if(head&&!$('#return34')){
- head.insertAdjacentHTML('afterbegin','<div class="row hint" id=return34><b>Borrador de entrega guardado</b>'+btn('Volver a Turnos','arrow-left','go(1)','soft')+'</div>')
+ head.insertAdjacentHTML(page===0?'beforebegin':'afterbegin','<div class="row hint" id=return34><b>Borrador de entrega guardado</b>'+btn('Volver a Turnos','arrow-left','go(1)','soft')+'</div>')
  icons()
  }
 }
@@ -551,6 +572,7 @@ function render(){
  return
  }
  $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
+ if(!page&&draftOwner34)showReturn34()
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
  tickClock();restoreTurn();watchMarkers($('main'));icons()
 }
@@ -587,7 +609,7 @@ window.applyRemote=(data,committed=false)=>{
  if(!same(data.turns,turns)||!same(data.missed||[],db.missed)){
  if(page||turnDraft.length)return false
  }
- if(!same(data.days,days)&&(!page||Object.values(drafts).some(d=>Object.keys(d).length)))return false
+ if(!same(data.days,days)&&(!page||(page!==1&&Object.values(drafts).some(d=>Object.keys(d).length))))return false
  }
  eq.splice(0,eq.length,...data.eq)
  turns.splice(0,turns.length,...data.turns)

@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab42'
+ script.src='main.js?v=lab43'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -151,7 +151,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  const value=mergeMonth(base,parts[key],latest)
  writes[key]=JSON.stringify(value)
  }
- if(window.checkPendingDelivery?.(unpack({...result,...writes}).extra))throw Error("conflict")
+ if(window.checkPendingDelivery?.(unpack({...result,...writes})))throw Error("conflict")
  writes.config=JSON.stringify({...parts.config,version:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')})
  for(const [key,content] of Object.entries(writes)){
  tx.set(doc(records,key),{content,saved:serverTimestamp()})

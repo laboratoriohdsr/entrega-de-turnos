@@ -390,3 +390,13 @@ header{color-scheme:only light;color:#172945}
 .author38{display:block;color:#386597;font-weight:600;margin-top:5px}
 @media(max-width:570px){.items38>div{display:flex;flex-direction:column;gap:6px}.items38 .state38{font-size:15px}}
 .actions42{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:8px 0}.actions42 button{font-size:13px;padding:8px 4px}
+.shifts34{grid-template-columns:minmax(0,1fr) 48px 46px 46px 82px}
+#turnPrefs34>p{margin:12px 0;line-height:1.45}
+.gate34 h3{margin-top:18px}
+.gate34 ul{list-style:none;margin:8px 0;padding:0}
+.gate34 button{margin:8px 0 14px}
+#return34{flex-wrap:wrap}
+@media(max-width:520px){
+ .shifts34{grid-template-columns:minmax(0,1fr) 37px 35px 35px 62px;gap:2px;font-size:10px}
+ .shifts34 input:first-child{padding:9px 5px;font-size:13px}
+}
