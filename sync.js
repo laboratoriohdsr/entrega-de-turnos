@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab44'
+ script.src='main.js?v=lab45'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -102,7 +102,7 @@ function draftFrom(content){
 }
 let baseDraft,localText,conflict,request,timer,offline=false,cacheOK=true,firstEdit=0
 function paintDraft(){
- window.drawPending44?.(localText,conflict,offline?(cacheOK?'Guardado en este equipo · Reintentando':'Sin sincronizar · No cierres la pestaña'):request||localText!==baseDraft.text?'Sincronizando pendientes…':localText?'✓ Pendientes sincronizados':'')
+ window.drawPending44?.(localText,conflict,offline?(cacheOK?'Guardado en este equipo · Reintentando':'Sin sincronizar · No cierres la pestaña'):request||localText!==baseDraft.text?'Sincronizando pendientes…':localText?'Pendientes sincronizados':'',conflict||offline?'warning':request||localText!==baseDraft.text?'saving':localText?'saved':'')
 }
 function backupDraft(){
  try{

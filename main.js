@@ -417,7 +417,7 @@ function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}<div class=actions42>${btn('Editar entrega','pencil','correctDelivery42()','link')}${btn('Agregar nota a la entrega','plus','addNote()','link')}</div><form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option>${shiftOptions34(t.shift,true)}<option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift required>${shiftOptions34()}</select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift required>${shiftOptions34()}</select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span class="question45"><span id="pendingQuestion">¿Quedan pendientes?</span><span id="sync45" role="status" hidden><i></i><i></i><i></i><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}
  <small id=pendingStatus44 role=status hidden></small>
  <div id=pendingConflict44 hidden><b>Otro equipo también escribió pendientes.</b><p>Tu texto sigue en el cuadro. Revisa la versión compartida antes de elegir.</p><pre></pre>
  ${btn('Usar versión compartida','download','resolvePending44(false)','soft')}
@@ -562,12 +562,17 @@ window.resetPending44=()=>{
  if(dlg.open&&dlg.querySelector('.gate34'))dlg.close()
  }
 }
-window.drawPending44=(text,conflict,status)=>{
+window.drawPending44=(text,conflict,status,state)=>{
  const f=$('main .handover form')
  if(!f?.shift)return
  const label=$('#pendingStatus44')
- label.textContent=status
- label.hidden=!status
+ const indicator=$('#sync45')
+ indicator.hidden=!state||state==='warning'
+ indicator.dataset.state=state
+ indicator.title=status
+ indicator.setAttribute('aria-label',status)
+ label.hidden=state!=='warning'||!!conflict
+ label.textContent=label.hidden?'':status
  const panel=$('#pendingConflict44')
  panel.hidden=!conflict
  if(conflict)panel.querySelector('pre').textContent=conflict.text||'(Sin pendientes)'

@@ -404,3 +404,12 @@ header{color-scheme:only light;color:#172945}
 #pendingConflict44{background:#fff0da;color:#753d11;padding:12px;border-radius:14px}
 #pendingConflict44 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:white;border-radius:8px;padding:10px}
 #pendingConflict44 button{font-size:12px;margin-top:5px}
+.question45{display:flex;align-items:center;gap:6px}
+#sync45:not([hidden]){display:inline-flex;align-items:center;justify-content:center;flex:none;width:22px;height:20px;gap:3px}
+#sync45 svg,#sync45 i{display:none}
+#sync45[data-state=saved] svg{display:block;width:19px;height:19px;color:#08754e;background:#d9f6e9;border-radius:50%}
+#sync45[data-state=saving] i{display:block;width:5px;height:5px;border-radius:50%;background:#2864bf;animation:pulse45 .84s ease-in-out infinite}
+#sync45 i:nth-child(2){animation-delay:.13s}
+#sync45 i:nth-child(3){animation-delay:.26s}
+@keyframes pulse45{0%,65%,100%{opacity:.45;transform:translateY(1px)}32%{opacity:1;transform:translateY(-3px)}}
+@media(prefers-reduced-motion:reduce){#sync45[data-state=saving] i{animation:none}}
