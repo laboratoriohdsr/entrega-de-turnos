@@ -260,11 +260,22 @@ function addGroup(select){
  select.selectedOptions[0].remove();select.value='';select.hidden=select.length===1
  el.focus();el.select()
 }
+function verificationGrid(){
+ return `<div class="verification">
+ <div class="verifyRow verifyHeading"><b>Verificación</b><span>Sí cumple</span><span>No cumple</span></div>
+ ${map(criteria,(c,i)=>`<div class="verifyRow" role="radiogroup" aria-label="${c}">
+ <span>${c}</span>
+ ${map(['Cumple','No cumple'],(value,j)=>`<label class="verifyChoice">
+ <input type="radio" required name="c${i}" value="${value}" aria-label="${value} · ${c}">
+ <span aria-hidden="true">${j?'×':'✓'}</span></label>`)}
+ </div>`)}
+ </div>`
+}
 function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${map(criteria,(c,i)=>`<div class="row line">${c}<select aria-label="${c}" required name=c${i}><option value="">Seleccionar</option><option>Cumple</option><option>No cumple</option></select></div>`)}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
@@ -286,12 +297,13 @@ function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();
 function receive(f){if(f.what.value==='No recibí nada'&&!confirm('Se registrará que no recibiste nada y se habilitará la próxima entrega. ¿Continuar?'))return;turnDraft=[];Object.assign(last(),{by:f.by.value,what:[f.what.value,f.comments.value.trim()].filter(Boolean).join(" · "),received:stamp()});persist()}
 let turnDraft=[]
 function rememberTurn(){
- if(page&&(dirty||turnDraft.length))turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].map(x=>[x.name,x.value])
+ if(page&&(dirty||turnDraft.length))turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].filter(x=>x.type!=='radio'||x.checked).map(x=>[x.name,x.value])
 }
 function restoreTurn(){
  if(!page)return
  for(let [name,value] of turnDraft){
- let el=[...document.querySelectorAll('main form input,main form select,main form textarea')].find(x=>x.name===name)
+ let el=[...document.querySelectorAll('main form input,main form select,main form textarea')].find(x=>x.name===name&&(x.type!=='radio'||x.value===value))
+ if(el?.type==='radio'){el.checked=true;continue}
  if(el&&!el.disabled){el.value=value;el.oninput?.();el.onchange?.()}
  }
 }

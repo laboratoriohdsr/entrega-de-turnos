@@ -190,3 +190,25 @@ header{position:relative;isolation:isolate}
 }
 @media(max-width:950px){.microflora{bottom:48%}.microflora .micro{opacity:.14}}
 @media(max-width:550px){.microflora .micro{display:none}.microflora .micro:nth-child(5),.microflora .micro:nth-child(6){display:block;left:52%!important;top:32%!important}.microflora .micro:nth-child(6){left:57%!important;top:74%!important}}
+
+.verification{container-type:inline-size}
+.verifyRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,76px);align-items:center;border-bottom:1px solid var(--line);line-height:1.3}
+.verifyHeading{padding:8px 0;color:#415570;font-weight:650;font-size:13px}
+.verifyHeading b{font-size:15px;color:#172945}
+.verifyHeading span{text-align:center}
+.handover label.verifyChoice{position:relative;display:grid;place-items:center;margin:0;height:44px;cursor:pointer}
+.handover .verifyChoice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.verifyChoice span{display:grid;place-items:center;width:25px;height:25px;border:1.5px solid #a5b6cb;border-radius:7px;color:transparent;font:700 18px/1 Inter,sans-serif;pointer-events:none}
+.verifyChoice input:focus-visible+span{outline:3px solid #93bbff;outline-offset:2px}
+.verifyChoice input:hover+span{border-color:#467cbb;background:#eef5ff}
+.verifyChoice input:checked+span{background:#138258;border-color:#138258;color:white}
+.verifyChoice input[value="No cumple"]:checked+span{background:#c3394e;border-color:#c3394e;color:white;font-size:22px}
+@media(min-width:651px){
+ .handover form:has(.pending)>.verification{grid-column:1;grid-row:2}
+ .handover form:has(.pending) .pending{grid-row:2}
+}
+@container (max-width:380px){
+ .verifyRow{grid-template-columns:minmax(0,1fr) repeat(2,56px);font-size:13px}
+ .verifyHeading span{font-size:12px;padding:0 5px}
+ .verifyRow>span:first-child{padding:5px 0}
+}
