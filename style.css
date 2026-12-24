@@ -360,3 +360,12 @@ dialog[open]{overscroll-behavior:contain;max-height:92dvh;overflow-y:auto}
 .progress35 progress::-webkit-progress-value{background:var(--bar35);border-radius:8px}
 .progress35 progress::-moz-progress-bar{background:var(--bar35)}
 .progress35 small{font-size:12px;color:inherit;line-height:1.5}
+.progress35{position:relative}
+.progress35 .cta36{display:block;background:transparent;color:var(--bar35);padding:7px 0 0;font-size:13px;font-weight:700;position:static}
+.progress35 button{position:absolute;inset:0;width:100%;height:100%;background:transparent;padding:0;border-radius:15px;cursor:pointer}
+.progress35 button:is(:hover,:focus-visible){box-shadow:inset 0 0 0 2px var(--bar35)}
+#list36 h3{margin:18px 0 8px}
+.item36{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-top:1px solid #e1eaf5;overflow-wrap:anywhere}
+.item36 small{display:block;margin-top:4px}
+.item36 button{flex:none;padding:10px 13px;font-size:13px}
+@media(max-width:450px){.item36{flex-wrap:wrap}.progress35>div{flex-wrap:wrap}}

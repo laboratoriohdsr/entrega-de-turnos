@@ -157,9 +157,9 @@ function shortcut34(i,k){
  modal(esc(a.name),'<h3>'+esc(j.name)+'</h3><p>'+esc(r.time)+' · '+esc(r.who)+'</p>'+map(r.steps,(_,n)=>'<p>'+esc(workText(r,n))+'</p>')+'<p>'+esc([r.note,r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))+'</p>'+btn('Ver equipo','wrench','dlg.close();show30('+i+')','soft'))
  dlg.classList.add('work34')
 }
-function logWork(i,k,key=''){
+function logWork(i,k,key='',quick=false){
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
- let selected=key?key.slice(0,10):workDate()
+ let selected=key?key.slice(0,10):quick?today:workDate()
  const back=()=>areaRecords(key.slice(0,10))
  modal(esc(a.name),`<form><h3>${esc(j.name)}</h3>${old?esc(format(selected,{dateStyle:'full'})):'<label>Fecha de mantenimiento<input required name=workDay32 type=date min="1900-01-01" max="'+today+'" value="'+selected+'"></label>'}<p>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</p>
  <label>Responsable<select name=who required>${areaPeople(a.micro,old?.who,true)}</select></label>
@@ -168,6 +168,10 @@ function logWork(i,k,key=''){
  <label>Observaciones (opcional)<textarea name=note>${esc(old?.note)}</textarea></label>
  <button class=primary>Guardar mantenimiento</button></form>`)
  dlg.classList.add('work34')
+ if(quick){
+ $('dialog form').insertAdjacentHTML('beforebegin',btn('Volver a las rutinas','arrow-left','routines36()','link'))
+ dlg.scrollTop=0
+ }
  const f=$('dialog form')
  for(const group of f.querySelectorAll('.choices28')){
  group.dataset.selected=group.querySelector(':checked')?.value||''
@@ -187,9 +191,9 @@ function logWork(i,k,key=''){
  if(!marks.some(Boolean))return alert('Marca al menos una actividad.')
  const values=steps.map((_,n)=>{const v=f.elements['value'+n];return v&&v.value!==''&&marks[n]==='X'?Number(v.value):null})
  if(steps.some((_,n)=>f.elements['value'+n]&&marks[n]==='X'&&values[n]===null))return alert('Falta el valor obtenido de DensiChek.')
- if(!old){workDates[page]=selected;month=selected.slice(0,7)}
+ if(!old&&!quick){workDates[page]=selected;month=selected.slice(0,7)}
  db.extra[id]={marks,values,issue:f.issue.value.trim(),plan:f.plan.value.trim(),finish:f.finish.value,progress:f.progress.value.trim(),savedAt:stamp(),time:old?.time||(selected===today?stamp():selected),steps:[...steps],who:f.who.value,note:f.note.value.trim(),whoRetired:!!old?.whoRetired&&f.who.value===old.who}
- persist(old?back:null)
+ persist(old?back:quick?routines36:null)
  }
 }
 function assetSettings(micro=page>=4){

@@ -25,13 +25,28 @@ function scene(i){
  return `<svg class=scene viewBox="0 0 300 102" preserveAspectRatio="none"><defs><linearGradient id="g${i}"><stop stop-color="${c[0]}" stop-opacity="0"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs><rect width="300" height="102" fill="url(#g${i})"/><circle cx="236" cy="${i?65:45}" r="32" fill="#fff" opacity=".25"/><circle cx="236" cy="${i?65:45}" r="23" fill="${c[4]}"/><path class="cloud" d="M160 37h42q-2-7-10-6q-10-15-20 0q-10-1-12 6" fill="white" opacity=".8"/><path class="cloud far" d="M258 22h33q-5-7-11-5q-11-10-16 1z" fill="white" opacity=".8"/><path fill="${c[1]}" d="M100 102Q165 40 207 62T300 48V102"/><path fill="${c[2]}" d="M120 102Q160 72 192 79T255 74T300 62V102"/><path fill="${c[3]}" d="M164 102Q195 82 224 90T300 74V102"/></svg>`
 }
 const dot=s=>'<i class="dot s'+s+'"></i>',status=d=>days[d]||[],legend='<div class=legend>'+map([['Completo',3],['Sin registro',0],['Solo AM',1],['Solo PM',2]],([t,n])=>'<span>'+dot(n)+t+'</span>')+'</div>'
+function routines36(){
+ const micro=page===4
+ if(!dlg.open){rememberTurn();keepDraft()}
+ const {total,filled,list}=workTotals35(today,db.extra,micro)
+ const rows=done=>map(list.filter(x=>!!x.key===done),({i,k,key})=>{
+ const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[key]
+ return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r?'<span class="'+(r.marks?.some(v=>v!=='X')?'warn">Con novedad':'done">✓ Registrada')+'</span>':btn('Registrar','check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
+ })
+ modal('Mantenimientos de hoy',`<div id=list36><p>${micro?'Microbiología':'Laboratorio'} · ${esc(format(today,{day:'numeric',month:'long'}))}</p>
+ <h3>${filled} de ${total} rutinas registradas</h3>
+ ${total>filled?'<h3>Pendientes · '+(total-filled)+'</h3>'+rows(false):'<p class=hint>Sin pendientes para hoy.</p>'}
+ ${filled?'<h3>Registradas · '+filled+'</h3>'+rows(true):''}</div>`)
+ dlg.classList.add('work34')
+ dlg.scrollTop=0
+}
 function progress35(micro=false){
  const {total,filled,closing}=workTotals35(today,db.extra,micro)
  const percent=total?Math.round(100*filled/total):0
  return `<div class="progress35 ${total&&filled===total?'all35':''}">
- <div><b>Mantenimiento de hoy</b><strong>${total?percent+' %':'—'}</strong></div>
+ <div><b>Mantenimientos de hoy</b><strong>${total?percent+' %':'—'}</strong></div>
  <progress aria-label="Registros de mantenimiento de hoy" max="${total||1}" value="${filled}"></progress>
- <small>${total?filled+' de '+total+' rutinas registradas':'Sin rutinas previstas'}${closing?'<br>Incluye '+closing+' de cierre de período':''}</small></div>`
+ <small>${total?filled+' de '+total+' rutinas registradas':'Sin rutinas previstas'}${closing?'<br>Incluye '+closing+' de cierre de período':''}</small><b class=cta36>Ver rutinas ›</b><button type=button onclick="routines36()" aria-label="Ver mantenimientos de hoy"></button></div>`
 }
 function calendar(big=false){
  const shiftsOnly=!big&&page===1
@@ -45,7 +60,7 @@ function calendar(big=false){
  label=s===4?'Fecha futura':s===3?'Con entrega':'Sin entrega'
  }
  return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`${only?workBadge32(s,'Mant.'):'<small>'+label+'</small>'}${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${page===2?workBadge32(work(d),'Mant. lab')+workBadge32(micro(d),'Mant. micro'):''}${!only&&page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
- })}</div>${shiftsOnly?shiftLegend:only?workLegend32():legend}${!big&&[0,1,4].includes(page)?progress35(page===4):''}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
+ })}</div>${shiftsOnly?shiftLegend:only?workLegend32():legend}${!big&&[0,1,4].includes(page)?progress35(page===4):''}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b&&page===2)render();else if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
 function openMainCalendar(){if(page>=4)month=today.slice(0,7);go(2)}
@@ -363,7 +378,7 @@ function missingWork34(day,shift,records=db.extra){
  return workTotals35(day,records,false).missing
 }
 function workTotals35(day,records,micro){
- const missing=[]
+ const missing=[],list=[]
  let total=0,filled=0,closing=0
  const keys=Object.keys(records)
  db.modules.assets.forEach((a,i)=>{
@@ -376,16 +391,17 @@ function workTotals35(day,records,micro){
  const suffix='_m'+i+'_'+k
  total++
  if(j.days!==1)closing++
- const recorded=keys.some(id=>{
+ const recorded=keys.find(id=>{
  if(!id.endsWith(suffix)||id.slice(0,10)<range.from||id.slice(0,10)>day)return false
  const r=records[id]
  return r.who?.trim()&&r.steps?.length&&(!r.marks||(r.marks.length===r.steps.length&&r.steps.every((_,n)=>['X','NC','FS'].includes(r.marks[n]))))
  })
+ list.push({i,k,key:recorded})
  if(recorded)filled++;else jobs.push(j.name)
  })
  if(jobs.length)missing.push({name:a.name,jobs})
  })
- return {total,filled,closing,missing}
+ return {total,filled,closing,missing,list}
 }
 function draftContext34(){
  return [today,turns.length,last()?.time,last()?.received,last()?.closedAt,last()?.stock].join('|')
@@ -505,7 +521,7 @@ window.afterSave=()=>{
  notice.setAttribute('role','status')
  notice.style.cssText='color:#126449;background:#e2f7ec;padding:9px 12px;border-radius:10px'
  notice.textContent='✓ Cambios guardados'
- $('dialog .tabs').after(notice)
+ if($('#list36'))$('#list36').prepend(notice);else $('dialog .tabs').after(notice)
 }
 dlg.addEventListener('cancel',e=>{if(dlg.dataset.config)e.preventDefault()})
 window.initialConfig=JSON.parse(JSON.stringify({eq,audit:db.audit,people:db.people,passHash:db.passHash,modules:db.modules}))
