@@ -33,15 +33,64 @@ function renderArea(){
  ${temp&&db.modules.sensors.length?'<div id=trend>'+trend()+'</div>':''}<footer>${micro?'Microbiología':'Laboratorio clínico'} · ${remote?'Sincronizado con Firebase':'Guardado local'}</footer>`
  tickClock();icons()
 }
-function areaPeople(micro,who=''){
- const names=db.people.filter(p=>!p.removed&&p.role!==3&&(!micro||p.micro)).map(p=>p.name)
+function workAllowed(p,micro){
+ return !p.removed&&p.role!==3&&(micro?p.micro&&p.microWork!==false:p.labWork===true)
+}
+function areaPeople(micro,who='',work=false){
+ const names=db.people.filter(p=>work?workAllowed(p,micro):!p.removed&&p.role!==3&&p.micro).map(p=>p.name)
  if(who&&!names.includes(who))names.push(who)
  return '<option value="">Seleccionar</option>'+map(names,n=>'<option '+(who===n?'selected':'')+'>'+esc(n)+'</option>')
 }
 function emptyCard(title,body){
  return '<article class=emptyArea><div class=tile>'+ic('sliders-horizontal')+'</div><h3>'+title+'</h3><p>'+body+'</p></article>'
 }
+const workDates={}
+function workDate(){return workDates[page]||today}
+function pickWork(d){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||d>today||d<'1900-01-01'){renderArea();return}
+ workDates[page]=d
+ month=d.slice(0,7)
+ renderArea()
+}
+function periods29(d,j){
+ const [y,m,n]=d.split('-').map(Number),prefix=d.slice(0,8),end=new Date(y,m,0).getDate()
+ const start=w=>Math.max(1,w-(new Date(y,m-1,w).getDay()+6)%7)
+ const finish=w=>Math.min(end,w+(7-new Date(y,m-1,w).getDay())%7)
+ const rows=[],add=(a,b,label)=>rows.push({from:prefix+pad(a),to:prefix+pad(b),label:label||a+'–'+b})
+ if(j.frequency==='De ser necesario')return []
+ if(j.days===1){
+ for(let i=start(n);i<=finish(n);i++)add(i,i,['D','L','M','X','J','V','S'][new Date(y,m-1,i).getDay()]+' '+i)
+ }else if(j.days===7){
+ for(let i=1;i<=end;i=finish(i)+1)add(i,finish(i))
+ }else if([14,15].includes(j.days)){
+ add(1,15);add(16,end)
+ }else if([30,90,365].includes(j.days)){
+ const step=j.days===30?1:j.days===90?3:12
+ for(let i=1;i<=12;i+=step){
+ const last=i+step-1
+ rows.push({from:y+'-'+pad(i)+'-01',to:y+'-'+pad(last)+'-'+new Date(y,last,0).getDate(),label:step===1?'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' ')[i-1]:step===3?'T'+((i+2)/3):String(y)})
+ }
+ }else{
+ const span=j.days*86400000,t=Date.parse(d),a=Math.floor(t/span)*span
+ rows.push({from:new Date(a).toISOString().slice(0,10),to:new Date(a+span-86400000).toISOString().slice(0,10),label:'Cada '+j.days+' días'})
+ }
+ return rows
+}
+function workProgress(d,j,records){
+ const ranges=periods29(d,j)
+ let due=false
+ const html=map(ranges,({from,to,label})=>{
+ const active=d>=from&&d<=to,rs=records.filter(x=>x.key.slice(0,10)>=from&&x.key.slice(0,10)<=to)
+ const ok=rs.some(x=>!x.r.marks||x.r.marks.every(v=>v==='X'))
+ const state=ok?'ok':rs.some(x=>x.r.marks.includes('NC'))?'nc':rs.length?'fs':from>today?'future':to<today?'miss':'open'
+ if(active)due=!ok
+ const hint=from+' / '+to+' · '+({ok:'Cumplido',nc:'No cumplido',fs:'Fuera de servicio',future:'Próximo',miss:'Sin registro',open:'Pendiente'})[state]
+ return '<span class="'+state+(active?' current':'')+'" title="'+hint+'" aria-label="'+hint+'">'+label+' '+({ok:'✓',nc:'NC',fs:'FS',future:'',miss:'–',open:'○'})[state]+'</span>'
+ })
+ return {due,html:html?'<div class=track29>'+html+'</div>':''}
+}
 function maintenance(micro){
+ const d=workDate()
  const history=workRows(micro)
  let count=0,due=0
  const cards=map(db.modules.assets,(a,i)=>{
@@ -49,45 +98,52 @@ function maintenance(micro){
  const rows=map(a.jobs,(j,k)=>{
  if(j.removed)return ''
  count++
- const last=history.find(x=>x.a===i&&x.j===k)?.r
- const next=dueDate(last,j)
- const done=last?.time.startsWith(today),ready=j.frequency!=='De ser necesario'&&(!next||next<=today)
- if(ready)due++
- return `<div class=job><div><b>${esc(j.name)}</b><small>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</small>
- <small>${last?'Último registro · '+esc(last.time)+' · '+esc(last.who):'Sin registros'}</small>
- ${next?'<small class="'+(ready?'warn':'')+'">'+(next===today?'Corresponde hoy':'Próximo · '+next)+'</small>':''}</div>
- ${done?(last.marks?.some(c=>c==='NC'||c==='FS')?'<span class=warn>Registrado con novedad</span>':'<span class=done>✓ Registrado hoy</span>'):btn('Registrar','check','logWork('+i+','+k+')',ready?'primary':'soft')}</div>`
+ const records=history.filter(x=>x.a===i&&x.j===k)
+ const done=db.extra[d+'_m'+i+'_'+k],last=records[0]?.r
+ const progress=workProgress(d,j,records)
+ if(progress.due)due++
+ return `<div class=job><div><b>${esc(j.name)}</b><small>${esc(j.frequency)} · ${done?esc(done.who):last?'Último registro · '+esc(last.time.slice(0,10)):'Sin registros'}</small></div>
+ ${done?(done.marks?.some(c=>c==='NC'||c==='FS')?'<span class=warn>Registrado con novedad</span>':'<span class=done>✓ Registrado</span>'):btn('Registrar','check','logWork('+i+','+k+')',progress.due?'primary':'soft')}</div>${progress.html}`
  })
  return `<section class=asset><div class=flex><span class=tile>${ic('wrench')}</span><h2>${esc(a.name)}</h2></div>${rows||'<p>Sin rutinas. Añádelas en Configuración → Mantenimiento.</p>'}</section>`
  })
- return `<div class="row workHead"><h2>Equipos biomédicos</h2><small>${count} rutinas · ${due} por realizar</small></div>${cards||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
+ return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small><div class=track29><span class=ok>✓ Cumplido</span><span class=nc>NC No cumplido</span><span class=fs>FS Fuera de servicio</span><span class=miss>– Sin registro</span><span class=open>○ Pendiente</span></div></article>${cards||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
 }
 function logWork(i,k,key=''){
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
+ const selected=key?key.slice(0,10):workDate()
  const back=()=>areaRecords(key.slice(0,10))
- modal(esc(a.name),`<form><h3>${esc(j.name)}</h3><p>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</p>
- <label>Responsable<select name=who required>${areaPeople(a.micro,old?.who)}</select></label>
- ${a.micro&&!db.people.some(p=>p.micro&&p.role!==3)?'<p>Habilita responsables en Configuración → Microbiología.</p>':''}
+ modal(esc(a.name),`<form><h3>${esc(j.name)}</h3><b>${esc(format(selected,{dateStyle:"full"}))}</b><p>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</p>
+ <label>Responsable<select name=who required>${areaPeople(a.micro,old?.who,true)}</select></label>
+ ${!db.people.some(p=>workAllowed(p,a.micro))?'<p>Habilita responsables en Configuración → Mantenimiento → '+(a.micro?'Microbiología':'Laboratorio')+'.</p>':''}
  ${workForm(a,j,steps,old)}
  <label>Observaciones (opcional)<textarea name=note>${esc(old?.note)}</textarea></label>
  <button class=primary>Guardar mantenimiento</button></form>`)
  const f=$('dialog form')
  f.onsubmit=e=>{
  e.preventDefault()
- const id=key||today+'_m'+i+'_'+k
- if(!old&&db.extra[id])return alert('Esta rutina ya se registró hoy.')
+ const id=key||selected+'_m'+i+'_'+k
+ if(!old&&db.extra[id])return alert('Esta rutina ya se registró en esa fecha.')
  const marks=steps.map((_,n)=>f.elements['m'+n].value)
  if(!marks.some(Boolean))return alert('Marca al menos una actividad.')
  const values=steps.map((_,n)=>{const v=f.elements['value'+n];return v&&v.value!==''&&marks[n]==='X'?Number(v.value):null})
  if(steps.some((_,n)=>f.elements['value'+n]&&marks[n]==='X'&&values[n]===null))return alert('Falta el valor obtenido de DensiChek.')
- db.extra[id]={marks,values,issue:f.issue.value.trim(),plan:f.plan.value.trim(),finish:f.finish.value,progress:f.progress.value.trim(),time:old?.time||stamp(),steps:[...steps],who:f.who.value,note:f.note.value.trim(),whoRetired:!!old?.whoRetired&&f.who.value===old.who}
+ db.extra[id]={marks,values,issue:f.issue.value.trim(),plan:f.plan.value.trim(),finish:f.finish.value,progress:f.progress.value.trim(),savedAt:stamp(),time:old?.time||(selected===today?stamp():selected),steps:[...steps],who:f.who.value,note:f.note.value.trim(),whoRetired:!!old?.whoRetired&&f.who.value===old.who}
  persist(old?back:null)
  }
 }
 function assetSettings(micro=page>=4){
  panel(5,`<div class=areaTabs>${btn('Laboratorio','flask-conical','assetSettings(false)',!micro?'active':'')}${btn('Microbiología','microscope','assetSettings(true)',micro?'active':'')}</div>
+ <details ${db.people.some(p=>workAllowed(p,micro))?'':'open'}><summary>Responsables de mantenimiento · ${db.people.filter(p=>workAllowed(p,micro)).length}</summary>
+ <form id=workStaff>${micro?'<p>Agrega personal al área desde Configuración → Microbiología.</p>':''}<div class=pair>${map(db.people,(p,i)=>p.removed||p.role===3||micro&&!p.micro?'':`<label class=checkStep><input type=checkbox name=p${i} ${workAllowed(p,micro)?'checked':''}>${esc(p.name)}</label>`)}</div><button class=primary>Guardar responsables</button></form></details>
  <p>Selecciona un equipo para editar su nombre y sus rutinas.</p>${map(db.modules.assets,(a,i)=>a.removed||a.micro!==micro?'':entryRow(a.name,a.jobs.filter(j=>!j.removed).length+' rutinas','assetEdit('+micro+','+i+')','retireArea('+i+')'))}
  ${btn('Agregar equipo','plus','assetEdit('+micro+')','link')}`)
+ $('#workStaff').onsubmit=e=>{
+ e.preventDefault()
+ const f=e.target
+ db.people.forEach((p,i)=>{if(f['p'+i])p[micro?'microWork':'labWork']=f['p'+i].checked})
+ persist(()=>assetSettings(micro))
+ }
 }
 function entryRow(name,sub,edit,del){
  return `<div class=directory><button onclick="${edit}"><span>${esc(name)}</span><small>${esc(sub)}</small>${ic('pencil')}</button>${btn('','trash-2',del)}</div>`
@@ -135,7 +191,7 @@ function jobEdit(i,k=db.modules.assets[i].jobs.length){
 function microSettings(){
  const m=db.modules
  panel(6,`<form><h3>Jornadas de Microbiología</h3><div class=pair>${map(period,(p,i)=>`<label class=checkStep><input name=s${i} type=checkbox ${m.shifts[i]?'checked':''}>${p}</label>`)}</div>
- <h3>Personal de Microbiología</h3><p>Selecciona quién puede figurar en temperaturas y mantenimiento. Agrega personas desde Responsables.</p>
+ <h3>Personal de Microbiología</h3><p>Selecciona el personal del área. Puedes limitar quién registra mantenimientos en Configuración → Mantenimiento.</p>
  <div class=pair>${map(db.people,(p,i)=>p.removed||p.role===3?'':`<label class=checkStep><input type=checkbox name=p${i} ${p.micro?'checked':''}>${esc(p.name)}</label>`)}</div>
  <button class=primary>Guardar jornadas y personal</button></form>
  <h3 class=workHead>Temperaturas · Microbiología</h3>
@@ -251,8 +307,8 @@ function eraseExtra(id){
  persist(()=>areaRecords(id.slice(0,10)))
 }
 function areaExport(){
- const view=page
- modal('Exportar · '+(view===4?'Temperaturas de Microbiología':'Mantenimiento'),`<form><div class=pair><label>Desde<input type=date name=start required value="${month}-01"></label><label>Hasta<input type=date name=end required value="${month}-${new Date(+month.slice(0,4),+month.slice(5),0).getDate()}"></label></div>${view!==4?btn('Descargar Excel mensual','download','monthlyWork('+view+')','primary'):''}<button class=soft>Descargar CSV</button></form>`)
+ const view=page,exportMonth=view===4?month:workDate().slice(0,7)
+ modal('Exportar · '+(view===4?'Temperaturas de Microbiología':'Mantenimiento'),`<form><div class=pair><label>Desde<input type=date name=start required value="${exportMonth}-01"></label><label>Hasta<input type=date name=end required value="${exportMonth}-${new Date(+exportMonth.slice(0,4),+exportMonth.slice(5),0).getDate()}"></label></div>${view!==4?btn('Descargar Excel mensual','download','monthlyWork('+view+')','primary'):''}<button class=soft>Descargar CSV</button></form>`)
  $('dialog form').onsubmit=e=>{
  e.preventDefault()
  const f=e.target,start=f.start.value,end=f.end.value,inside=k=>k.slice(0,10)>=start&&k.slice(0,10)<=end

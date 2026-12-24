@@ -289,3 +289,20 @@ header nav button{padding:12px 11px;gap:6px;font-size:13px}
 .marks28+details,dialog details{padding:12px;border-radius:14px;background:#f1f6fd}
 dialog summary{cursor:pointer;font-weight:650}
 @media(max-width:510px){.line28{align-items:stretch;flex-direction:column}.choices28 label,.choices28 span{flex:1;width:100%}}
+
+.track29{display:flex;flex-wrap:wrap;gap:5px;margin:10px 0 5px}
+.track29 span{background:#f2f5fa;border-radius:8px;font-size:12px;padding:6px 9px;color:#758398;font-weight:600;white-space:nowrap}
+.track29 .ok{background:#dcf7e4;color:#136839}
+.track29 .nc{background:#ffe1ef;color:#912457}
+.track29 .fs{background:#d9f2ff;color:#125579}
+.track29 .miss{background:#edf0f5;color:#495871}
+.track29 .open{background:#fff0d7;color:#8a5100}
+.track29 .current{box-shadow:inset 0 0 0 2px #2364c8}
+.workHead #workDay{margin:6px 0 12px;width:auto;max-width:100%}
+.marks28 .line28:has(input[type=number]){display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px}
+.marks28 .line28:has(input[type=number])>div:first-child{display:contents}
+.marks28 .line28 input[type=number]{grid-area:2/1;margin:0;width:100%;min-width:0;height:38px;padding:5px 8px}
+.marks28 .line28:has(input[type=number]) .choices28{grid-area:2/2}
+.marks28 .choices28 label,.marks28 .choices28 span{width:38px;min-width:38px;height:38px;margin:0;padding:0}
+@media(max-width:510px){.marks28 .line28:not(:has(input[type=number])) .choices28 :is(label,span){width:100%}}
+.line28:has(input[type=number])>div:first-child>span{grid-column:1/-1}
