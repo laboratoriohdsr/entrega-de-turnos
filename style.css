@@ -336,3 +336,18 @@ dialog[open]{overscroll-behavior:contain;max-height:92dvh;overflow-y:auto}
 .big small.m32s5{color:#874400;background:#fff0cf}
 .big small.m32s3{color:#166341;background:#dbf6e6}
 .big small.m32s0{color:#85374a;background:#fbecef}
+.shifts34{display:grid;grid-template-columns:minmax(0,1fr) 52px minmax(93px,27%);align-items:center;gap:5px;padding:6px 0;font-size:12px;border-bottom:1px solid #e2ebf6}
+.shifts34 b:not(:first-child){text-align:center}
+.shifts34 input[type=checkbox]{width:20px;height:20px;margin:0 auto;accent-color:#185cc1;cursor:pointer}
+.shifts34 input:first-child{width:100%;min-width:0}
+#turnPrefs34:not(:has([name=enabled]:checked)) .shifts34>:last-child{opacity:.55}
+.gate34{padding:0;list-style:none}
+.gate34 li{margin:6px 0;background:#fff4e2;color:#72400d;border-radius:12px;padding:10px 14px;font-size:14px;line-height:1.5}
+@media(min-width:768px){
+ dialog.work34{width:min(690px,93vw);padding:26px}
+ dialog.work34 .line28{gap:16px}
+}
+@media(min-width:768px) and (any-pointer:fine){
+ .unit30 .chips30 span[data-job34]{min-width:31px;height:30px;cursor:pointer;transition:box-shadow .15s}
+ .unit30 .chips30 span[data-job34]:hover{box-shadow:0 0 0 2px #2960b4}
+}

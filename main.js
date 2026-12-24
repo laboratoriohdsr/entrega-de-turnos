@@ -79,7 +79,7 @@ function reportMissing(){
  const t=last(),open=t&&!t.by&&!t.closedAt
  modal('No recibí turno',`<form><p>Esta constancia se guardará con la fecha y hora actuales. ${open?'La entrega del '+esc(t.time)+' quedará sin recepción y podrás entregar tu turno.':'Las entregas anteriores no cambiarán.'}</p>
  <label>Quién informa${responsible('who')}</label>
- <label>Jornada que inicias<select name=shift required><option value="">Seleccionar</option><option>Día</option><option>Tarde</option><option>Noche</option></select></label>
+ <label>Jornada que inicias<select name=shift required><option value="">Seleccionar</option>${shiftOptions34()}</select></label>
  <label>Observación (opcional)<textarea name=reason placeholder="Sin datos de pacientes"></textarea></label>
  <button class=missingButton>Registrar que no recibí turno</button></form>`)
  const f=$('dialog form')
@@ -122,8 +122,51 @@ function settings(){
  else equipment()
  }
 }
+function shiftPolicy34(){
+ return db.modules.turnPolicy??{enabled:true,rows:['Día','Tarde','Noche'].map(name=>({name,active:true,requires:name!=='Noche'}))}
+}
+function activeShifts34(previous){
+ const names=shiftPolicy34().rows.filter(r=>r.active).map(r=>r.name)
+ if(previous&&!names.includes(previous))names.push(previous)
+ return names
+}
+function shiftOptions34(previous,receiving=false){
+ return map(activeShifts34(previous),name=>'<option>'+esc(receiving?'Turno de '+name.toLocaleLowerCase('es'):name)+'</option>')
+}
+function shiftSettings34(){
+ const policy=shiftPolicy34()
+ panel(7,`<form id=turnPrefs34>
+ <h3>Jornadas y mantenimientos</h3>
+ <label class=checkStep><input type=checkbox name=enabled ${policy.enabled?'checked':''}>Exigir los registros de mantenimiento antes de entregar</label>
+ <p>Se revisan los diarios de hoy y las rutinas que vencen hoy en el laboratorio general. Una novedad registrada cuenta como respuesta.</p>
+ <div class=shifts34><b>Jornada</b><b>Activa</b><b>Mantenimiento obligatorio</b></div>
+ <div id=shiftList34></div>
+ ${btn('Agregar jornada','plus','addShift34()','link')}
+ <p>Desactiva una jornada para retirarla de las nuevas entregas. Los registros anteriores conservan su nombre.</p>
+ <button class=primary>Guardar turnos</button></form>`)
+ policy.rows.forEach(row=>addShift34(row))
+ const f=$('#turnPrefs34')
+ f.onsubmit=e=>{
+ e.preventDefault()
+ const rows=[...f.querySelectorAll('#shiftList34 .shifts34')].map(line=>{
+ const [name,active,requires]=line.querySelectorAll('input')
+ return {name:name.value.trim().replace(/\s+/g,' '),active:active.checked,requires:requires.checked}
+ }).filter(r=>r.name)
+ if(!rows.some(r=>r.active))return alert('Deja al menos una jornada activa.')
+ if(new Set(rows.map(r=>r.name.toLocaleLowerCase('es'))).size!==rows.length)return alert('Usa un nombre distinto para cada jornada.')
+ db.modules.turnPolicy={enabled:f.enabled.checked,rows}
+ persist(shiftSettings34)
+ }
+}
+function addShift34(row={name:'',active:true,requires:false}){
+ $('#shiftList34').insertAdjacentHTML('beforeend',`<div class=shifts34>
+ <input aria-label="Nombre de jornada" placeholder="Nueva jornada" maxlength=45 value="${esc(row.name)}" ${row.name?'required':''}>
+ <input type=checkbox aria-label="Jornada activa" ${row.active?'checked':''}>
+ <input type=checkbox aria-label="Requiere mantenimiento" ${row.requires?'checked':''}></div>`)
+ if(!row.name)$('#shiftList34 .shifts34:last-child input').focus()
+}
 function panel(tab,body){
- modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros','Importar','Mantenimiento','Microbiología'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()','importsMenu()','assetSettings(false)','microSettings()'][i]+'">'+t+'</button>')+'</div>'+body)
+ modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros','Importar','Mantenimiento','Microbiología','Turnos'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()','importsMenu()','assetSettings(false)','microSettings()','shiftSettings34()'][i]+'">'+t+'</button>')+'</div>'+body)
 }
 function passwordPanel(){
  panel(2,'<form><label>Nueva contraseña<input required type=password autocomplete=new-password></label><label>Repetir contraseña<input required type=password autocomplete=new-password></label><button class=primary>Guardar contraseña</button></form>')
@@ -291,21 +334,92 @@ function verificationGrid(){
 function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
- if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
+ if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option>${shiftOptions34(t.shift,true)}<option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift required>${shiftOptions34()}</select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary onclick="return checkDelivery34(this.form)">Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
  let n=+el.value-last().stock[i]
  $('#change'+i).innerHTML=n?`<label>${groups[i]} (${n>0?'+':''}${n}) · ${n>0?'¿Llegó nueva sangre?':'¿Se transfundieron unidades?'}<select name=q${i} required onchange="this.nextElementSibling.hidden=!(this.nextElementSibling.required=this.value==='No')"><option value="">Seleccionar</option><option>Sí</option><option>No</option></select><input name=r${i} hidden placeholder="Motivo del cambio"></label>`:''
 }
+function missingWork34(day,shift,records=db.extra){
+ const missing=[]
+ const policy=shiftPolicy34()
+ if(!policy.enabled||!policy.rows.some(r=>r.active&&r.requires&&r.name===shift))return missing
+ db.modules.assets.forEach((a,i)=>{
+ if(a.micro||a.removed)return
+ const jobs=[]
+ a.jobs.forEach((j,k)=>{
+ if(j.removed||j.frequency==='De ser necesario')return
+ const range=periods29(day,j).find(r=>r.to===day)
+ if(!range)return
+ const suffix='_m'+i+'_'+k
+ const recorded=Object.keys(records).some(id=>{
+ if(!id.endsWith(suffix)||id.slice(0,10)<range.from||id.slice(0,10)>day)return false
+ const r=records[id]
+ return r.who?.trim()&&r.steps?.length&&(!r.marks||(r.marks.length===r.steps.length&&r.steps.every((_,n)=>['X','NC','FS'].includes(r.marks[n]))))
+ })
+ if(!recorded)jobs.push(j.name)
+ })
+ if(jobs.length)missing.push({name:a.name,jobs})
+ })
+ return missing
+}
+function draftContext34(){
+ return [today,turns.length,last()?.time,last()?.received,last()?.closedAt,last()?.stock].join('|')
+}
+const draftKey34='labturno.deliveryDraft'
+let draftOwner34='',delivering34=false
+window.checkPendingDelivery=records=>delivering34&&missingWork34(today,last().shift,records).length>0
+function clearDelivery34(){
+ turnDraft=[];extras.clear();draftOwner34=''
+ try{sessionStorage.removeItem(draftKey34)}catch{}
+}
+function writeDelivery34(){
+ draftOwner34=draftContext34()
+ try{sessionStorage.setItem(draftKey34,JSON.stringify({owner:draftOwner34,fields:turnDraft,groups:[...extras]}))}catch{}
+}
+function loadDelivery34(){
+ try{
+ const data=JSON.parse(sessionStorage.getItem(draftKey34))
+ if(!data)return
+ if(data.owner!==draftContext34())return clearDelivery34()
+ turnDraft=data.fields;draftOwner34=data.owner
+ data.groups.forEach(i=>extras.add(i))
+ }catch{clearDelivery34()}
+}
+function checkDelivery34(f){
+ const missing=missingWork34(today,f.shift.value)
+ if(!missing.length)return true
+ rememberTurn(true)
+ modal('No se puede entregar el turno',`<p>Completa los registros de mantenimiento que vencen hoy, ${esc(format(today,{day:'numeric',month:'long'}))}.</p>
+ <ul class=gate34>${map(missing,a=>'<li><b>'+esc(a.name)+'</b><br>'+esc(a.jobs.join(' · '))+'</li>')}</ul>
+ <p class=hint>Tu borrador está guardado en esta pestaña. Puedes ir a Mantenimientos y volver a Turnos sin perder lo escrito.</p>
+ <div class=row>${btn('Volver al borrador','arrow-left','dlg.close()','soft')}${btn('Ir a Mantenimientos','wrench','openWork34()','primary')}</div>`)
+ return false
+}
+function showReturn34(){
+ const head=$('.workHead')
+ if(head&&!$('#return34')){
+ head.insertAdjacentHTML('afterbegin','<div class="row hint" id=return34><b>Borrador de entrega guardado</b>'+btn('Volver a Turnos','arrow-left','go(1)','soft')+'</div>')
+ icons()
+ }
+}
+function openWork34(){
+ dlg.close()
+ workDates[3]=today
+ month=today.slice(0,7)
+ delete focus30[3]
+ go(3)
+}
 function deliver(f){
+ if(!checkDelivery34(f))return
  if(!f.note.disabled&&!bulletList(f.note.value)){
  f.note.setCustomValidity('Escribe al menos un pendiente o selecciona No.')
  f.note.reportValidity()
  return
  }
- turnDraft=[];extras.clear();
+ rememberTurn(true);delivering34=true;
  let stock=groups.map((g,i)=>+f['b'+i].value),changes=[]
  groups.forEach((g,i)=>{if(f['q'+i]){let n=stock[i]-last().stock[i];changes.push(g+' '+(n>0?'+':'')+n+' · '+(f['q'+i].value==='Sí'?(n>0?'Ingreso':'Transfusión'):f['r'+i].value))}})
  turns.push({day:today,time:stamp(),who:f.who.value,shift:f.shift.value,checks:criteria.map((c,i)=>f['c'+i].value),stock,changes,note:f.note.disabled?'':bulletList(f.note.value),notes:[]});persist()
@@ -313,9 +427,19 @@ function deliver(f){
 function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();if(!this.note.value.trim())return;rememberTurn();last().notes.push(stamp()+\' · \'+this.note.value);persist()"><label>Nota de entrega<textarea name=note required></textarea></label><button class=primary>Agregar nota</button></form>')}
 function receive(f){if(f.what.value==='No recibí nada'&&!confirm('Se registrará que no recibiste nada y se habilitará la próxima entrega. ¿Continuar?'))return;turnDraft=[];Object.assign(last(),{by:f.by.value,what:[f.what.value,f.comments.value.trim()].filter(Boolean).join(" · "),received:stamp()});persist()}
 let turnDraft=[]
-function rememberTurn(){
- if(page===1&&(dirty||turnDraft.length))turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].filter(x=>x.type!=='radio'||x.checked).map(x=>[x.name,x.value])
+loadDelivery34()
+function rememberTurn(force=false){
+ const f=$('main .handover form')
+ if(page!==1||!f||(!force&&!dirty&&!turnDraft.length))return
+ turnDraft=[...f.elements].filter(x=>x.name&&(x.type!=='radio'||x.checked)).map(x=>[x.name,x.value])
+ if(f.shift)writeDelivery34()
 }
+document.addEventListener('input',e=>{
+ if(e.target.closest('main .handover form')&&e.target.form?.shift)rememberTurn(true)
+})
+document.addEventListener('change',e=>{
+ if(e.target.closest('main .handover form')&&e.target.form?.shift)rememberTurn(true)
+})
 function restoreTurn(){
  if(page!==1)return
  for(let [name,value] of turnDraft){
@@ -326,13 +450,17 @@ function restoreTurn(){
 }
 function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;try{localStorage.setItem('labturno.page',String(i))}catch{}render()}
 function render(){
+ if(draftOwner34&&draftOwner34!==draftContext34())clearDelivery34()
  $('nav').innerHTML=map([2,1,0,3,4],i=>btn(['Temperaturas','Turnos','Calendario','Mantenimientos','Microbiología'][i],['thermometer','clipboard-check','calendar-days','wrench','microscope'][i],i===2?'openMainCalendar()':'go('+i+')',i===page||i===4&&page===5?'active':''))+btn('','settings-2','settings()')
  $('nav button:last-child').ariaLabel='Configuración'
  if(page===2){
  $('main').innerHTML=`<div class=title><div><h1>Calendario</h1>${clockFace()}</div>${btn('Hoy','calendar-days','month=today.slice(0,7);render()','soft')}</div><article id=calendarPage>${calendar(true)}</article>`
  tickClock();icons();return
  }
- if(page>=3){renderArea();return}
+ if(page>=3){
+ renderArea()
+ return
+ }
  $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
  tickClock();restoreTurn();watchMarkers($('main'));icons()
@@ -343,6 +471,7 @@ render()
 let dirty=false
 document.addEventListener('input',()=>{dirty=true;window.dirtyLocal=true})
 window.afterSave=()=>{
+ if(delivering34){delivering34=false;clearDelivery34()}
  dirty=false;window.dirtyLocal=false
  const menu=returnMenu
  returnMenu=null
@@ -363,9 +492,9 @@ window.applyRemote=(data,committed=false)=>{
  const editing=dirty||dlg.open
  if(editing&&!committed){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
- if(!same(withModels(data.modules??emptyModules()),db.modules)||!same(data.extra||{},db.extra)||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
+ if(!same(withModels(data.modules??emptyModules()),db.modules)||(!same(data.extra||{},db.extra)&&!(page===1&&(!dlg.open||dlg.querySelector('.gate34'))))||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
  // Keep active form nodes and the cursor when only the other module changed.
- if(dlg.open)return false
+ if(dlg.open&&!(page===1&&dlg.querySelector('.gate34')))return false
  if(!same(data.turns,turns)||!same(data.missed||[],db.missed)){
  if(page||turnDraft.length)return false
  }
@@ -380,6 +509,10 @@ window.applyRemote=(data,committed=false)=>{
  db.extra=data.extra||{};db.modules=withModels(data.modules??emptyModules())
  db.audit=data.audit
  if(committed)return true
+ if(dlg.open&&dlg.querySelector('.gate34')){
+ const form=$('.handover form')
+ if(checkDelivery34(form))dlg.close()
+ }
  if(editing&&page!==2){$('#mini').innerHTML=calendar();icons()}
  else render()
  return true
@@ -474,10 +607,10 @@ function reviseStock(i){
  }):[]
 }
 function editShift(d,i){
- const t=turns[i],shift=t?.shift||'Día'
- const choices=(arr,val)=>map(arr,x=>'<option '+(x===val?'selected':'')+'>'+x+'</option>')
+ const t=turns[i],shift=t?.shift||activeShifts34()[0]
+ const choices=(arr,val)=>map(arr,x=>'<option '+(x===val?'selected':'')+'>'+esc(x)+'</option>')
  modal('Entrega · '+d,`<form><div class=pair><label>Quién entrega<input required name=who value="${esc(t?.who)}"></label><label>Hora<input required type=time name=hour value="${esc(t?.time.slice(-5)||'06:00')}"></label></div>
- <label>Jornada<select name=shift>${choices(['Día','Tarde','Noche'],shift)}</select></label>
+ <label>Jornada<select name=shift required>${choices(activeShifts34(shift),shift)}</select></label>
  ${map(criteria,(c,j)=>`<label>${c}<select required name=c${j}>${choices(['','Cumple','No cumple'],t?.checks[j])}</select></label>`)}
  <div class=stock>${map(groups,(g,j)=>`<label>${g}<input required min=0 type=number name=b${j} value="${t?.stock[j]??''}"></label>`)}</div>
  <label>Pendientes${pendingEditor(t?.note)}</label>

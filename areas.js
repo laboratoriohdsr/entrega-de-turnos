@@ -31,6 +31,7 @@ function renderArea(){
  $('main').innerHTML=`<div class=title><div><h1>${micro?'Microbiología':'Mantenimiento'}</h1>${clockFace()}</div>${btn('Exportar','download','areaExport()','primary')}</div>${tabs}
  <div class=layout><div class=areaBody>${temp?microTemps():maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
  ${temp&&db.modules.sensors.length?'<div id=trend>'+trend()+'</div>':''}<footer>${micro?'Microbiología':'Laboratorio clínico'} · ${remote?'Sincronizado con Firebase':'Guardado local'}</footer>`
+ if(page===3&&draftOwner34)showReturn34()
  tickClock();icons()
 }
 function workAllowed(p,micro){
@@ -136,11 +137,25 @@ function maintenance(micro){
  const chips=map([...badges],([f,missing])=>{
  const label=({Diario:'D',Diaria:'D',Semanal:'S',Quincenal:'Q',Mensual:'M',Trimestral:'T',Anual:'A','De ser necesario':'S/N'})[f]||f.slice(0,3)
  const optional=f==='De ser necesario',hint=esc(f+(optional?'':missing?' pendiente':' cumplido'))
- return `<span class="${optional?'optional30':missing?'need30':'good30'}" title="${hint}" aria-label="${hint}">${esc(label)}</span>`
+ return `<span class="${optional?'optional30':missing?'need30':'good30'}" data-job34="${a.jobs.findIndex(job=>!job.removed&&job.frequency===f)}" title="${hint}" aria-label="${hint}">${esc(label)}</span>`
  })
- return `<button type=button id="unit30-${i}" class="unit30" onclick="show30(${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
+ return `<button type=button id="unit30-${i}" class="unit30" onclick="cardAction34(event,${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
  })
  return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>✕ No cumplido</span><span class=fs>⊘ Fuera de servicio</span><span class=miss>▧ Sin registro</span><span class=open>◷ Pendiente</span></div>':'<div class="legend30">'+map(['D Diario','S Semanal','Q Quincenal','M Mensual','T Trimestral','A Anual','S/N Según necesidad'],v=>'<span><b>'+v.split(' ')[0]+'</b>'+v.slice(v.indexOf(' ')+1)+'</span>')+'</div>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
+}
+function cardAction34(event,i){
+ const chip=event.target.closest('[data-job34]')
+ if(!chip||event.pointerType!=='mouse'||!matchMedia('(min-width: 768px) and (any-pointer:fine)').matches)return show30(i)
+ const a=db.modules.assets[i],first=+chip.dataset.job34
+ const matches=a.jobs.flatMap((j,k)=>!j.removed&&j.frequency===a.jobs[first].frequency?[k]:[])
+ if(matches.length===1)return shortcut34(i,first)
+ modal(esc(a.name),map(matches,k=>'<button class="link wide" onclick="shortcut34('+i+','+k+')">'+esc(a.jobs[k].name)+'</button>'))
+}
+function shortcut34(i,k){
+ const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[workDate()+'_m'+i+'_'+k]
+ if(!r)return logWork(i,k)
+ modal(esc(a.name),'<h3>'+esc(j.name)+'</h3><p>'+esc(r.time)+' · '+esc(r.who)+'</p>'+map(r.steps,(_,n)=>'<p>'+esc(workText(r,n))+'</p>')+'<p>'+esc([r.note,r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))+'</p>'+btn('Ver equipo','wrench','dlg.close();show30('+i+')','soft'))
+ dlg.classList.add('work34')
 }
 function logWork(i,k,key=''){
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
@@ -152,7 +167,17 @@ function logWork(i,k,key=''){
  ${workForm(a,j,steps,old)}
  <label>Observaciones (opcional)<textarea name=note>${esc(old?.note)}</textarea></label>
  <button class=primary>Guardar mantenimiento</button></form>`)
+ dlg.classList.add('work34')
  const f=$('dialog form')
+ for(const group of f.querySelectorAll('.choices28')){
+ group.dataset.selected=group.querySelector(':checked')?.value||''
+ group.addEventListener('click',event=>{
+ const input=event.target
+ if(input.type!=='radio')return
+ if(group.dataset.selected===input.value)input.checked=false
+ group.dataset.selected=input.checked?input.value:''
+ })
+ }
  f.onsubmit=e=>{
  e.preventDefault()
  if(!old)selected=f.workDay32.value
