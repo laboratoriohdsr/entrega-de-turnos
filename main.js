@@ -25,13 +25,27 @@ function scene(i){
  return `<svg class=scene viewBox="0 0 300 102" preserveAspectRatio="none"><defs><linearGradient id="g${i}"><stop stop-color="${c[0]}" stop-opacity="0"/><stop offset="1" stop-color="${c[0]}"/></linearGradient></defs><rect width="300" height="102" fill="url(#g${i})"/><circle cx="236" cy="${i?65:45}" r="32" fill="#fff" opacity=".25"/><circle cx="236" cy="${i?65:45}" r="23" fill="${c[4]}"/><path class="cloud" d="M160 37h42q-2-7-10-6q-10-15-20 0q-10-1-12 6" fill="white" opacity=".8"/><path class="cloud far" d="M258 22h33q-5-7-11-5q-11-10-16 1z" fill="white" opacity=".8"/><path fill="${c[1]}" d="M100 102Q165 40 207 62T300 48V102"/><path fill="${c[2]}" d="M120 102Q160 72 192 79T255 74T300 62V102"/><path fill="${c[3]}" d="M164 102Q195 82 224 90T300 74V102"/></svg>`
 }
 const dot=s=>'<i class="dot s'+s+'"></i>',status=d=>days[d]||[],legend='<div class=legend>'+map([['Completo',3],['Sin registro',0],['Solo AM',1],['Solo PM',2]],([t,n])=>'<span>'+dot(n)+t+'</span>')+'</div>'
+function progress35(micro=false){
+ const {total,filled,closing}=workTotals35(today,db.extra,micro)
+ const percent=total?Math.round(100*filled/total):0
+ return `<div class="progress35 ${total&&filled===total?'all35':''}">
+ <div><b>Mantenimiento de hoy</b><strong>${total?percent+' %':'—'}</strong></div>
+ <progress aria-label="Registros de mantenimiento de hoy" max="${total||1}" value="${filled}"></progress>
+ <small>${total?filled+' de '+total+' rutinas registradas':'Sin rutinas previstas'}${closing?'<br>Incluye '+closing+' de cierre de período':''}</small></div>`
+}
 function calendar(big=false){
+ const shiftsOnly=!big&&page===1
+ const shiftLegend='<div class=legend><span>'+dot(3)+'Con entrega</span><span>'+dot(0)+'Sin entrega</span></div>'
  const only=maintenanceOnly(),work=only||page===2?monthWork32(page>=4):null,micro=big&&page===2?monthWork32(true):null
  let start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  return `<div class="row ${big?'monthBar':''}">${big?labArt():''}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,'+big+')')}${btn('','chevron-right','move(1,'+big+')')}</div></div><div class="week ${big?'big':''}">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],x=>'<b>'+x+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}${map(Array.from({length:count},(_,i)=>i+1),n=>{
  let d=month+'-'+pad(n),r=areaReadings(d),s=only?work(d):dayState(d,r),ts=only||page>=4?[]:turns.filter(t=>t.day===d),label=only?workLabel32(s):['Sin registro','Solo AM','Solo PM','Completo',''][s]
+ if(shiftsOnly){
+ s=d>today?4:ts.length?3:0
+ label=s===4?'Fecha futura':s===3?'Con entrega':'Sin entrega'
+ }
  return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`${only?workBadge32(s,'Mant.'):'<small>'+label+'</small>'}${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${page===2?workBadge32(work(d),'Mant. lab')+workBadge32(micro(d),'Mant. micro'):''}${!only&&page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
- })}</div>${only?workLegend32():legend}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
+ })}</div>${shiftsOnly?shiftLegend:only?workLegend32():legend}${!big&&[0,1,4].includes(page)?progress35(page===4):''}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b&&page===2)render();else if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
 function openMainCalendar(){if(page>=4)month=today.slice(0,7);go(2)}
@@ -346,24 +360,32 @@ function missingWork34(day,shift,records=db.extra){
  const missing=[]
  const policy=shiftPolicy34()
  if(!policy.enabled||!policy.rows.some(r=>r.active&&r.requires&&r.name===shift))return missing
+ return workTotals35(day,records,false).missing
+}
+function workTotals35(day,records,micro){
+ const missing=[]
+ let total=0,filled=0,closing=0
+ const keys=Object.keys(records)
  db.modules.assets.forEach((a,i)=>{
- if(a.micro||a.removed)return
+ if(a.micro!==micro||a.removed)return
  const jobs=[]
  a.jobs.forEach((j,k)=>{
  if(j.removed||j.frequency==='De ser necesario')return
  const range=periods29(day,j).find(r=>r.to===day)
  if(!range)return
  const suffix='_m'+i+'_'+k
- const recorded=Object.keys(records).some(id=>{
+ total++
+ if(j.days!==1)closing++
+ const recorded=keys.some(id=>{
  if(!id.endsWith(suffix)||id.slice(0,10)<range.from||id.slice(0,10)>day)return false
  const r=records[id]
  return r.who?.trim()&&r.steps?.length&&(!r.marks||(r.marks.length===r.steps.length&&r.steps.every((_,n)=>['X','NC','FS'].includes(r.marks[n]))))
  })
- if(!recorded)jobs.push(j.name)
+ if(recorded)filled++;else jobs.push(j.name)
  })
  if(jobs.length)missing.push({name:a.name,jobs})
  })
- return missing
+ return {total,filled,closing,missing}
 }
 function draftContext34(){
  return [today,turns.length,last()?.time,last()?.received,last()?.closedAt,last()?.stock].join('|')
@@ -492,7 +514,7 @@ window.applyRemote=(data,committed=false)=>{
  const editing=dirty||dlg.open
  if(editing&&!committed){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
- if(!same(withModels(data.modules??emptyModules()),db.modules)||(!same(data.extra||{},db.extra)&&!(page===1&&(!dlg.open||dlg.querySelector('.gate34'))))||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
+ if(!same(withModels(data.modules??emptyModules()),db.modules)||(!same(data.extra||{},db.extra)&&!((page===0||page===1)&&(!dlg.open||dlg.querySelector('.gate34'))))||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
  // Keep active form nodes and the cursor when only the other module changed.
  if(dlg.open&&!(page===1&&dlg.querySelector('.gate34')))return false
  if(!same(data.turns,turns)||!same(data.missed||[],db.missed)){
