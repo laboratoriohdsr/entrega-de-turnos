@@ -436,3 +436,18 @@ header{color-scheme:only light;color:#172945}
 .view50 button{font-size:12px}
 }
 .agenda50{display:none}@media(max-width:760px){.agenda50{display:block}.agenda50 h4{margin:18px 0 6px}}
+.variant51{display:grid;grid-template-columns:1fr 1fr 1fr auto;align-items:end;gap:8px;margin:10px 0}
+.variant51 label,.variant51 input{min-width:0}
+.variant51 input[name=code]{text-transform:uppercase}
+.preview51{max-height:32dvh;overflow:auto;overscroll-behavior:contain}
+.preview51 p{padding:9px 12px;background:#edf4ff;border-radius:12px}
+@media(pointer:coarse),(max-width:760px){
+html,body,dialog{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,select,textarea,dialog input,dialog select,dialog textarea{font-size:16px!important}
+dialog[open]{max-height:min(92dvh,var(--visible51,92dvh));max-width:calc(100vw - 20px);overflow-wrap:anywhere;scroll-padding-block:12px}
+dialog :is(form,label,.row>*,.pair>*,input,select,textarea){min-width:0;max-width:100%}
+dialog .row{flex-wrap:wrap}
+.variant51{grid-template-columns:1fr 1fr}
+.variant51 input:not([type=checkbox]){width:100%}
+}
+.slot51{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px;padding:6px 0;overflow-wrap:anywhere}

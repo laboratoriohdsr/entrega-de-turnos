@@ -3,9 +3,21 @@ let rosterView50=false
 function roster50(){return db.modules.roster50||{types:[],days:{},retired:{}}}
 function person50(i){return db.people[i]?.name||roster50().retired?.[i]||'Personal retirado'}
 function hours50(s){return s.start+' – '+s.end+(s.end<s.start?' (+1 día)':'')}
+function variants51(s,i){
+ return s.variants||[{code:'T'+(i+1),start:s.start,end:s.end}]
+}
+function catalog51(){
+ return roster50().types.flatMap((s,t)=>s.inactive?[]:variants51(s,t).flatMap((h,v)=>h.disabled?[]:[{...h,t,v,name:s.name}]))
+}
+function row51(h={},saved=false){
+ return `<div class=variant51><label>Sigla<input required name=code maxlength=16 placeholder="HEM" value="${esc(h.code)}"></label><label>Inicio<input required type=time name=start value="${esc(h.start)}"></label><label>Fin<input required type=time name=end value="${esc(h.end)}"></label>${saved?`<label class=checkStep><input type=checkbox name=useCode ${h.disabled?'':'checked'}>Activa</label>`:btn('','trash-2','this.parentNode.remove()','soft')}</div>`
+}
 function slots50(d){
  const r=roster50()
- return (r.days[d]||[]).filter(([p,t])=>Number.isInteger(p)&&Number.isInteger(t)).map(([p,t])=>({p,t,s:r.types[t]})).filter(x=>x.s).sort((a,b)=>a.s.start.localeCompare(b.s.start)||person50(a.p).localeCompare(person50(b.p)))
+ return (r.days[d]||[]).filter(([p,t])=>Number.isInteger(p)&&Number.isInteger(t)).flatMap(([p,t,v=0])=>{
+ const s=r.types[t],h=s&&variants51(s,t)[v]
+ return h&&Number.isInteger(v)?[{p,t,v,s:{...s,...h}}]:[]
+ }).sort((a,b)=>a.s.start.localeCompare(b.s.start)||person50(a.p).localeCompare(person50(b.p)))
 }
 function switch50(on){rosterView50=on;render()}
 function calendarTabs50(){
@@ -31,38 +43,44 @@ function day50(d){
 }
 function rosterSettings50(d=today){
  const r=roster50(),list=slots50(d)
- const people=db.people.flatMap((p,i)=>!p.removed&&p.role!==3?[i]:[])
- const types=r.types.flatMap((s,i)=>s.inactive?[]:[i])
- panel(8,`<h3>Cuadro de turnos</h3><p>Programa uno o varios turnos por persona. Cada turno empieza en la fecha elegida.</p>
+ const people=db.people.flatMap((p,i)=>eligible51(p)?[i]:[])
+ const types=catalog51()
+ panel(8,`<div class=row><h3>Cuadro de turnos</h3>${btn('Importar Excel','download',"import51('"+d.slice(0,7)+"')",'soft')}</div><p>Programa uno o varios turnos por persona. Cada turno empieza en la fecha elegida.</p>
  <label>Fecha<input id=date50 type=date required min="1900-01-01" max="9999-12-31" value="${d}" onchange="if(this.value&&this.validity.valid)rosterSettings50(this.value)"></label>
- ${map(list,({p,t,s})=>`<div class="row slot50"><div><b>${esc(person50(p))} · ${esc(s.name)}</b><small>${esc(hours50(s))}</small></div>${btn('','trash-2',"remove50('"+d+"',"+p+","+t+")",'soft')}</div>`)}
+ ${map(list,({p,t,s,v})=>`<div class="row slot50"><div><b>${esc(person50(p))} · ${esc(s.name)}</b><small>${esc(hours50(s))}</small></div>${btn('','trash-2',"remove50('"+d+"',"+p+","+t+","+v+")",'soft')}</div>`)}
  ${types.length&&people.length?`<form id=assign50><div class=pair><label>Responsable<select required name=person><option value="">Seleccionar</option>${map(people,i=>'<option value="'+i+'">'+esc(person50(i))+'</option>')}</select></label>
- <label>Turno<select required name=slot><option value="">Seleccionar</option>${map(types,i=>'<option value="'+i+'">'+esc(r.types[i].name+' · '+hours50(r.types[i]))+'</option>')}</select></label></div><button class=primary>Asignar turno</button></form>`:'<p class=hint>'+(!types?'Crea primero un tipo de turno y define su horario.':'Agrega personal activo en Responsables.')+'</p>'}
+ <label>Turno<select required name=slot><option value="">Seleccionar</option>${map(types,(h,i)=>'<option value="'+i+'">'+esc(h.code+' · '+h.name+' · '+hours50(h))+'</option>')}</select></label></div><button class=primary>Asignar turno</button></form>`:'<p class=hint>'+(!types?'Crea primero un tipo de turno y define su horario.':'En Responsables → Asignar cargos, selecciona bacteriólogos con permiso de turnos.')+'</p>'}
  <h3>Tipos de turno y equipos</h3>
- ${map(r.types,(s,i)=>`<button class="soft type50" onclick="type50('${d}',${i})"><span>${esc(s.name)}${s.inactive?' · Inactivo':''}<small>${esc(hours50(s))} · ${s.assets.length} equipo(s)</small></span>${ic('pencil')}</button>`)}
+ ${map(r.types,(s,i)=>`<button class="soft type50" onclick="type50('${d}',${i})"><span>${esc(s.name)}${s.inactive?' · Inactivo':''}<small>${esc(variants51(s,i).map(h=>h.code+' · '+hours50(h)+(h.disabled?' (inactiva)':'')).join(' / '))} · ${s.assets.length} equipo(s)</small></span>${ic('pencil')}</button>`)}
  ${btn('Nuevo tipo de turno','plus',"type50('"+d+"')",'link')}`)
  const form=$('#assign50')
  if(form)form.onsubmit=e=>{
  e.preventDefault()
- const p=+form.person.value,t=+form.slot.value
- if(list.some(x=>x.p===p&&x.t===t))return alert('Esa persona ya tiene este turno en la fecha elegida.')
- ;(r.days[d]??=[]).push([p,t])
+ const p=+form.person.value,{t,v}=types[+form.slot.value]
+ if(list.some(x=>x.p===p&&x.t===t&&x.v===v))return alert('Esa persona ya tiene este turno en la fecha elegida.')
+ ;(r.days[d]??=[]).push([p,t,v])
  db.modules.roster50=r
  persist(()=>rosterSettings50(d))
  }
 }
-function remove50(d,p,t){
+function remove50(d,p,t,v){
  if(!confirm('¿Quitar esta asignación del cuadro de turnos?'))return
  const r=roster50()
- r.days[d]=r.days[d].filter(([i,k])=>i!==p||k!==t)
+ r.days[d]=r.days[d].filter(([i,k,n=0])=>i!==p||k!==t||n!==v)
  if(!r.days[d].length)delete r.days[d]
  persist(()=>rosterSettings50(d))
+}
+function add51(){
+ $('#variants51').insertAdjacentHTML('beforeend',row51())
+ icons()
+ $('#variants51 .variant51:last-child input').focus()
 }
 function type50(d,i=roster50().types.length){
  const r=roster50(),s=r.types[i]||{name:'',start:'',end:'',assets:[]}
  panel(8,`${btn('Cuadro de turnos','arrow-left',"rosterSettings50('"+d+"')",'link')}
  <form id=type50><label>Nombre del turno<input required maxlength=60 name=titleText placeholder="Ej. Hematología" value="${esc(s.name)}"></label>
- <div class=pair><label>Inicio<input required type=time name=start value="${esc(s.start)}"></label><label>Fin<input required type=time name=end value="${esc(s.end)}"></label></div>
+ <h3>Siglas y horarios</h3><div id=variants51>${map(r.types[i]?variants51(s,i):[{}],h=>row51(h,true))}</div>
+ ${btn('Agregar horario','plus','add51()','link')}
  <small>Si termina después de medianoche, usa la hora del día siguiente.</small>
  <label class=checkStep><input type=checkbox name=enabled ${s.inactive?'':'checked'}>Disponible para nuevas asignaciones</label>
  <h3>Equipos del turno</h3><p>Los avisos muestran únicamente rutinas diarias pendientes. Los cambios del tipo se reflejan en todas sus asignaciones.</p>
@@ -71,11 +89,23 @@ function type50(d,i=roster50().types.length){
  const f=$('#type50')
  f.onsubmit=e=>{
  e.preventDefault()
- const name=f.titleText.value.trim(),start=f.start.value,end=f.end.value
+ const name=f.titleText.value.trim()
  if(!name||r.types.some((x,k)=>i!==k&&x.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre distinto para cada tipo de turno.')
- if(start===end)return alert('Revisa las horas de inicio y fin.')
+ const variants=[...f.querySelectorAll('.variant51')].map(row=>({
+ code:row.querySelector('[name=code]').value.trim().toUpperCase(),
+ start:row.querySelector('[name=start]').value,end:row.querySelector('[name=end]').value,
+ disabled:row.querySelector('[name=useCode]')?.checked===false
+ }))
+ const codes=new Set(r.types.flatMap((x,k)=>k===i?[]:variants51(x,k).map(h=>h.code)))
+ for(const h of variants){
+ if(!/^[A-ZÁÉÍÓÚÜÑ0-9][A-ZÁÉÍÓÚÜÑ0-9._/+.-]{0,15}$/u.test(h.code))return alert('Escribe una sigla de hasta 16 caracteres sin espacios.')
+ if(codes.has(h.code))return alert('La sigla '+h.code+' ya tiene otro horario. Usa una sigla distinta.')
+ codes.add(h.code)
+ if(h.start===h.end)return alert('Revisa las horas de '+h.code+'.')
+ }
+ const {start,end}=variants[0]
  const assets=new FormData(f).getAll('asset').map(Number)
- r.types[i]={name,start,end,assets,inactive:!f.enabled.checked}
+ r.types[i]={name,start,end,variants,assets,inactive:!f.enabled.checked}
  db.modules.roster50=r
  persist(()=>rosterSettings50(d))
  }
@@ -87,7 +117,7 @@ function notices50(micro){
  const pending=workTotals35(today,db.extra,micro).list.filter(x=>x.left&&db.modules.assets[x.i].jobs[x.k].days===1)
  const groups=new Map()
  for(const {p,s} of list){
- if(db.people[p]?.removed||db.people[p]?.role===3)continue
+ if(!eligible51(db.people[p]))continue
  for(const {i} of pending){
  if(!s.assets.includes(i))continue
  if(!groups.has(p))groups.set(p,new Set())
@@ -95,4 +125,95 @@ function notices50(micro){
  }
  }
  return map([...groups],([p,set])=>`<div class=notice50>${ic('wrench')}<div><b>${esc(person50(p))}</b>, hoy te toca el mantenimiento diario de ${map([...set],(i,n)=>(n?' · ':'')+'<button type=button onclick="show30('+i+')">'+esc(db.modules.assets[i].name)+'</button>')}</div></div>`)
+}
+
+function month51(){
+ const m=$('#month51').value
+ if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||m<'1900-01')throw Error('Selecciona un mes válido.')
+ return m
+}
+function import51(m=today.slice(0,7)){
+ panel(8,`${btn('Cuadro de turnos','arrow-left','rosterSettings50()','link')}
+ <div class=importBox><h3>Importar cuadro de turnos</h3>
+ <label>Mes del cuadro<input type=month id=month51 min="1900-01" max="9999-12" value="${m}" onchange="document.getElementById('review51').replaceChildren()"></label>
+ <p>Usa una sigla por casilla. Hay tres por persona y día. Consulta la hoja Guía para ver los horarios.</p>
+ ${btn('Descargar plantilla Excel','download','template51()','primary')}</div>
+ <div class=importBox><label>Revisar plantilla<input type=file accept=".xlsx" onchange="read51(this)"></label>
+ <p>Las casillas vacías y las asignaciones repetidas no cambian el calendario.</p></div>
+ <div id=review51 role=status></div>`)
+}
+function template51(){
+ try{
+ const m=month51(),types=catalog51()
+ const people=db.people.flatMap((p,i)=>eligible51(p)?[i]:[])
+ if(!types.length||!people.length)throw Error('Configura al menos un horario activo y un bacteriólogo con permiso de turnos en Responsables → Asignar cargos.')
+ const {sheet,files}=book51(false,true)
+ const names=['LabTurno '+m,...people.flatMap(i=>[person50(i),null,null])]
+ const labels=['Fecha',...people.flatMap(i=>[1,2,3].map(n=>'P'+(i+1)+' · '+n))]
+ const count=new Date(+m.slice(0,4),+m.slice(5),0).getDate()
+ sheet(1,[names,labels,...Array.from({length:count},(_,i)=>names.map((_,j)=>j?null:m+'-'+pad(i+1)))],names.map((_,i)=>i?13:21))
+ sheet(2,[['Sigla','Turno','Horario','Equipos vinculados'],...types.map(h=>[h.code,h.name,hours50(h),roster50().types[h.t].assets.map(i=>db.modules.assets[i]?.name).filter(Boolean).join(' · ')]),['Uso','Una sigla por casilla','Deja vacías las demás','Conserva los encabezados y las fechas.']],[18,28,25,54])
+ download(fflate.zipSync(files),'Cuadro-turnos-'+m+'.xlsx')
+ }catch(e){alert(e.message)}
+}
+async function read51(input){
+ const file=input.files[0],box=$('#review51'),token=crypto.randomUUID()
+ input.value='';box.dataset.token=token;box.textContent='Revisando…'
+ try{
+ const m=month51(),[names,labels,...rows]=await readTemplate(file)
+ if(!box.isConnected||box.dataset.token!==token||month51()!==m)return
+ if(names?.[0]!=='LabTurno '+m||labels?.[0]!=='Fecha')throw Error('Selecciona el mismo mes que indica la plantilla del cuadro de turnos.')
+ const types=new Map(catalog51().map(h=>[h.code,h])),people=new Map(),seen=new Set(),add=[],dates=new Set()
+ let skipped=0
+ for(let c=1;c<labels.length;c+=3){
+ const p=Number(/^P(\d+) · 1$/.exec(labels[c])?.[1])-1
+ if(!Number.isInteger(p)||!db.people[p]||people.has(p)||names[c]!==person50(p)||[1,2,3].some(n=>labels[c+n-1]!=='P'+(p+1)+' · '+n))throw Error('Revisa los encabezados del personal en '+colLetter(c)+'1. Si cambió el listado, descarga una plantilla nueva.')
+ people.set(p,c)
+ }
+ if(!people.size)throw Error('Faltan los encabezados del personal.')
+ for(const row of rows){
+ if(!row.some(Boolean))continue
+ const d=importDate32(row[0])
+ if(!d.startsWith(m+'-')||dates.has(d)||row.slice(labels.length).some(Boolean))throw Error('Fecha repetida, fuera de mes o con columnas adicionales. Revisa '+d+'.')
+ dates.add(d)
+ for(const [p,c] of people)for(let n=0;n<3;n++){
+ const code=(row[c+n]||'').toUpperCase()
+ if(!code)continue
+ const h=types.get(code),who=person50(p)
+ if(!h||!eligible51(db.people[p]))throw Error(d+' · '+who+' · '+code+' · '+(!h?'Sigla desconocida o inactiva.':'Revisa el cargo y los permisos del responsable.'))
+ const id=[d,p,h.t,h.v].join('/')
+ if(seen.has(id)||slots50(d).some(x=>x.p===p&&x.t===h.t&&x.v===h.v)){skipped++;continue}
+ seen.add(id);add.push({d,p,h})
+ }
+ }
+ box.innerHTML=`<h3>${add.length} asignaciones nuevas</h3><p>${skipped} repetidas. Se conservan los turnos existentes.</p>
+ <div class=preview51>${map(add,({d,p,h})=>`<p><b>${esc(d+' · '+person50(p))}</b><br>${esc(h.code+' · '+h.name+' · '+hours50(h))}</p>`)}</div>
+ ${add.length?'<button type=button class=primary>Confirmar importación</button>':''}`
+ if(add.length)box.querySelector('button').onclick=()=>{
+ if(month51()!==m)return
+ const r=roster50()
+ for(const {d,p,h} of add)(r.days[d]??=[]).push([p,h.t,h.v])
+ if(page===2){month=m;rosterView50=true}
+ persist(()=>rosterSettings50(add[0].d))
+ }
+ }catch(e){if(box.dataset.token===token)box.textContent=e.message}
+}
+
+function eligible51(p){
+ return !!p&&!p.removed&&p.cargo==='Bacteriólogo'&&[0,1].includes(p.role)
+}
+function cargo51(p,key){
+ return '<select name="'+key+'">'+map(['','Bacteriólogo','Auxiliar','Otro'],v=>'<option value="'+v+'" '+((p.cargo||'')===v?'selected':'')+'>'+(v||'Sin clasificar')+'</option>')+'</select>'
+}
+function staff51(){
+ panel(1,`${btn('Responsables','arrow-left','person()','link')}<h3>Cargos del personal</h3>
+ <p>El cuadro y la plantilla incluyen solo bacteriólogos con permiso de turnos. Al guardar el primer bacteriólogo con permiso de turnos, solo los bacteriólogos habilitados podrán entregar y recibir. Los auxiliares conservan sus permisos de temperatura y mantenimiento.</p>
+ <form id=staff51>${map(db.people,(p,i)=>p.removed?'':`<label class=slot51>${esc(p.name)}${cargo51(p,'p'+i)}</label>`)}
+ <button class=primary>Guardar cargos</button></form>`)
+ $('#staff51').onsubmit=e=>{
+ e.preventDefault()
+ db.people.forEach((p,i)=>{if(!p.removed)p.cargo=e.target.elements['p'+i].value})
+ if(db.people.some(eligible51))db.modules.cargos51=true
+ persist(person)
+ }
 }

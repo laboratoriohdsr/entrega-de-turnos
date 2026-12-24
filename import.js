@@ -1,8 +1,9 @@
 // XLSX mensual. Los números corresponden a posiciones permanentes del catálogo.
 function importsMenu(mode=0){
+ if(mode===4)return import51()
  const micro=mode%2===1,work=mode>=2
  const options=db.modules.assets.flatMap((a,i)=>a.micro!==micro||paused48(a)?[]:a.jobs.flatMap((j,k)=>j.removed?[]:['<option value="'+i+'_'+k+'">'+esc(a.name+' · '+j.name)+'</option>']))
- panel(4,`<div class=importBox><label>Tipo de registro<select id=kind32 onchange="importsMenu(+this.value)">${map(['Temperaturas · Laboratorio','Temperaturas · Microbiología','Mantenimientos · Laboratorio','Mantenimientos · Microbiología'],(v,i)=>'<option value="'+i+'" '+(mode===i?'selected':'')+'>'+v+'</option>')}</select></label>
+ panel(4,`<div class=importBox><label>Tipo de registro<select id=kind32 onchange="importsMenu(+this.value)">${map(['Temperaturas · Laboratorio','Temperaturas · Microbiología','Mantenimientos · Laboratorio','Mantenimientos · Microbiología','Cuadro de turnos'],(v,i)=>'<option value="'+i+'" '+(mode===i?'selected':'')+'>'+v+'</option>')}</select></label>
  ${work?'<label>Equipo y rutina<select id=routine32 onchange="document.getElementById(\'importReview\').replaceChildren()">'+options.join('')+'</select></label>':''}
  <label>Mes<input id=importMonth type=month value="${today.slice(0,7)}" max="${today.slice(0,7)}"></label>
  ${btn('Descargar plantilla Excel','download','templateXlsx()','primary')}
@@ -30,23 +31,7 @@ function templateXlsx(){
  if(work&&!$('#routine32').value)return alert('Configura una rutina primero.')
  if(!work&&!activeDevices().length)return alert('Configura los equipos primero.')
  if(!/^\d{4}-\d\d$/.test(m)||m>today.slice(0,7))return alert('Elige un mes válido.')
- const files={},ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
- const put=(key,s)=>files[key]=fflate.strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+s)
- const relationships=links=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+map(links,([type,path],i)=>`<Relationship Id="rId${i+1}" Type="${rel}/${type}" Target="${path}"/>`)+'</Relationships>'
- put('_rels/.rels',relationships([['officeDocument','xl/workbook.xml']]))
- const parts=[['worksheet','worksheets/sheet1.xml'],['worksheet','worksheets/sheet2.xml'],['styles','styles.xml']]
- put('xl/_rels/workbook.xml.rels',relationships(parts))
- put('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+map([...parts,['sheet.main','workbook.xml']],([type,path])=>`<Override PartName="/xl/${path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${type}+xml"/>`)+'</Types>')
- put('xl/workbook.xml',`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="${work?'Mantenimiento':'Lecturas'}" sheetId="1" r:id="rId1"/><sheet name="Guía" sheetId="2" r:id="rId2"/></sheets></workbook>`)
- const colors=['224D85','2662AD','A54816','F0F4FA','EDF6FF','FFF2E6']
- put('xl/styles.xml',`<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${map(colors,c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/></patternFill></fill>')}</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${map(colors,(_,i)=>`<xf numFmtId="0" fontId="${i<3?1:0}" fillId="${i+2}" borderId="0" xfId="0" applyFill="1" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`)
- function sheet(id,rows,widths){
- const data=map(rows,(row,r)=>`<row r="${r+1}" ht="${r? id===1?24:37:work?142:65}" customHeight="1">${map(row,(v,c)=>{
- const style=1+(r?3:0)+(id===1&&c?1+(c-1)%2:0)
- return `<c r="${colLetter(c)}${r+1}" s="${style}"`+(v==null?'/>' : ' t="inlineStr"><is><t>'+esc(v)+'</t></is></c>')
- })}</row>`)
- put('xl/worksheets/sheet'+id+'.xml',`<worksheet xmlns="${ns}"><sheetViews><sheetView workbookViewId="0" showGridLines="1"><pane xSplit="1" ySplit="1" topLeftCell="B2" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${map(widths,(w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`)}</cols><sheetData>${data}</sheetData></worksheet>`)
- }
+ const {sheet,files}=book51(work)
  const headers=headings(),count=new Date(+m.slice(0,4),+m.slice(5),0).getDate()
  sheet(1,[headers,...Array.from({length:count},(_,i)=>headers.map((_,j)=>j?null:m+'-'+pad(i+1)))],headers.map((_,i)=>i===0?16:work?32:i<3?20:24))
  if(work)sheet(2,[['Número','Responsable','Instrucciones'],...db.people.flatMap((p,i)=>eligible(p)?[[i+1,p.name,'Indica el número o nombre en la primera hoja.']]:[]),['X','Cumplido','Registra el número obtenido para cada estándar de DensiChek.'],['NC','No cumplido','No dejes actividades vacías salvo en Según necesidad.'],['FS','Fuera de servicio','Deja las fechas sin registro en blanco.'],...headers.slice(2,-5).map((v,i)=>[i+1,'Actividad',v])],[16,30,85])
@@ -187,4 +172,26 @@ function reviewWork32(header,rows,box){
  for(const [k,r] of entries)db.extra[k]=r
  persist(()=>importsMenu(mode))
  }
+}
+
+function book51(work,roster=false){
+ const files={},ns='http://schemas.openxmlformats.org/spreadsheetml/2006/main',rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships'
+ const put=(key,s)=>files[key]=fflate.strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+s)
+ const relationships=links=>'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+map(links,([type,path],i)=>`<Relationship Id="rId${i+1}" Type="${rel}/${type}" Target="${path}"/>`)+'</Relationships>'
+ put('_rels/.rels',relationships([['officeDocument','xl/workbook.xml']]))
+ const parts=[['worksheet','worksheets/sheet1.xml'],['worksheet','worksheets/sheet2.xml'],['styles','styles.xml']]
+ put('xl/_rels/workbook.xml.rels',relationships(parts))
+ put('[Content_Types].xml','<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+map([...parts,['sheet.main','workbook.xml']],([type,path])=>`<Override PartName="/xl/${path}" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.${type}+xml"/>`)+'</Types>')
+ put('xl/workbook.xml',`<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="${roster?'Turnos':work?'Mantenimiento':'Lecturas'}" sheetId="1" r:id="rId1"/><sheet name="Guía" sheetId="2" r:id="rId2"/></sheets></workbook>`)
+ const colors=['224D85','2662AD','A54816','F0F4FA','EDF6FF','FFF2E6']
+ put('xl/styles.xml',`<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><color rgb="FFFFFFFF"/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="8"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${map(colors,c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/></patternFill></fill>')}</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${map(colors,(_,i)=>`<xf numFmtId="0" fontId="${i<3?1:0}" fillId="${i+2}" borderId="0" xfId="0" applyFill="1" applyFont="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>`)}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`)
+ function sheet(id,rows,widths){
+ const grouped=roster&&id===1
+ const data=map(rows,(row,r)=>`<row r="${r+1}" ht="${r? id===1?24:37:roster?38:work?142:65}" customHeight="1">${map(row,(v,c)=>{
+ const style=1+(r>Number(grouped)?3:0)+(id===1&&c?1+(grouped?Math.floor((c-1)/3):c-1)%2:0)
+ return `<c r="${colLetter(c)}${r+1}" s="${style}"`+(v==null?'/>' : ' t="inlineStr"><is><t>'+esc(v)+'</t></is></c>')
+ })}</row>`)
+ put('xl/worksheets/sheet'+id+'.xml',`<worksheet xmlns="${ns}"><sheetViews><sheetView workbookViewId="0" showGridLines="1"><pane xSplit="1" ySplit="${grouped?2:1}" topLeftCell="B${grouped?3:2}" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols>${map(widths,(w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`)}</cols><sheetData>${data}</sheetData>${grouped?'<mergeCells count="'+((widths.length-1)/3)+'">'+map(widths,(_,c)=>c%3===1?'<mergeCell ref="'+colLetter(c)+'1:'+colLetter(c+2)+'1"/>':'')+'</mergeCells>':''}</worksheet>`)
+ }
+ return {files,sheet}
 }

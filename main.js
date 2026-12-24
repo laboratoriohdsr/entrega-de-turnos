@@ -17,6 +17,7 @@ function modal(title,body,large=false){
  dlg.className=large?'large':''
  dlg.innerHTML='<div class=row><h2>'+title+'</h2>'+btn('','x','dlg.close()','compact')+'</div>'+body
  if(!dlg.open)dlg.showModal()
+ dlg.scrollTop=0;dlg.scrollLeft=0
  watchMarkers(dlg)
  icons()
 }
@@ -131,7 +132,9 @@ db.modules=withModels(db.modules??emptyModules())
 db.extra??={}
 const roles=['Turnos y temperaturas','Solo turnos','Solo temperaturas','Inactivo']
 function responsible(key,form='',saved=''){
- const list=db.people.filter(p=>!p.role||p.role===(form?2:1)).map(p=>p.name)
+ // Keep existing handovers available while the initial staff classification is pending.
+ const legacy=!form&&!db.people.some(eligible51)&&!db.modules.cargos51
+ const list=db.people.filter(p=>form?[0,2].includes(p.role):eligible51(p)||(legacy&&!p.cargo&&!p.removed&&[0,1].includes(p.role))).map(p=>p.name)
  if(saved&&!list.includes(saved))list.push(saved)
  return `<select required name="${key}" ${form?'form=f'+form+' aria-label="Responsable '+period[+form]+'"':''} ${saved?'disabled':''}><option value="">Seleccionar</option>${map(list,n=>'<option value="'+esc(n)+'" '+(n===saved?'selected':'')+'>'+esc(n)+'</option>')}</select>`
 }
@@ -215,8 +218,8 @@ function passwordPanel(){
 }
 function directory(staff){
  const rows=staff?db.people:eq,edit=staff?'person':'equipment'
- panel(+staff,map(rows,(x,j)=>x.removed?'':`<div class="directory">
- <button onclick="${edit}(${j})"><span>N.º ${j+1} · ${esc(x.name)}</span><small>${staff?roles[x.role]:x.min+' – '+x.max+' '+x.unit+' · Factor '+x.factor+tag48(x)}</small>${ic('pencil')}</button>
+ panel(+staff,(staff?btn("Asignar cargos","user-round","staff51()","soft"):"")+map(rows,(x,j)=>x.removed?'':`<div class="directory">
+ <button onclick="${edit}(${j})"><span>N.º ${j+1} · ${esc(x.name)}</span><small>${staff?(x.cargo||"Sin clasificar")+" · "+roles[x.role]:x.min+' – '+x.max+' '+x.unit+' · Factor '+x.factor+tag48(x)}</small>${ic('pencil')}</button>
  <button aria-label="Eliminar ${esc(x.name)}" onclick="removeEntry(${staff},${j})">${ic('trash-2')}</button></div>`)+btn(staff?'Agregar responsable':'Agregar nevera','plus',edit+'('+rows.length+')','link'))
 }
 // Freeze retired names so a later employee with the same alias cannot rename them.
@@ -246,14 +249,14 @@ function removeEntry(staff,j){
 function person(j){
  if(j===undefined)return directory(true)
  const people=db.people,p=people[j]||{name:'',role:0}
- panel(1,`<form><label>Nombre o alias público<input required maxlength=60 value="${esc(p.name)}"></label><label>Función<select>${map(roles,(r,i)=>'<option '+(i===p.role?'selected':'')+'>'+r+'</option>')}</select></label><button class=primary>${people[j]?'Guardar cambios':'Agregar responsable'}</button></form>`)
+ panel(1,`<form><label>Nombre o alias público<input required maxlength=60 value="${esc(p.name)}"></label><label>Permisos<select>${map(roles,(r,i)=>'<option '+(i===p.role?'selected':'')+'>'+r+'</option>')}</select></label><label>Cargo${cargo51(p,'cargo')}</label><small>Solo los bacteriólogos con permiso de turnos aparecen en el cuadro y la plantilla.</small><button class=primary>${people[j]?'Guardar cambios':'Agregar responsable'}</button></form>`)
  const f=$('dialog form')
  f.onsubmit=e=>{
  e.preventDefault()
  const name=f[0].value.trim()
  if(!name||people.some((x,i)=>i!==j&&!x.removed&&x.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre distinto para cada persona.')
  if(people[j]&&p.name!==name)updateStaff(p.name,name)
- people[j]={...p,name,role:f[1].selectedIndex};persist(person)
+ people[j]={...p,name,role:f[1].selectedIndex,cargo:f.cargo.value};if(db.people.some(eligible51))db.modules.cargos51=true;persist(person)
  }
 }
 function equipment(j){
@@ -662,6 +665,7 @@ function render(){
  return
  }
  $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
+ if(page===1&&!db.people.some(eligible51))$('.turnColumn').insertAdjacentHTML('afterbegin','<p class=hint>Configura los bacteriólogos con permiso de turnos en Configuración → Responsables → Asignar cargos.</p>')
  if(!page&&draftOwner34)showReturn34()
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!paused48(e)&&reading(f['v'+j],j))})
  tickClock();restoreTurn();window.refreshPending44?.();watchMarkers($('main'));icons()
@@ -899,3 +903,15 @@ function tickClock(){
  })
 }
 setInterval(tickClock,250)
+
+// WebKit may ignore the viewport zoom limits on touch devices.
+if(navigator.maxTouchPoints){
+ for(const event of ['gesturestart','gesturechange'])document.addEventListener(event,e=>e.preventDefault(),{passive:false})
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false})
+ const viewport=window.visualViewport
+ if(viewport){
+ const fit=()=>dlg.style.setProperty('--visible51',Math.floor(viewport.height*.92)+'px')
+ viewport.addEventListener('resize',fit)
+ fit()
+ }
+}
