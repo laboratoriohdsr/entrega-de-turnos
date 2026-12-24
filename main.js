@@ -664,7 +664,7 @@ function render(){
  renderArea()
  return
  }
- $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
+ $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div id=host53>${alerts53(false,true)}</div><div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(page===1&&!db.people.some(eligible51))$('.turnColumn').insertAdjacentHTML('afterbegin','<p class=hint>Configura los bacteriólogos con permiso de turnos en Configuración → Responsables → Asignar cargos.</p>')
  if(!page&&draftOwner34)showReturn34()
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!paused48(e)&&reading(f['v'+j],j))})
@@ -705,7 +705,9 @@ window.applyRemote=(data,committed=false)=>{
  const editing=dlg.open||dirty&&![2,3,5].includes(page)
  if(editing&&!committed){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
- if(!same(withModels(data.modules??emptyModules()),db.modules)||(!same(data.extra||{},db.extra)&&!((page===0||page===1)&&(!dlg.open||dlg.querySelector('.gate34'))))||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
+ const incomingModules=withModels(data.modules??emptyModules())
+ const compareModules=m=>page<2&&!dlg.open?{...m,roster50:null}:m
+ if(!same(compareModules(incomingModules),compareModules(db.modules))||(!same(data.extra||{},db.extra)&&!((page===0||page===1)&&(!dlg.open||dlg.querySelector('.gate34'))))||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
  // Keep active form nodes and the cursor when only the other module changed.
  if(dlg.open&&!(page===1&&dlg.querySelector('.gate34')))return false
  if(!same(data.turns,turns)||!same(data.missed||[],db.missed)){
@@ -726,7 +728,7 @@ window.applyRemote=(data,committed=false)=>{
  const form=$('.handover form')
  if(checkDelivery34(form))dlg.close()
  }
- if(editing&&page!==2){$('#mini').innerHTML=calendar();icons()}
+ if(editing&&page!==2){if($('#host53'))$('#host53').innerHTML=alerts53(false,true);$('#mini').innerHTML=calendar();icons()}
  else render()
  return true
 }

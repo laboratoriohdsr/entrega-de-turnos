@@ -16,7 +16,7 @@ function withModels(m){
  for(const [name,min,max,factor,unit='°C'] of defaults)if(!m.sensors.some(s=>norm(s.name)===norm(name)))m.sensors.push({name,min,max,factor,unit})
  m.micro32=true
  }
- if(m.catalog28)return m
+ if(m.catalog28)return install53(m)
  const placeholders=['Química','Hematología','Electrolitos','Especiales','Tiras de orina','Hemoglobina glicosilada']
  models28.forEach((model,i)=>{
  const existing=m.assets[i]
@@ -28,7 +28,7 @@ function withModels(m){
  }
  })
  m.catalog28=true
- return m
+ return install53(m)
 }
 function dueDate(last,j){
  if(!last||j.frequency==='De ser necesario')return ''

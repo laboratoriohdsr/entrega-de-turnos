@@ -492,3 +492,20 @@ dialog .row{flex-wrap:wrap}
  dialog[data-config] .tabs button:last-child{grid-column:1/-1}
  dialog[data-config] .row:has(+p +label #date50) button{width:100%}
 }
+#host53{position:sticky;top:6px;z-index:4}
+.alerts53{display:grid;gap:8px;margin:0 0 14px;overflow-wrap:anywhere}
+.compact53{display:flex;flex-wrap:wrap;max-height:26dvh;overflow-y:auto;padding:3px 1px;scrollbar-width:thin}
+.person53,.detail53{background:#e6f2ff;border:1px solid #c4defb;color:#194a82;border-radius:15px;padding:12px 15px;text-align:left;line-height:1.45}
+.person53{flex:1 1 300px;justify-content:flex-start;gap:10px;box-shadow:0 2px 5px #1937640a;font-weight:500;white-space:normal}
+.person53 svg,.task53 svg{width:18px;flex:none}
+.person53 svg:last-child{margin-left:auto}
+.unassigned53{color:#80490a;background:#fff3db;border-color:#f7dfb1}
+.task53{border-top:1px solid #1742701c;margin-top:8px;padding-top:6px}
+.task53 button{padding:4px 0;background:transparent;color:inherit;text-align:left;font-weight:700;white-space:normal}
+.task53 summary{cursor:pointer;font-size:13px;padding:4px 0}
+.task53 li{margin:5px 0}
+.entry53 [hidden]{display:none!important}
+.entry53 .block53{display:block;margin:0 0 14px}
+.entry53 .variant51:has([name=second]){grid-template-columns:repeat(2,minmax(0,1fr))}
+.entry53 .variant51:has([name=second]) label:last-child{grid-area:auto!important;padding:0!important;align-items:stretch!important}
+@media(max-width:760px){.person53{font-size:13px;padding:9px 12px}.detail53{padding:12px}.compact53{gap:4px}}

@@ -2,7 +2,7 @@
 let rosterView50=false
 function roster50(){return db.modules.roster50||{types:[],days:{},retired:{}}}
 function person50(i){return db.people[i]?.name||roster50().retired?.[i]||'Personal retirado'}
-function hours50(s){return s.start+' – '+s.end+(s.end<s.start?' (+1 día)':'')}
+function hours50(s){return s.info||s.start+' – '+s.end+(s.second?' y '+s.second+' – '+s.finish:'')+(overnight53(s)?' (+1 día)':'')}
 function variants51(s,i){
  return s.variants||[{code:'T'+(i+1),start:s.start,end:s.end}]
 }
@@ -10,7 +10,7 @@ function catalog51(){
  return roster50().types.flatMap((s,t)=>s.inactive?[]:variants51(s,t).flatMap((h,v)=>h.disabled?[]:[{...h,t,v,name:s.name}]))
 }
 function row51(h={},saved=false){
- return `<div class=variant51><label>Sigla<input required name=code maxlength=16 placeholder="HEM" value="${esc(h.code)}"></label><label>Inicio<input required type=time name=start value="${esc(h.start)}"></label><label>Fin<input required type=time name=end value="${esc(h.end)}"></label>${saved?`<label class=checkStep><input type=checkbox name=useCode ${h.disabled?'':'checked'}>Activa</label>`:btn('','trash-2','this.parentNode.remove()','soft')}</div>`
+ return `<div class=entry53><div class=variant51><label>Sigla<input required name=code maxlength=16 placeholder="HEM" value="${esc(h.code)}"></label><label ${h.info?"hidden":""}>Inicio<input ${h.info?"disabled":"required"} type=time name=start value="${esc(h.start)}"></label><label ${h.info?"hidden":""}>Fin<input ${h.info?"disabled":"required"} type=time name=end value="${esc(h.end)}"></label>${saved?`<label class=checkStep><input type=checkbox name=useCode ${h.disabled?'':'checked'}>Activa</label>`:btn('','trash-2','this.closest(\'.entry53\').remove()','soft')}</div>${variant53(h)}</div>`
 }
 function slots50(d){
  const r=roster50()
@@ -26,20 +26,20 @@ function calendarTabs50(){
 function schedule50(){
  const start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  return `<div class="row monthBar">${labArt()}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,true)')}${btn('','chevron-right','move(1,true)')}</div></div>
- <div class="row guide50"><span>${Object.keys(roster50().days).some(d=>d.startsWith(month))?'Selecciona un día para ver horarios y equipos.':'Sin turnos asignados para este mes.'}</span>${btn('Programar','settings-2',"settings('"+(month===today.slice(0,7)?today:start)+"')",'soft')}</div>
+ <div class="row guide50"><span>${Object.keys(roster50().days).some(d=>d.startsWith(month)&&slots50(d).some(x=>working53(x.s)))?'Selecciona un día para ver horarios y equipos.':'Sin turnos asignados para este mes.'}</span>${btn('Programar','settings-2',"settings('"+(month===today.slice(0,7)?today:start)+"')",'soft')}</div>
  <div class="week big grid50">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],n=>'<b>'+n+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}
  ${map(Array.from({length:count},(_,i)=>i+1),n=>{
- const d=month+'-'+pad(n),list=slots50(d)
+ const d=month+'-'+pad(n),list=slots50(d).filter(x=>working53(x.s))
  return `<button class="day ${d===today?'today':''}" onclick="day50('${d}')">${n}${map(list,({s,p,t})=>`<small class="tone50 c${t%4}"><b>${esc(person50(p))}</b>${esc(s.name)}<span>${esc(hours50(s))}</span></small>`)}${list.length?'<span class=number50>'+list.length+' '+(list.length===1?'turno':'turnos')+'</span>':''}</button>`
  })}</div>
  <div class=agenda50>${map(Array.from({length:count},(_,i)=>month+'-'+pad(i+1)),d=>{
- const list=slots50(d)
+ const list=slots50(d).filter(x=>working53(x.s))
  return list.length?`<h4>${cap(format(d,{weekday:'long',day:'numeric'}))}</h4>${map(list,({s,p,t})=>`<button class="tone50 c${t%4}" onclick="day50('${d}')"><b>${esc(person50(p))} · ${esc(s.name)}</b>${esc(hours50(s))}</button>`)}`:''
  })}</div>`
 }
 function day50(d){
- const list=slots50(d)
- modal(cap(format(d,{dateStyle:'full'})),(list.length?map(list,({s,p,t})=>`<div class="tone50 c${t%4}"><b>${esc(person50(p))} · ${esc(s.name)}</b>${esc(hours50(s))}<span>${esc(s.assets.map(i=>db.modules.assets[i]?.name).filter(Boolean).join(' · ')||'Sin equipos vinculados')}</span></div>`):'<p>Sin turnos asignados.</p>')+btn('Programar','pencil',"settings('"+d+"')",'soft'))
+ const list=slots50(d).filter(x=>working53(x.s))
+ modal(cap(format(d,{dateStyle:'full'})),(list.length?map(list,({s,p,t})=>`<div class="tone50 c${t%4}"><b>${esc(person50(p))} · ${esc(s.name)}</b>${esc(hours50(s))}<span>${esc(s.cover53?'Cobertura de equipos restantes':s.assets.map(i=>db.modules.assets[i]?.name).filter(Boolean).join(' · ')||'Sin equipos vinculados')}</span></div>`):'<p>Sin turnos asignados.</p>')+btn('Programar','pencil',"settings('"+d+"')",'soft'))
 }
 function rosterSettings50(d=today){
  const r=roster50(),list=slots50(d)
@@ -81,17 +81,23 @@ function type50(d,i=roster50().types.length){
  <form id=type50><label>Nombre del turno<input required maxlength=60 name=titleText placeholder="Ej. Hematología" value="${esc(s.name)}"></label>
  <h3>Siglas y horarios</h3><div id=variants51>${map(r.types[i]?variants51(s,i):[{}],h=>row51(h,true))}</div>
  ${btn('Agregar horario','plus','add51()','link')}
- <small>Si termina después de medianoche, usa la hora del día siguiente.</small>
+ <small>Los turnos nocturnos cuentan en la fecha de inicio salvo que marques el día de salida. Horas iguales representan 24 horas.</small>
  <label class=checkStep><input type=checkbox name=enabled ${s.inactive?'':'checked'}>Disponible para nuevas asignaciones</label>
- <h3>Equipos del turno</h3><p>Los avisos muestran únicamente rutinas diarias pendientes. Los cambios del tipo se reflejan en todas sus asignaciones.</p>
+ <h3>Equipos del turno</h3><label class=checkStep><input name=cover53 type=checkbox ${s.cover53?'checked':''}>Cubrir equipos restantes del laboratorio (Día)</label><small>Con esta opción se cubren todos los equipos sin responsable específico del laboratorio. Para Microbiología solo cuentan los seleccionados.</small><p>Los avisos muestran únicamente rutinas diarias pendientes. Los cambios del tipo se reflejan en todas sus asignaciones.</p>
  ${map([false,true],micro=>'<h4>'+(micro?'Microbiología':'Laboratorio')+'</h4>'+map(db.modules.assets,(a,k)=>a.removed||a.micro!==micro?'':`<label class=checkStep><input name=asset type=checkbox value="${k}" ${s.assets.includes(k)?'checked':''}>${esc(a.name+tag48(a))}</label>`))}
  <button class=primary>Guardar tipo de turno</button></form>`)
  const f=$('#type50')
+ f.oninput=e=>{
+ const row=e.target.closest('.entry53')
+ if(row)row.querySelector('.night53')?.toggleAttribute('hidden',!overnight53({start:row.querySelector('[name=start]').value,end:row.querySelector('[name=end]').value}))
+ }
  f.onsubmit=e=>{
  e.preventDefault()
  const name=f.titleText.value.trim()
  if(!name||r.types.some((x,k)=>i!==k&&x.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre distinto para cada tipo de turno.')
- const variants=[...f.querySelectorAll('.variant51')].map(row=>({
+ const variants=[...f.querySelectorAll('.entry53')].map((row,n)=>({
+ ...(s.variants?.[n]||{}),next53:!!row.querySelector('[name=next53]')?.checked,
+ ...(row.querySelector('[name=second]')?{second:row.querySelector('[name=second]').value,finish:row.querySelector('[name=finish]').value}:{}),
  code:row.querySelector('[name=code]').value.trim().toUpperCase(),
  start:row.querySelector('[name=start]').value,end:row.querySelector('[name=end]').value,
  disabled:row.querySelector('[name=useCode]')?.checked===false
@@ -101,32 +107,15 @@ function type50(d,i=roster50().types.length){
  if(!/^[A-ZÁÉÍÓÚÜÑ0-9][A-ZÁÉÍÓÚÜÑ0-9._/+.-]{0,15}$/u.test(h.code))return alert('Escribe una sigla de hasta 16 caracteres sin espacios.')
  if(codes.has(h.code))return alert('La sigla '+h.code+' ya tiene otro horario. Usa una sigla distinta.')
  codes.add(h.code)
- if(h.start===h.end)return alert('Revisa las horas de '+h.code+'.')
+ if(h.second&&!(h.start<h.end&&h.end<=h.second&&h.second<h.finish))return alert('Revisa los bloques de '+h.code+'.')
  }
  const {start,end}=variants[0]
  const assets=new FormData(f).getAll('asset').map(Number)
- r.types[i]={name,start,end,variants,assets,inactive:!f.enabled.checked}
+ r.types[i]={name,start,end,variants,assets,cover53:f.cover53.checked,inactive:!f.enabled.checked}
  db.modules.roster50=r
  persist(()=>rosterSettings50(d))
  }
 }
-function notices50(micro){
- if(workDate()!==today)return ''
- const list=slots50(today)
- if(!list.length)return ''
- const pending=workTotals35(today,db.extra,micro).list.filter(x=>x.left&&db.modules.assets[x.i].jobs[x.k].days===1)
- const groups=new Map()
- for(const {p,s} of list){
- if(!eligible51(db.people[p]))continue
- for(const {i} of pending){
- if(!s.assets.includes(i))continue
- if(!groups.has(p))groups.set(p,new Set())
- groups.get(p).add(i)
- }
- }
- return map([...groups],([p,set])=>`<div class=notice50>${ic('wrench')}<div><b>${esc(person50(p))}</b>, hoy te toca el mantenimiento diario de ${map([...set],(i,n)=>(n?' · ':'')+'<button type=button onclick="show30('+i+')">'+esc(db.modules.assets[i].name)+'</button>')}</div></div>`)
-}
-
 function month51(){
  const m=$('#month51').value
  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m)||m<'1900-01')throw Error('Selecciona un mes válido.')
@@ -152,7 +141,7 @@ function template51(){
  const labels=['Fecha',...people.flatMap(i=>[1,2,3].map(n=>'P'+(i+1)+' · '+n))]
  const count=new Date(+m.slice(0,4),+m.slice(5),0).getDate()
  sheet(1,[names,labels,...Array.from({length:count},(_,i)=>names.map((_,j)=>j?null:m+'-'+pad(i+1)))],names.map((_,i)=>i?13:21))
- sheet(2,[['Sigla','Turno','Horario','Equipos vinculados'],...types.map(h=>[h.code,h.name,hours50(h),roster50().types[h.t].assets.map(i=>db.modules.assets[i]?.name).filter(Boolean).join(' · ')]),['Uso','Una sigla por casilla','Deja vacías las demás','Conserva los encabezados y las fechas.']],[18,28,25,54])
+ sheet(2,[['Sigla','Turno','Horario','Equipos vinculados'],...types.map(h=>[h.code,h.name,hours50(h),roster50().types[h.t].cover53?'Equipos restantes':roster50().types[h.t].assets.map(i=>db.modules.assets[i]?.name).filter(Boolean).join(' · ')]),['Uso','Una sigla por casilla','Deja vacías las demás','Conserva los encabezados y las fechas.']],[18,28,25,54])
  download(fflate.zipSync(files),'Cuadro-turnos-'+m+'.xlsx')
  }catch(e){alert(e.message)}
 }
@@ -164,6 +153,7 @@ async function read51(input){
  if(!box.isConnected||box.dataset.token!==token||month51()!==m)return
  if(names?.[0]!=='LabTurno '+m||labels?.[0]!=='Fecha')throw Error('Selecciona el mismo mes que indica la plantilla del cuadro de turnos.')
  const types=new Map(catalog51().map(h=>[h.code,h])),people=new Map(),seen=new Set(),add=[],dates=new Set()
+ if(!types.has('L')&&types.has('LIBRE'))types.set('L',types.get('LIBRE'))
  let skipped=0
  for(let c=1;c<labels.length;c+=3){
  const p=Number(/^P(\d+) · 1$/.exec(labels[c])?.[1])-1

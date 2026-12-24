@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab51'
+ script.src='main.js?v=lab53'
  script.onload=()=>window.retryRemote47?.()
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
@@ -328,7 +328,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(stale){
  const base=original.config?parseRecord('config',original.config):window.initialConfig
  // Administrative changes can affect every historical record.
- const normalize=c=>({...c,people:c.people??window.initialConfig.people,modules:c.modules??window.initialConfig.modules})
+ const normalize=c=>({...c,people:c.people??window.initialConfig.people,modules:window.normalize53?.(c.modules??window.initialConfig.modules)??c.modules??window.initialConfig.modules})
  if(!config||!same(normalize(config),normalize(base))||!same(normalize(parts.config),normalize(base)))throw Error('conflict')
  }
  const result={...original},writes={}
