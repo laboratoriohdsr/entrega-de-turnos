@@ -370,8 +370,9 @@ dialog[open]{overscroll-behavior:contain;max-height:92dvh;overflow-y:auto}
 .item36 button{flex:none;padding:10px 13px;font-size:13px}
 @media(max-width:450px){.item36{flex-wrap:wrap}.progress35>div{flex-wrap:wrap}}
 
-/* El contraste con el fondo del banner también se adapta a temas forzados. */
-.bar>img{filter:url(#hospitalInk);mix-blend-mode:difference}
+/* El blanco del original se integra con el fondo claro del banner. */
+.bar>img{mix-blend-mode:multiply;width:clamp(132px,46vw,182px);height:auto;flex-shrink:0}
+@media(max-width:365px){.bar>img{width:42vw}}
 header{color-scheme:only light;color:#172945}
 .locked40 .choices28 label:not(:has(:checked)){display:none}
 .locked40 .choices28 input{cursor:default}
