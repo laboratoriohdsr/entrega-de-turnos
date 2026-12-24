@@ -28,25 +28,25 @@ const dot=s=>'<i class="dot s'+s+'"></i>',status=d=>days[d]||[],legend='<div cla
 function routines36(){
  const micro=page===4
  if(!dlg.open){rememberTurn();keepDraft()}
- const {total,filled,list}=workTotals35(today,db.extra,micro)
- const rows=done=>map(list.filter(x=>!!x.key===done),({i,k,key})=>{
+ const {total,filled,list,points,answered}=workTotals35(today,db.extra,micro)
+ const rows=done=>map(list.filter(x=>!!x.key===done),({i,k,key,left})=>{
  const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[key],current=db.extra[today+'_m'+i+'_'+k]
- return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r&&!current?'<span class=done>Registrada</span>':btn(current?(pending38(current)?'Completar · '+pending38(current):'Editar'):'Registrar',current?'pencil':'check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
+ return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${left?'<small>'+left+' sin responder</small>':''}${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r&&!current?'<span class=done>Registrada</span>':btn(current?(pending38(current)?'Completar · '+pending38(current):'Editar'):'Registrar',current?'pencil':'check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
  })
  modal('Mantenimientos de hoy',`<div id=list36><p>${micro?'Microbiología':'Laboratorio'} · ${esc(format(today,{day:'numeric',month:'long'}))}</p>
- <h3>${filled} de ${total} rutinas registradas</h3>
+ <h3>${answered} de ${points} puntos respondidos</h3><small>${filled} de ${total} rutinas completas</small>
  ${total>filled?'<h3>Pendientes · '+(total-filled)+'</h3>'+rows(false):'<p class=hint>Sin pendientes para hoy.</p>'}
  ${filled?'<h3>Registradas · '+filled+'</h3>'+rows(true):''}</div>`)
  dlg.classList.add('work34')
  dlg.scrollTop=0
 }
 function progress35(micro=false){
- const {total,filled,closing}=workTotals35(today,db.extra,micro)
- const percent=total?Math.round(100*filled/total):0
+ const {points:total,answered:filled,closing}=workTotals35(today,db.extra,micro)
+ const percent=total?filled===total?100:Math.min(99,Math.round(100*filled/total)):0
  return `<div class="progress35 ${total&&filled===total?'all35':''}">
  <div><b>Mantenimientos de hoy</b><strong>${total?percent+' %':'—'}</strong></div>
  <progress aria-label="Registros de mantenimiento de hoy" max="${total||1}" value="${filled}"></progress>
- <small>${total?filled+' de '+total+' rutinas registradas':'Sin rutinas previstas'}${closing?'<br>Incluye '+closing+' de cierre de período':''}</small><b class=cta36>Ver rutinas ›</b><button type=button onclick="routines36()" aria-label="Ver mantenimientos de hoy"></button></div>`
+ <small>${total?filled+' de '+total+' puntos respondidos':'Sin rutinas previstas'}${closing?'<br>Incluye '+closing+(closing===1?' rutina de cierre':' rutinas de cierre'):''}</small><b class=cta36>Ver rutinas ›</b><button type=button onclick="routines36()" aria-label="Ver mantenimientos de hoy"></button></div>`
 }
 function calendar(big=false){
  const shiftsOnly=!big&&page===1
@@ -379,7 +379,7 @@ function missingWork34(day,shift,records=db.extra){
 }
 function workTotals35(day,records,micro){
  const missing=[],list=[]
- let total=0,filled=0,closing=0
+ let total=0,filled=0,closing=0,points=0,answered=0
  const keys=Object.keys(records)
  db.modules.assets.forEach((a,i)=>{
  if(a.micro!==micro||a.removed)return
@@ -391,18 +391,20 @@ function workTotals35(day,records,micro){
  const suffix='_m'+i+'_'+k
  total++
  if(j.days!==1)closing++
- const recorded=keys.filter(id=>{
- if(!id.endsWith(suffix)||id.slice(0,10)<range.from||id.slice(0,10)>day)return false
- const r=records[id]
- return r.who?.trim()&&r.steps?.length&&(!r.marks||(r.marks.length===r.steps.length&&r.steps.every((_,n)=>['X','NC','FS'].includes(r.marks[n]))))
- })
- .sort().at(-1)
- list.push({i,k,key:recorded})
- if(recorded)filled++;else jobs.push(j.name)
+ const latest=keys.filter(id=>id.endsWith(suffix)&&id.slice(0,10)>=range.from&&id.slice(0,10)<=day).sort().at(-1)
+ const r=records[latest]
+ const size=r?.steps?.length||j.steps.length
+ const count=r?.who?.trim()?r.steps.filter((_,n)=>['X','NC','FS'].includes(markAt(r,n))).length:0
+ const left=size-count
+ points+=size
+ answered+=count
+ list.push({i,k,key:left?null:latest,left})
+ if(latest&&!left)filled++
+ else jobs.push(j.name+' · '+left+(left===1?' punto pendiente':' puntos pendientes'))
  })
  if(jobs.length)missing.push({name:a.name,jobs})
  })
- return {total,filled,closing,missing,list}
+ return {total,filled,closing,missing,list,points,answered}
 }
 function draftContext34(){
  return [today,turns.length,last()?.time,last()?.received,last()?.closedAt,last()?.stock].join('|')
