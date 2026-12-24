@@ -280,7 +280,7 @@ function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small>Se recuerda actualizar el stock en el CGV.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
@@ -494,11 +494,12 @@ function preferredPage(){
  try{return localStorage.getItem('labturno.page')==='0'?0:1}catch{return 1}
 }
 function recent(){
+ const history=turns.filter(t=>t.by).slice(-2)
  const label=d=>cap(format(d,{weekday:'long',day:'numeric',month:'short'}))
- return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-3),(t,i)=>{
+ return history.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(history,(t,i)=>{
  const note=pendingText(t,true),received=t.received?.slice(0,10)
  const target=received&&received!==t.day?' → '+label(received):''
- return `<div class="${note?(i===Math.min(3,turns.length)-1?'latest':'earlier'):'clear'}"><b>Entrega del turno de ${esc(String(t.shift).toLowerCase())}</b><time>${label(t.day)}${target}</time><div>${note?showList(note):'Sin pendientes'}</div></div>`
+ return `<div class="${note?(i===history.length-1?'latest':'earlier'):'clear'}"><b>Entrega del turno de ${esc(String(t.shift).toLowerCase())}</b><time>${label(t.day)}${target}</time><div>${note?showList(note):'Sin pendientes'}</div></div>`
  })+'</div>':''
 }
 function labArt(){

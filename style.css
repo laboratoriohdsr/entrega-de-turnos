@@ -11,7 +11,9 @@
 .handover input,.handover select{padding:7px 9px;font-size:14px}
 .handover .line{padding:5px 0;flex-wrap:nowrap}
 .line select,.pending select{flex:0 0 130px}
-.handover .blood{margin:14px 0 4px;flex-wrap:wrap;gap:3px}
+.handover .blood{margin:14px 0 4px;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px}
+.handover .blood small{display:flex;align-items:center;gap:10px;margin:0}
+.handover .blood small:before{content:"";background:#83a0bf;width:5px;height:5px;border-radius:50%;flex:none}
 .handover .stock{grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
 .stock label{align-items:center;font-size:13px;color:#364f77}
 .stock input{text-align:center;background:#f5f8fd;padding:8px 1px}
