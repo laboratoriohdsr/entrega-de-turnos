@@ -29,7 +29,7 @@ function renderArea(){
  const micro=page>=4,temp=page===4
  const tabs=micro?`<div class="areaTabs">${btn('Temperaturas','thermometer','go(4)',temp?'active':'')}${btn('Mantenimiento','wrench','go(5)',temp?'':'active')}</div>`:''
  $('main').innerHTML=`<div class=title><div><h1>${micro?'Microbiología':'Mantenimiento'}</h1>${clockFace()}</div>${btn('Exportar','download','areaExport()','primary')}</div>${tabs}
- <div class=layout><div class=areaBody>${temp?alerts53(true,true)+microTemps():alerts53(micro)+maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
+ <div class=layout><div class=areaBody>${temp?'<div id=host53>'+alerts53(true,true)+'</div>'+microTemps():'<div id=host53>'+alerts53(micro)+'</div>'+maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
  ${temp&&db.modules.sensors.length?'<div id=trend>'+trend()+'</div>':''}<footer>${micro?'Microbiología':'Laboratorio clínico'} · ${remote?'Sincronizado con Firebase':'Guardado local'}</footer>`
  if(page===3&&draftOwner34)showReturn34()
  tickClock();icons()
@@ -185,13 +185,13 @@ function shortcut34(i,k,d=workDate()){
  dlg.classList.add('work34')
  dlg.scrollTop=0
 }
-function logWork(i,k,key='',quick=false,initial=workDate()){
+function logWork(i,k,key='',quick=false,initial=quick?today:workDate()){
  const admin=!!key
- let selected=admin?key.slice(0,10):quick?today:initial
+ let selected=admin?key.slice(0,10):initial
  if(!admin&&paused48(db.modules.assets[i],selected))return alert('Equipo archivado o fuera de servicio en esa fecha.')
  const current=selected+'_m'+i+'_'+k
  if(!admin&&db.extra[current]){
- if(selected!==today)return shortcut34(i,k,selected)
+ if(selected!==today&&!quick)return shortcut34(i,k,selected)
  key=current
  }
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
@@ -207,7 +207,7 @@ function logWork(i,k,key='',quick=false,initial=workDate()){
  <label>Observaciones (opcional)<textarea name=note>${esc(old?.note)}</textarea></label>
  <p id=count38 role=status></p><button class=primary>Guardar mantenimiento</button></form>`)
  dlg.classList.add('work34')
- if(quick){
+ if(quick&&selected===today){
  $('dialog form').insertAdjacentHTML('beforebegin',btn('Volver a las rutinas','arrow-left','routines36()','link'))
  dlg.scrollTop=0
  }
@@ -253,7 +253,7 @@ function logWork(i,k,key='',quick=false,initial=workDate()){
  return {who:f.who.value,time:stamp()}
  })
  db.extra[id]={...old,owners,updatedBy:f.who.value,marks,values,issue:f.issue.value.trim(),plan:f.plan.value.trim(),finish:f.finish.value,progress:f.progress.value.trim(),savedAt:stamp(),time:old?.time||(selected===today?stamp():selected),steps:[...steps],who:old?.who||f.who.value,note:f.note.value.trim(),whoRetired:!!old?.whoRetired}
- persist(admin?back:quick?routines36:null)
+ persist(admin?back:quick&&selected===today?routines36:null)
  }
 }
 function assetSettings(micro=page>=4){

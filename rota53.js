@@ -427,7 +427,12 @@ function operational53(day){
  eligible51(db.people[p])&&working53(s)&&
  ((overnight53(s)&&!!s.next53)===(d===previous))))
 }
-function tasks53(day,micro){
+function started54(day,s,time){
+ const startDay=overnight53(s)&&s.next53?shiftDay54(day,-1):day
+ return time>=startDay+'T'+(s.start||'00:00')
+}
+function shiftDay54(d,n){return new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10)}
+function tasks53(day,micro,time=now()){
  const slots=operational53(day),groups=new Map(),off=[]
  const records=effective48(db.extra,micro,day)
  for(const {i,k,left} of workTotals35(day,db.extra,micro).list){
@@ -438,11 +443,13 @@ function tasks53(day,micro){
  if(!left)continue
  const specific=slots.filter(({s})=>!s.cover53&&s.assets.includes(i))
  const pool=specific.length?specific:slots.filter(({s})=>s.cover53&&(micro?s.assets.includes(i):true))
+ // Reserve based on the full schedule. Only the notice waits for the start.
+ if(!(pool.length?pool:slots).some(x=>started54(day,x.s,time))&&slots.length)continue
  const candidates=[...new Set(pool.map(x=>x.p))]
  const owner=candidates.length===1?candidates[0]:-1
  if(!groups.has(owner))groups.set(owner,[])
  const pending=(r?.steps||j.steps).filter((_,n)=>!r?.who?.trim()||!['FS','NC','X'].includes(markAt(r,n)))
- groups.get(owner).push({i,k,pending,candidates})
+ groups.get(owner).push({day,i,k,pending,candidates})
  }
  return {groups,off,scheduled:slots.length>0}
 }
@@ -452,17 +459,43 @@ function openAssigned53(micro){
  go(dest)
  $('.alerts53')?.scrollIntoView({block:'start'})
 }
+// Do not turn old imported schedules into overdue reminders retroactively.
+const carryFrom54='2026-12-24'
+function queue54(micro,day,time){
+ const current=tasks53(day,micro,time)
+ if(day!==time.slice(0,10))return current
+ const dates=new Set()
+ for(const d of Object.keys(roster50().days)){
+ if(d<shiftDay54(carryFrom54,-1)||d>day)continue
+ if(d<day&&d>=carryFrom54)dates.add(d)
+ if(slots50(d).some(({s})=>s.next53&&overnight53(s))){
+ const target=shiftDay54(d,1)
+ if(target!==day&&target>=carryFrom54)dates.add(target)
+ }
+ }
+ for(const d of [...dates].sort().reverse()){
+ if(!operational53(d).length)continue
+ for(const [p,tasks] of tasks53(d,micro,time).groups){
+ if(p<0)continue
+ if(!current.groups.has(p))current.groups.set(p,[])
+ current.groups.get(p).push(...tasks)
+ }
+ }
+ return current
+}
 function alerts53(micro=false,compact=false){
- const day=compact?today:workDate()
- const {groups,off,scheduled}=tasks53(day,micro)
+ const time=now(),live=time.slice(0,10)
+ const day=compact||workDate()===today?live:workDate()
+ const {groups,off,scheduled}=queue54(micro,day,time)
  if(!groups.size&&(!off.length||compact))return ''
  return `<div class="alerts53 ${compact?'compact53':''}" aria-live="polite">${map([...groups],([p,tasks])=>{
+ const carried=tasks.some(t=>t.day<live)
  const name=p<0?(scheduled?'Asignación pendiente de definir':'Sin cuadro de trabajo vigente'):person50(p)
- if(compact)return `<button class="person53 ${p<0?'unassigned53':''}" onclick="openAssigned53(${micro})">${ic('wrench')}<span><b>${esc(name)}</b>${p<0?' · '+tasks.length+' rutina(s) por asignar':', tienes mantenimientos por hacer'}</span>${ic('chevron-right')}</button>`
- return `<article class="detail53 ${p<0?'unassigned53':''}"><b>${esc(name)}</b>${p<0?'':', '+(day===today?'hoy ':'')+'tienes que hacer el mantenimiento diario de'}
- ${map(tasks,({i,k,pending,candidates})=>{
+ if(compact)return `<button class="person53 ${p<0?'unassigned53':''}" onclick="openAssigned53(${micro})">${ic('wrench')}<span><b>${esc(name)}</b>${p<0?' · '+tasks.length+' rutina(s) por asignar':', tienes mantenimientos por hacer'+(carried?' · Hay pendientes anteriores':'')}</span>${ic('chevron-right')}</button>`
+ return `<article class="detail53 ${p<0?'unassigned53':''}"><b>${esc(name)}</b>${p<0?'':', '+(tasks.every(t=>t.day===live)?'hoy ':'')+'tienes que hacer el mantenimiento diario de'}
+ ${map(tasks,({day,i,k,pending,candidates})=>{
  const a=db.modules.assets[i]
- return `<div class=task53><button onclick="openTask53(${i},${k},'${day}')">${esc(a.name)} · ${esc(a.jobs[k].name)} ${ic('chevron-right')}</button>
+ return `<div class=task53>${day!==live?'<small>'+esc(day)+(day>live?' · Registro disponible desde esa fecha':' · Pendiente anterior')+'</small>':''}<button ${day>live?'disabled':''} onclick="openTask53(${i},${k},'${day}')">${esc(a.name)} · ${esc(a.jobs[k].name)} ${ic('chevron-right')}</button>
  ${candidates.length>1?'<small>Coinciden '+esc(candidates.map(person50).join(' y '))+'. Revisa el cuadro o los equipos vinculados.</small>':''}
  <details><summary>${pending.length} punto(s) pendiente(s)</summary><ul>${map(pending,v=>'<li>'+esc(v)+'</li>')}</ul></details></div>`
  })}</article>`
@@ -476,8 +509,33 @@ function variant53(h){
 window.normalize53=m=>install53(structuredClone(m))
 
 function openTask53(i,k,d){
- if(d!==today)return shortcut34(i,k,d)
+ if(d>now().slice(0,10))return
+ if(d!==today){
+ const old=db.extra[d+'_m'+i+'_'+k]
+ if(old&&pending38(old))return logWork(i,k,'',true,d)
+ return shortcut34(i,k,d)
+ }
  const current=db.extra[d+'_m'+i+'_'+k]
  if(current&&!pending38(current))return renderArea()
  logWork(i,k,'',!!current,d)
 }
+
+// Check Colombia time on minute changes without rebuilding inputs or dialogs.
+let lastMinute54=''
+function refresh54(){
+ if(document.hidden||!window.serverMillis?.())return
+ const minute=now().slice(0,16)
+ if(minute===lastMinute54)return
+ lastMinute54=minute
+ const host=document.getElementById('host53')
+ if(!host)return
+ const html=alerts53(page>=4,page===0||page===1||page===4)
+ if(host._snapshot54===html&&host._child54===host.firstChild)return
+ const opened=[...host.querySelectorAll('details[open]')].map(el=>el.parentElement.querySelector('button').getAttribute('onclick'))
+ host.innerHTML=html
+ host._snapshot54=html;host._child54=host.firstChild
+ for(const detail of host.querySelectorAll('details'))if(opened.includes(detail.parentElement.querySelector('button').getAttribute('onclick')))detail.open=true
+ icons()
+}
+setInterval(refresh54,1000)
+document.addEventListener('visibilitychange',refresh54)
