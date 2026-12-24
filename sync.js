@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab25'
+ script.src='main.js?v=lab26'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -34,7 +34,11 @@ function parseRecord(key,content){
  if(key==='config'){
  if(!Array.isArray(obj.eq)||obj.eq.length<5||!obj.eq.every(equipment)||!Array.isArray(obj.audit))throw Error()
  if(obj.people&&(!Array.isArray(obj.people)||!obj.people.every(p=>typeof p.name==='string'&&[0,1,2,3].includes(p.role))))throw Error()
- return {eq:obj.eq,audit:obj.audit,people:obj.people,passHash:obj.passHash}
+ if(obj.modules){
+ const {assets,sensors,shifts}=obj.modules
+ if(!Array.isArray(assets)||!assets.every(a=>typeof a.name==='string'&&Array.isArray(a.jobs)&&a.jobs.every(j=>typeof j.name==='string'&&Number.isInteger(j.days)&&j.days>0&&Array.isArray(j.steps)))||!Array.isArray(sensors)||!sensors.every(equipment)||!Array.isArray(shifts)||shifts.length!==2)throw Error()
+ }
+ return {eq:obj.eq,audit:obj.audit,people:obj.people,passHash:obj.passHash,modules:obj.modules}
  }
  if(!obj.days||Array.isArray(obj.days)||typeof obj.days!=='object'||!Array.isArray(obj.turns))throw Error()
  for(const [d,rs] of Object.entries(obj.days)){
@@ -42,6 +46,11 @@ function parseRecord(key,content){
  for(const r of rs)if(r&&(!Array.isArray(r.items)||r.items.length<5||!r.items.every(v=>v===null||equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))||typeof r.time!=='string'))throw Error()
  }
  if(obj.missed!==undefined&&(!Array.isArray(obj.missed)||!obj.missed.every(m=>m&&typeof m.day==='string'&&m.day.startsWith(key)&&typeof m.who==='string'&&typeof m.time==='string')))throw Error()
+ for(const [id,r] of Object.entries(obj.extra||{})){
+ if(!/^\d{4}-\d{2}-\d{2}_(?:t[01]|m\d+_\d+)$/.test(id)||!id.startsWith(key)||typeof r.time!=='string'||typeof r.who!=='string')throw Error()
+ if(id.includes('_t')&&(!Array.isArray(r.items)||!r.items.every(v=>v===null||equipment(v)&&Number.isFinite(v.raw)&&Number.isFinite(v.value))))throw Error()
+ if(id.includes('_m')&&!Array.isArray(r.steps))throw Error()
+ }
  for(const t of obj.turns){
  if(typeof t.day!=='string'||!t.day.startsWith(key)||!Array.isArray(t.stock)||!t.stock.every(Number.isSafeInteger)||!Array.isArray(t.checks)||!t.checks.every(c=>['Cumple','No cumple'].includes(c))||!Array.isArray(t.changes)||!Array.isArray(t.notes))throw Error()
  }
@@ -63,14 +72,19 @@ function mergeMonth(base,local,latest){
  }
  const turns=combine(base.turns,local.turns,latest.turns)
  const missed=combine(base.missed||[],local.missed||[],latest.missed||[])
- return missed.length?{days,turns,missed}:{days,turns}
+ const merged=missed.length?{days,turns,missed}:{days,turns}
+ for(const id of new Set([base,local,latest].flatMap(m=>Object.keys(m.extra||{})))){
+ const row=combine(base.extra?.[id],local.extra?.[id],latest.extra?.[id])
+ if(row)(merged.extra??={})[id]=row
+ }
+ return merged
 }
 function unpack(incoming){
- const result={days:{},turns:[],missed:[],audit:[]}
+ const result={extra:{},days:{},turns:[],missed:[],audit:[]}
  for(const key of Object.keys(incoming).sort()){
  const part=parseRecord(key,incoming[key])
  if(key==='config')Object.assign(result,part)
- else {Object.assign(result.days,part.days);result.turns.push(...part.turns);result.missed.push(...(part.missed||[]))}
+ else {Object.assign(result.extra,part.extra);Object.assign(result.days,part.days);result.turns.push(...part.turns);result.missed.push(...(part.missed||[]))}
  }
  return result
 }
@@ -108,9 +122,10 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(day!==new Date(window.serverMillis()-18000000).toISOString().slice(0,10))return location.reload()
  busy=true;status("Guardando…")
  document.body.inert=true
- const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash}}
+ const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash,modules:data.modules}}
  function month(d){return parts[d.slice(0,7)]??={days:{},turns:[]}}
  for(const [d,rs] of Object.entries(data.days))month(d).days[d]=rs
+ for(const [id,r] of Object.entries(data.extra))(month(id).extra??={})[id]=r
  for(const m of data.missed)(month(m.day).missed??=[]).push(m)
  for(const t of data.turns)month(t.day).turns.push(t)
  for(const key of Object.keys(original))if(key!=='config')month(key)
@@ -122,7 +137,8 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(stale){
  const base=original.config?parseRecord('config',original.config):window.initialConfig
  // Administrative changes can affect every historical record.
- if(!same(config,base)||!same(parts.config,{...base,people:base.people??window.initialConfig.people}))throw Error('conflict')
+ const normalize=c=>({...c,people:c.people??window.initialConfig.people,modules:c.modules??window.initialConfig.modules})
+ if(!config||!same(normalize(config),normalize(base))||!same(normalize(parts.config),normalize(base)))throw Error('conflict')
  }
  const result={...original},writes={}
  const keys=Object.keys(parts).filter(k=>k!=='config'&&JSON.stringify(parts[k])!==original[k])

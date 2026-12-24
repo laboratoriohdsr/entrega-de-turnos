@@ -28,15 +28,15 @@ const dot=s=>'<i class="dot s'+s+'"></i>',status=d=>days[d]||[],legend='<div cla
 function calendar(big=false){
  let start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  return `<div class="row ${big?'monthBar':''}">${big?labArt():''}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,'+big+')')}${btn('','chevron-right','move(1,'+big+')')}</div></div><div class="week ${big?'big':''}">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],x=>'<b>'+x+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}${map(Array.from({length:count},(_,i)=>i+1),n=>{
- let d=month+'-'+pad(n),r=status(d),s=d>today?4:!!r[0]+2*!!r[1],ts=turns.filter(t=>t.day===d),label=['Sin registro','Solo AM','Solo PM','Completo',''][s]
- return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`<small>${label}</small>${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
+ let d=month+'-'+pad(n),r=areaReadings(d),s=dayState(d,r),ts=page>=4?[]:turns.filter(t=>t.day===d),label=['Sin registro','Solo AM','Solo PM','Completo',''][s]
+ return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`<small>${label}</small>${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${workCount(d)?'<small>'+workCount(d)+' mant.</small>':''}${page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
  })}</div>${legend}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
 function expand(){modal('Calendario de actividad',calendar(true),true)}
 function detail(d){
  modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+'<h3>Temperaturas</h3><div class=dayTemps>'+map(period,(p,i)=>{
- let r=status(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div><h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>'))
+ let r=areaReadings(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div>'+workHistory(d)+(page>=4?'':'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>')))
  dlg.classList.add('dayDetail')
 }
 const outside=v=>v.value<v.min||v.value>v.max
@@ -91,6 +91,8 @@ function reportMissing(){
 
 const initialPeople=()=>['Elizabeth P.','Emanuel B.','Laura A.','Mónica H.','Valeria H.'].map(name=>({name,role:0}))
 db.people??=initialPeople()
+db.modules??=emptyModules()
+db.extra??={}
 const roles=['Turnos y temperaturas','Solo turnos','Solo temperaturas','Inactivo']
 function responsible(key,form='',saved=''){
  const list=db.people.filter(p=>!p.role||p.role===(form?2:1)).map(p=>p.name)
@@ -109,11 +111,13 @@ function settings(){
  const ok=await digest(form.elements[0].value)===(db.passHash||await digest('LAB123'))
  if(!dlg.open||!form.isConnected)return
  if(!ok)return alert('Contraseña incorrecta')
- equipment()
+ if(page===4)microSettings()
+ else if(page>=3)assetSettings(page===5)
+ else equipment()
  }
 }
 function panel(tab,body){
- modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros','Importar'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()','importsMenu()'][i]+'">'+t+'</button>')+'</div>'+body)
+ modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros','Importar','Mantenimiento','Microbiología'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()','importsMenu()','assetSettings(false)','microSettings()'][i]+'">'+t+'</button>')+'</div>'+body)
 }
 function passwordPanel(){
  panel(2,'<form><label>Nueva contraseña<input required type=password autocomplete=new-password></label><label>Repetir contraseña<input required type=password autocomplete=new-password></label><button class=primary>Guardar contraseña</button></form>')
@@ -139,6 +143,7 @@ function updateStaff(previous,name){
  else row[key+'Retired']=true
  }
  for(const rs of Object.values(days))for(const r of rs)update(r,'who')
+ for(const m of Object.values(db.extra))update(m,'who')
  for(const m of db.missed)update(m,'who')
  for(const t of turns){update(t,'who');update(t,'by')}
  for(const draft of Object.values(drafts))if(draft.who===previous)draft.who=name||''
@@ -162,7 +167,7 @@ function person(j){
  const name=f[0].value.trim()
  if(!name||people.some((x,i)=>i!==j&&!x.removed&&x.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre distinto para cada persona.')
  if(people[j]&&p.name!==name)updateStaff(p.name,name)
- people[j]={name,role:f[1].selectedIndex};persist(person)
+ people[j]={...p,name,role:f[1].selectedIndex};persist(person)
  }
 }
 function equipment(j){
@@ -303,10 +308,10 @@ function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();
 function receive(f){if(f.what.value==='No recibí nada'&&!confirm('Se registrará que no recibiste nada y se habilitará la próxima entrega. ¿Continuar?'))return;turnDraft=[];Object.assign(last(),{by:f.by.value,what:[f.what.value,f.comments.value.trim()].filter(Boolean).join(" · "),received:stamp()});persist()}
 let turnDraft=[]
 function rememberTurn(){
- if(page&&(dirty||turnDraft.length))turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].filter(x=>x.type!=='radio'||x.checked).map(x=>[x.name,x.value])
+ if(page===1&&(dirty||turnDraft.length))turnDraft=[...document.querySelectorAll('main form input,main form select,main form textarea')].filter(x=>x.type!=='radio'||x.checked).map(x=>[x.name,x.value])
 }
 function restoreTurn(){
- if(!page)return
+ if(page!==1)return
  for(let [name,value] of turnDraft){
  let el=[...document.querySelectorAll('main form input,main form select,main form textarea')].find(x=>x.name===name&&(x.type!=='radio'||x.value===value))
  if(el?.type==='radio'){toggleCheck(el);continue}
@@ -315,8 +320,9 @@ function restoreTurn(){
 }
 function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;try{localStorage.setItem('labturno.page',String(i))}catch{}render()}
 function render(){
- $('nav').innerHTML=map([1,0,2],i=>btn(['Temperaturas','Entrega de turno','Calendario'][i],['thermometer','clipboard-check','calendar-days'][i],i===2?'expand()':'go('+i+')',i===page?'active':''))+btn('','settings-2','settings()')
+ $('nav').innerHTML=map([1,0,3,4,2],i=>btn(['Temperaturas','Entrega de turno','Calendario','Mantenimiento','Microbiología'][i],['thermometer','clipboard-check','calendar-days','wrench','microscope'][i],i===2?'expand()':'go('+i+')',i===page||i===4&&page===5?'active':''))+btn('','settings-2','settings()')
  $('nav button:last-child').ariaLabel='Configuración'
+ if(page>=3){renderArea();return}
  $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
  tickClock();restoreTurn();watchMarkers($('main'));icons()
@@ -341,13 +347,13 @@ window.afterSave=()=>{
  $('dialog .tabs').after(notice)
 }
 dlg.addEventListener('cancel',e=>{if(dlg.dataset.config)e.preventDefault()})
-window.initialConfig=JSON.parse(JSON.stringify({eq,audit:db.audit,people:db.people,passHash:db.passHash}))
+window.initialConfig=JSON.parse(JSON.stringify({eq,audit:db.audit,people:db.people,passHash:db.passHash,modules:db.modules}))
 window.applyRemote=(data,committed=false)=>{
  if(!data.eq)return false
  const editing=dirty||dlg.open
  if(editing&&!committed){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
- if(!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
+ if(!same(data.modules??emptyModules(),db.modules)||!same(data.extra||{},db.extra)||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
  // Keep active form nodes and the cursor when only the other module changed.
  if(dlg.open)return false
  if(!same(data.turns,turns)||!same(data.missed||[],db.missed)){
@@ -361,6 +367,7 @@ window.applyRemote=(data,committed=false)=>{
  Object.assign(days,data.days)
  db.people=data.people??initialPeople();db.passHash=data.passHash
  db.missed=data.missed||[]
+ db.extra=data.extra||{};db.modules=data.modules??emptyModules()
  db.audit=data.audit
  if(committed)return true
  if(editing){$('#mini').innerHTML=calendar();icons()}
@@ -369,8 +376,8 @@ window.applyRemote=(data,committed=false)=>{
 }
 
 function graph(chosen){
- const e=eq[chosen],points=[[],[]],count=new Date(+chartMonth.slice(0,4),+chartMonth.slice(5),0).getDate()
- for(let day=1;day<=count;day++)status(chartMonth+'-'+pad(day)).forEach((r,i)=>{
+ const e=(page===4?db.modules.sensors:eq)[chosen],points=[[],[]],count=new Date(+chartMonth.slice(0,4),+chartMonth.slice(5),0).getDate()
+ for(let day=1;day<=count;day++)areaReadings(chartMonth+'-'+pad(day)).forEach((r,i)=>{
  const v=r?.items[chosen]
  if(v)points[i].push([day,v.value])
  })
@@ -390,7 +397,7 @@ function graph(chosen){
  }))}</svg><div class=flex><b style="color:#2465da">● AM</b><b style="color:#bc5614">● PM</b><b style="color:#15806a">┄ Media</b><small>Fondo verde · rango permitido</small></div>`}</article>`
 }
 function trend(){
- return `<div class=row><h2>Gráficas mensuales</h2><input aria-label="Mes de las gráficas" type=month value="${chartMonth}" onchange="if(this.value){chartMonth=this.value;plot()}"></div><div class=graphs>${map(eq,(_,i)=>graph(i))}</div>`
+ return `<div class=row><h2>Gráficas mensuales</h2><input aria-label="Mes de las gráficas" type=month value="${chartMonth}" onchange="if(this.value){chartMonth=this.value;plot()}"></div><div class=graphs>${map(page===4?db.modules.sensors:eq,(_,i)=>graph(i))}</div>`
 }
 function plot(){$('#trend').innerHTML=trend()}
 function untip(el){el.closest('article')?.querySelector('output')?.remove()}
@@ -409,7 +416,7 @@ function correct(i){
 function records(d=today){
  if(!/^\d{4}-\d\d-\d\d$/.test(d)||d>today)return records(today)
  const row=(label,action,del)=>'<div class=records>'+btn(label,del?'pencil':'plus',action)+(del?btn('','trash-2',del):'')+'</div>'
- panel(3,`<label>Fecha del registro<input type=date max="${today}" value="${d}" onchange="if(this.value)records(this.value)"></label><h3>Temperaturas</h3>`+
+ panel(3,btn('Mantenimiento y Microbiología','wrench','areaRecords()','link')+`<label>Fecha del registro<input type=date max="${today}" value="${d}" onchange="if(this.value)records(this.value)"></label><h3>Temperaturas</h3>`+
  map(period,(p,i)=>{
  const r=status(d)[i]
  return row(p+' · '+(r?esc(r.who):'Agregar registro'),"editReading('"+d+"',"+i+",true)",r&&"erase('"+d+"',"+i+",false)")
@@ -492,7 +499,7 @@ function editShift(d,i){
 }
 
 function preferredPage(){
- try{return localStorage.getItem('labturno.page')==='0'?0:1}catch{return 1}
+ try{const v=localStorage.getItem('labturno.page');return ['0','1','3','4','5'].includes(v)?+v:1}catch{return 1}
 }
 function recent(){
  const history=turns.filter(t=>t.by).slice(-2)

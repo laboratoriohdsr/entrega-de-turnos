@@ -248,3 +248,28 @@ dialog.dayDetail{width:min(940px,96%)}
 #importReview{overflow-wrap:anywhere}
 #importReview details{padding:9px 0;border-bottom:1px solid #dde6f1}
 #importReview summary{cursor:pointer}
+.areaBody{min-width:0}
+.areaTabs{display:flex;gap:6px;background:#e5eefb;border-radius:16px;padding:5px;width:fit-content;max-width:100%;margin:0 0 18px}
+.areaTabs button{background:transparent;padding:10px 15px;color:#496489}
+.areaTabs .active{background:white;color:#205bc6;box-shadow:0 2px 5px #17325712}
+.asset,.emptyArea{margin-bottom:14px;padding:18px 20px;overflow-wrap:anywhere}
+.asset h2{font-size:18px}
+.asset .tile{background:#e2f5f2;color:#157e74}
+.workHead{margin:14px 0}
+.job{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #e4ebf5;padding:13px 0 3px;margin-top:12px;gap:12px}
+.job small{margin-top:5px}
+.job button,.done{flex:none;padding:10px 14px;font-size:13px}
+.done{color:#166444;background:#dcf6ed;border-radius:14px}
+label.checkStep{flex-direction:row;align-items:center;gap:9px;margin:6px 0;padding:10px;background:#f4f8ff;border-radius:11px;overflow-wrap:anywhere}
+.checkStep input{width:19px;height:19px;flex-shrink:0;accent-color:#16815c}
+.microMatrix>div.sleep{filter:grayscale(1);background:#eef1f5;color:#717780}
+.microMatrix .sleep .cloud{animation:none}
+.sleep .save,.sleep input,.sleep select{background:#e3e6ed;color:#6e7788;cursor:not-allowed}
+.emptyArea{margin-top:16px}
+.workLog{margin:10px 0;padding:14px;border-left:4px solid #38a89c}
+header nav{gap:3px}
+header nav button{padding:12px 11px;gap:6px;font-size:13px}
+.tabs button{flex:1 0 105px}
+@media(max-width:1210px){.bar{height:auto;flex-wrap:wrap;padding:10px 0}header nav{order:3;width:100%;justify-content:center}}
+@media(max-width:760px){header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}header nav button{font-size:11px;flex-direction:row;padding:9px 2px;justify-content:center;white-space:normal;gap:3px}header nav svg{width:15px}.areaTabs button{padding:9px;font-size:12px}.asset{padding:14px}.job{flex-wrap:wrap}.microMatrix input{padding:8px 3px}.microMatrix .save{padding:9px 2px}}
+@media(max-width:410px){header nav button{flex-direction:column;font-size:10px;padding:6px 1px}}
