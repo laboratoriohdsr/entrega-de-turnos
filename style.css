@@ -51,13 +51,13 @@
 @media(max-width:850px){.graphs{grid-template-columns:1fr}}
 @media(max-width:550px){.handover .line,.handover .pending{grid-template-columns:1fr 115px;gap:6px}.tabs button{flex-basis:42%}}
 #trend svg{display:block;width:100%;height:auto}#trend circle{touch-action:manipulation}
-.recent{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,355px),1fr));gap:10px;margin:0 0 14px}
+.recent{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin:0 0 14px}
 .recent>div{border-radius:14px;padding:10px 16px;font-size:14px;overflow-wrap:anywhere}
 .recent b{font-size:12px;display:block;margin-bottom:4px}
 .recent b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:7px}
 .recent .wait{color:#884009;background:#fff0d8}
 .recent .clear{color:#106450;background:#daf5ec}
-.recent>div>div{white-space:pre-wrap;max-height:115px;overflow:auto}
+.recent>div>div{white-space:pre-wrap;overflow-wrap:anywhere}
 main:has(.recent) .title{margin:19px 0 14px}
 .monthBar{position:relative;isolation:isolate;overflow:hidden;padding:16px 22px;min-height:94px;background:linear-gradient(110deg,#eef5ff,#d9ebff);border-radius:18px;margin-top:10px;flex-wrap:nowrap}
 .monthBar h3{font-size:clamp(20px,3vw,31px);letter-spacing:-.7px;color:#194893}
@@ -71,7 +71,7 @@ svg.labArt{position:absolute;z-index:-1;right:16%;height:100%;width:auto;bottom:
 aside:has(>article:only-child){display:block}
 @media(max-width:700px){.monthBar{padding:10px;align-items:start;min-height:100px}.monthBar button{padding:6px}svg.labArt{height:66%;right:16%}.week.big>b,.week.big .day{font-size:13px}.week.big{gap:1px}.big small{max-width:100%}}
 .turnColumn{min-width:0}
-.turnColumn .recent{grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr))}
+
 .turnColumn .handover{padding:16px 20px}
 .handover .pair{max-width:none}
 .handover .line,.handover .pending{grid-template-columns:minmax(0,1fr) 145px;max-width:510px}
@@ -129,9 +129,9 @@ button.missingButton:hover{background:#f9d5dc}
 html{scrollbar-gutter:stable}
 @supports not (scrollbar-gutter:stable){html{overflow-y:scroll}}
 main .title{margin:19px 0 14px}
-.handover label.pending{font-size:16px;font-weight:650}
+.handover .pending{font-size:16px;font-weight:650}
 .handover .pending textarea{font-size:14px;font-weight:400}
-@media(max-width:650px){.handover label.pending{font-size:14px}}
+@media(max-width:650px){.handover .pending{font-size:14px}}
 @media(max-width:370px){.title h1{font-size:17px}.title{min-height:66px}}
 .flask{display:inline-block;position:relative;width:43px;height:43px;margin-right:11px}
 .flask img{display:block;margin:0}
@@ -212,3 +212,6 @@ header{position:relative;isolation:isolate}
  .verifyHeading span{font-size:12px;padding:0 5px}
  .verifyRow>span:first-child{padding:5px 0}
 }
+
+.verifyChoice span svg{width:18px;height:18px;display:block}
+.handover .pending select{font-weight:400}

@@ -260,14 +260,19 @@ function addGroup(select){
  select.selectedOptions[0].remove();select.value='';select.hidden=select.length===1
  el.focus();el.select()
 }
+function toggleCheck(input){
+ const row=input.closest('.verifyRow')
+ input.checked=row.dataset.selected!==input.value
+ row.dataset.selected=input.checked?input.value:''
+}
 function verificationGrid(){
  return `<div class="verification">
  <div class="verifyRow verifyHeading"><b>Verificación</b><span>Sí cumple</span><span>No cumple</span></div>
  ${map(criteria,(c,i)=>`<div class="verifyRow" role="radiogroup" aria-label="${c}">
  <span>${c}</span>
  ${map(['Cumple','No cumple'],(value,j)=>`<label class="verifyChoice">
- <input type="radio" required name="c${i}" value="${value}" aria-label="${value} · ${c}">
- <span aria-hidden="true">${j?'×':'✓'}</span></label>`)}
+ <input type="radio" onclick="toggleCheck(this)" required name="c${i}" value="${value}" aria-label="${value} · ${c}">
+ <span aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${j?'M5 5L15 15M15 5L5 15':'M3.5 10.5L8 15L16.5 5'}"/></svg></span></label>`)}
  </div>`)}
  </div>`
 }
@@ -275,7 +280,7 @@ function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<label class=pending>¿Quedan pendientes?<select name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</label><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small>Recuerda actualizar el stock en SIHEVI.</small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
@@ -303,7 +308,7 @@ function restoreTurn(){
  if(!page)return
  for(let [name,value] of turnDraft){
  let el=[...document.querySelectorAll('main form input,main form select,main form textarea')].find(x=>x.name===name&&(x.type!=='radio'||x.value===value))
- if(el?.type==='radio'){el.checked=true;continue}
+ if(el?.type==='radio'){toggleCheck(el);continue}
  if(el&&!el.disabled){el.value=value;el.oninput?.();el.onchange?.()}
  }
 }
@@ -490,10 +495,10 @@ function preferredPage(){
 }
 function recent(){
  const label=d=>cap(format(d,{weekday:'long',day:'numeric',month:'short'}))
- return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-2).reverse(),(t,i)=>{
+ return turns.length?'<div class="recent" aria-label="Pendientes de las últimas entregas">'+map(turns.slice(-3),(t,i)=>{
  const note=pendingText(t,true),received=t.received?.slice(0,10)
  const target=received&&received!==t.day?' → '+label(received):''
- return `<div class="${note?(i?'earlier':'latest'):'clear'}"><b>Entrega del turno de ${esc(String(t.shift).toLowerCase())}</b><time>${label(t.day)}${target}</time><div>${note?showList(note):'Sin pendientes'}</div></div>`
+ return `<div class="${note?(i===Math.min(3,turns.length)-1?'latest':'earlier'):'clear'}"><b>Entrega del turno de ${esc(String(t.shift).toLowerCase())}</b><time>${label(t.day)}${target}</time><div>${note?showList(note):'Sin pendientes'}</div></div>`
  })+'</div>':''
 }
 function labArt(){
