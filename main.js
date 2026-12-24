@@ -30,8 +30,8 @@ function routines36(){
  if(!dlg.open){rememberTurn();keepDraft()}
  const {total,filled,list}=workTotals35(today,db.extra,micro)
  const rows=done=>map(list.filter(x=>!!x.key===done),({i,k,key})=>{
- const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[key]
- return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r?'<span class="'+(r.marks?.some(v=>v!=='X')?'warn">Con novedad':'done">✓ Registrada')+'</span>':btn('Registrar','check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
+ const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[key],current=db.extra[today+'_m'+i+'_'+k]
+ return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r&&!current?'<span class=done>Registrada</span>':btn(current?(pending38(current)?'Completar · '+pending38(current):'Editar'):'Registrar',current?'pencil':'check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
  })
  modal('Mantenimientos de hoy',`<div id=list36><p>${micro?'Microbiología':'Laboratorio'} · ${esc(format(today,{day:'numeric',month:'long'}))}</p>
  <h3>${filled} de ${total} rutinas registradas</h3>
@@ -221,7 +221,7 @@ function updateStaff(previous,name){
  else row[key+'Retired']=true
  }
  for(const rs of Object.values(days))for(const r of rs)update(r,'who')
- for(const m of Object.values(db.extra))update(m,'who')
+ for(const m of Object.values(db.extra)){update(m,'who');for(const owner of m.owners||[])update(owner,'who')}
  for(const m of db.missed)update(m,'who')
  for(const t of turns){update(t,'who');update(t,'by')}
  for(const draft of Object.values(drafts))if(draft.who===previous)draft.who=name||''
@@ -391,11 +391,12 @@ function workTotals35(day,records,micro){
  const suffix='_m'+i+'_'+k
  total++
  if(j.days!==1)closing++
- const recorded=keys.find(id=>{
+ const recorded=keys.filter(id=>{
  if(!id.endsWith(suffix)||id.slice(0,10)<range.from||id.slice(0,10)>day)return false
  const r=records[id]
  return r.who?.trim()&&r.steps?.length&&(!r.marks||(r.marks.length===r.steps.length&&r.steps.every((_,n)=>['X','NC','FS'].includes(r.marks[n]))))
  })
+ .sort().at(-1)
  list.push({i,k,key:recorded})
  if(recorded)filled++;else jobs.push(j.name)
  })

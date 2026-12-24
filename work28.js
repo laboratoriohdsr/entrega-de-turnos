@@ -1,4 +1,15 @@
+const waste38='Verificar el nivel del tanque de desechos líquidos y vaciarlo cuando sea necesario'
+const previous38='Elimine residuos líquidos'
+function owner38(r,n){
+ if(!r||!markAt(r,n))return null
+ return r.owners?.[n]||{who:r.who,whoRetired:!!r.whoRetired,time:r.time}
+}
+function pending38(r){return r?.steps.filter((_,n)=>!markAt(r,n)).length||0}
 function withModels(m){
+ if(!m.waste38){
+ for(const a of m.assets)if(a.model===1&&a.jobs[0]?.steps[5]===previous38)a.jobs[0].steps[5]=waste38
+ m.waste38=true
+ }
  if(!m.micro32){
  const defaults=[['Nevera de reactivos',2,8,1.2],['Nevera de muestras',2,8,1.2],['Humedad relativa',40,60,6.4,'%'],['Incubadora',33,37,0],['Temperatura ambiente',15,25,1.2]]
  const norm=n=>n.toLowerCase().trim().replace(/^t° /,'temperatura ').replace(/ de /g,' ')
@@ -33,12 +44,12 @@ const outcomes={X:'Cumplido',NC:'No cumplido',FS:'Fuera de servicio'}
 function markAt(r,n){return r.marks?r.marks[n]:'X'}
 function workText(r,n){
  const m=markAt(r,n)
- return (outcomes[m]||'Sin registrar')+(r.values?.[n]!=null?' · '+r.values[n]:'')+' · '+r.steps[n]
+ return (outcomes[m]||'Sin registrar')+(r.values?.[n]!=null?' · '+r.values[n]:'')+' · '+r.steps[n]+(owner38(r,n)?' · '+owner38(r,n).who:'')
 }
 function workForm(a,j,steps,old){
  return '<div class=marks28><small>✓ Cumplido · ✕ No cumplido · ⊘ Fuera de servicio</small>'+map(steps,(s,n)=>{
  const numeric=a.model===9&&/McFarland/i.test(s)
- return '<div class=line28><div><span>'+esc(s)+'</span>'+(numeric?'<input aria-label="Resultado '+esc(s)+'" name="value'+n+'" type=number step=any min=0 placeholder="Valor" value="'+esc(old?.values?.[n])+'">':'')+'</div><div class=choices28>'+map(Object.keys(outcomes),code=>'<label title="'+outcomes[code]+'"><input type=radio aria-label="'+outcomes[code]+' · '+esc(s)+'" name=m'+n+' value='+code+' '+(old&&markAt(old,n)===code?'checked':'')+' '+(j.frequency==='De ser necesario'?'':'required')+'><span class="'+code+'">'+(code==='X'?'✓':code==='NC'?'✕':'⊘')+'</span></label>')+'</div></div>'
+ return '<div class=line28><div><span>'+esc(s)+(old?'<small class=author38>'+esc(owner38(old,n)?.who||'Pendiente')+'</small>':'')+'</span>'+(numeric?'<input aria-label="Resultado '+esc(s)+'" name="value'+n+'" type=number step=any min=0 placeholder="Valor" value="'+esc(old?.values?.[n])+'">':'')+'</div><div class=choices28>'+map(Object.keys(outcomes),code=>'<label title="'+outcomes[code]+'"><input type=radio aria-label="'+outcomes[code]+' · '+esc(s)+'" name=m'+n+' value='+code+' '+(old&&markAt(old,n)===code?'checked':'') +'><span class="'+code+'">'+(code==='X'?'✓':code==='NC'?'✕':'⊘')+'</span></label>')+'</div></div>'
  })+'</div>'+map(j.tips||[],s=>'<p class=hint>'+esc(s)+'</p>')+
  '<details '+(old?.issue?'open':'')+'><summary>Novedad y plan de acción</summary><label>Novedad<textarea name=issue>'+esc(old?.issue)+'</textarea></label><label>Actividades a realizar<textarea name=plan>'+esc(old?.plan)+'</textarea></label><div class=pair><label>Fecha fin<input type=date name=finish value="'+esc(old?.finish)+'"></label><label>Estado<input name=progress value="'+esc(old?.progress)+'"></label></div></details>'
 }
@@ -51,6 +62,7 @@ function book28(forms,rows,m){
  const cell=(addr,v,style='')=>'<c r="'+addr+'"'+style+(typeof v==='number'?'><v>'+v+'</v>':' t="inlineStr"><is><t xml:space="preserve">'+xmlText(v)+'</t></is>')+'</c>'
  let incidents=0
  if(model){
+ if(model.model===1)data.C14=waste38
  for(const h of model.months){data['D'+h]=m;data['E'+h]='NOMBRE DEL EQUIPO: '+unit.name}
  data['B'+(model.end-9)]='NOMBRE DEL EQUIPO: '+unit.name
  }
@@ -62,10 +74,10 @@ function book28(forms,rows,m){
  }
  r.steps.forEach((s,n)=>{
  const code=markAt(r,n),value=r.values?.[n]
- const pos=spec?.steps.indexOf(s)??-1
+ const pos=unit.model===1&&j===0&&(s===waste38||s===previous38)?5:spec?.steps.indexOf(s)??-1
  if(pos>=0)data[col+spec.rows[pos]]=value??code
  else if(code&&!obs.includes('Actividades adicionales en Detalle'))obs.push('Actividades adicionales en Detalle')
- detail.push([d,job.name+' · '+job.frequency,r.who,s,outcomes[code]||'Sin registrar',value??'',r.note,r.issue,r.plan,r.finish,r.progress])
+ detail.push([d,job.name+' · '+job.frequency,owner38(r,n)?.who||'',s,outcomes[code]||'Pendiente',value??'',r.note,r.issue,r.plan,r.finish,r.progress])
  })
  if(r.note)obs.push(d+' · '+r.note)
  if(model&&(r.issue||r.plan||r.finish||r.progress)){

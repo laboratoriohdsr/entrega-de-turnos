@@ -23,7 +23,7 @@ function workRows(micro,d=''){
 function workCount(d){return workRows(page>=4,d).length}
 function workHistory(d,micro=page>=4){
  const rows=workRows(micro,d)
- return rows.length?'<h3>Mantenimientos · '+(micro?'Microbiología':'Laboratorio')+'</h3>'+map(rows,({r,unit,job})=>`<article class=workLog><b>${esc(unit.name)} · ${esc(job.name)}</b><small>${esc(r.time)} · ${esc(r.who)} · ${esc(job.frequency)}</small>${map(r.steps,(_,n)=>'<p>'+esc(workText(r,n))+'</p>')}${esc(r.note)} ${esc([r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))}</article>`):''
+ return rows.length?'<h3>Mantenimientos · '+(micro?'Microbiología':'Laboratorio')+'</h3>'+map(rows,({r,unit,job})=>`<article class=workLog><b>${esc(unit.name)} · ${esc(job.name)}</b><small>${esc(r.time)} · ${esc(r.who)} · ${esc(job.frequency)}</small>${items38(r)}${esc(r.note)} ${esc([r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))}</article>`):''
 }
 function renderArea(){
  const micro=page>=4,temp=page===4
@@ -77,16 +77,16 @@ function periods29(d,j){
  }
  return rows
 }
-function workProgress(d,j,records){
+function workProgress(d,j,records,i,k){
  const ranges=periods29(d,j)
  let due=false
  const html=map(ranges,({from,to,label})=>{
  const active=d>=from&&d<=to,rs=records.filter(x=>x.key.slice(0,10)>=from&&x.key.slice(0,10)<=to)
  const ok=rs.some(x=>!x.r.marks||x.r.marks.every(v=>v==='X'))
- const state=ok?'ok':rs.some(x=>x.r.marks.includes('NC'))?'nc':rs.length?'fs':from>today?'future':to<today?'miss':'open'
+ const state=ok?'ok':rs.some(x=>pending38(x.r))?'partial':rs.some(x=>x.r.marks.includes('NC'))?'nc':rs.length?'fs':from>today?'future':to<today?'miss':'open'
  if(active)due=!ok
- const hint=from+' / '+to+' · '+({ok:'Cumplido',nc:'No cumplido',fs:'Fuera de servicio',future:'Próximo',miss:'Sin registro',open:'Pendiente'})[state]
- return '<span class="'+state+(active?' current':'')+'" title="'+hint+'" aria-label="'+hint+'">'+label+' '+({ok:'✓',nc:'✕',fs:'⊘',future:'',miss:'▧',open:'◷'})[state]+'</span>'
+ const hint=from+' / '+to+' · '+({partial:'Incompleto',ok:'Cumplido',nc:'No cumplido',fs:'Fuera de servicio',future:'Próximo',miss:'Sin registro',open:'Pendiente'})[state]
+ return '<button type=button '+(from>today?'disabled':'onclick="period38('+i+','+k+',\''+from+'\',\''+to+'\')"')+' class="'+state+(active?' current':'')+'" title="'+hint+'" aria-label="'+hint+'">'+label+' '+({partial:'◐',ok:'✓',nc:'✕',fs:'⊘',future:'',miss:'▧',open:'◷'})[state]+'</button>'
  })
  return {due,html:html?'<div class=track29>'+html+'</div>':''}
 }
@@ -127,11 +127,11 @@ function maintenance(micro){
  count++
  const records=history.filter(x=>x.a===i&&x.j===k)
  const done=db.extra[d+'_m'+i+'_'+k],last=records[0]?.r
- const progress=workProgress(d,j,records)
+ const progress=workProgress(d,j,records,i,k)
  if(progress.due){due++;pending++}
  badges.set(j.frequency,progress.due||badges.get(j.frequency)||false)
  return `<div class=job><div><b>${esc(j.name)}</b><small>${esc(j.frequency)} · ${done?esc(done.who):last?'Último registro · '+esc(last.time.slice(0,10)):'Sin registros'}</small></div>
- ${done?(done.marks?.some(c=>c==='NC'||c==='FS')?'<span class=warn>Registrado con novedad</span>':'<span class=done>✓ Registrado</span>'):btn('Registrar','check','logWork('+i+','+k+')',progress.due?'primary':'soft')}</div>${progress.html}`
+ ${btn(done?(d!==today?'Ver registro':pending38(done)?'Completar · '+pending38(done):'Editar'):'Registrar',done?'pencil':'check',(done&&d===today?'logWork(':'shortcut34(')+i+','+k+')',progress.due?'primary':'soft')}</div>${progress.html}`
  })
  if(focus30[page]===i)detail=`<section class=asset>${btn('Todos los equipos','arrow-left','show30(null)','link back30')}<div class=flex>${machine30(a.model)}<h2>${esc(a.name)}</h2></div>${rows||'<p>Sin rutinas. Añádelas en Configuración → Mantenimiento.</p>'}</section>`
  const chips=map([...badges],([f,missing])=>{
@@ -141,7 +141,7 @@ function maintenance(micro){
  })
  return `<button type=button id="unit30-${i}" class="unit30" onclick="cardAction34(event,${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
  })
- return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>✕ No cumplido</span><span class=fs>⊘ Fuera de servicio</span><span class=miss>▧ Sin registro</span><span class=open>◷ Pendiente</span></div>':'<div class="legend30">'+map(['D Diario','S Semanal','Q Quincenal','M Mensual','T Trimestral','A Anual','S/N Según necesidad'],v=>'<span><b>'+v.split(' ')[0]+'</b>'+v.slice(v.indexOf(' ')+1)+'</span>')+'</div>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
+ return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>✕ No cumplido</span><span class=fs>⊘ Fuera de servicio</span><span class=partial>◐ Parcial</span><span class=miss>▧ Sin registro</span><span class=open>◷ Pendiente</span></div>':'<div class="legend30">'+map(['D Diario','S Semanal','Q Quincenal','M Mensual','T Trimestral','A Anual','S/N Según necesidad'],v=>'<span><b>'+v.split(' ')[0]+'</b>'+v.slice(v.indexOf(' ')+1)+'</span>')+'</div>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
 }
 function cardAction34(event,i){
  const chip=event.target.closest('[data-job34]')
@@ -151,35 +151,77 @@ function cardAction34(event,i){
  if(matches.length===1)return shortcut34(i,first)
  modal(esc(a.name),map(matches,k=>'<button class="link wide" onclick="shortcut34('+i+','+k+')">'+esc(a.jobs[k].name)+'</button>'))
 }
-function shortcut34(i,k){
- const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[workDate()+'_m'+i+'_'+k]
- if(!r)return logWork(i,k)
- modal(esc(a.name),'<h3>'+esc(j.name)+'</h3><p>'+esc(r.time)+' · '+esc(r.who)+'</p>'+map(r.steps,(_,n)=>'<p>'+esc(workText(r,n))+'</p>')+'<p>'+esc([r.note,r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))+'</p>'+btn('Ver equipo','wrench','dlg.close();show30('+i+')','soft'))
- dlg.classList.add('work34')
+function period38(i,k,from,to){
+ if(from>today)return
+ const end=to>today?today:to
+ if(from===to)return shortcut34(i,k,from)
+ const a=db.modules.assets[i],job=a.jobs[k]
+ const records=workRows(a.micro).filter(x=>x.a===i&&x.j===k&&x.key.slice(0,10)>=from&&x.key.slice(0,10)<=end)
+ const chosen=workDate()>=from&&workDate()<=end?workDate():end
+ modal(esc(a.name),`<h3>${esc(job.name)}</h3><p>${from} — ${to}</p>
+ ${map(records,({key,r})=>btn(key.slice(0,10)+(pending38(r)?' · Parcial':' · Registrado'),'calendar-days',"shortcut34("+i+","+k+",'"+key.slice(0,10)+"')",'soft'))}
+ <form><label>Fecha dentro del período<input type=date name=day required min="${from}" max="${end}" value="${chosen}"></label><button class=primary>Abrir fecha</button></form>`)
+ $('dialog form').onsubmit=e=>{e.preventDefault();shortcut34(i,k,e.target.day.value)}
 }
-function logWork(i,k,key='',quick=false){
+function items38(r){
+ return '<div class=items38>'+map(r.steps,(s,n)=>{
+ const code=markAt(r,n),owner=owner38(r,n)
+ const label=({X:'✓ Cumplido',NC:'✕ No cumplido',FS:'⊘ Fuera de servicio'})[code]||'◐ Pendiente'
+ return `<div><b class="state38 ${code==='X'?'green38':code==='NC'?'pink38':code==='FS'?'blue38':'amber38'}">${label}</b>
+ <span>${esc(s)}${r.values?.[n]!=null?' · '+esc(r.values[n]):''}</span>
+ ${owner?'<small>'+esc(owner.who)+' · '+esc(owner.time)+'</small>':''}</div>`
+ })+'</div>'
+}
+function shortcut34(i,k,d=workDate()){
+ const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[d+'_m'+i+'_'+k]
+ if(!r)return logWork(i,k,'',false,d)
+ workDates[page]=d;month=d.slice(0,7);renderArea()
+ const remaining=pending38(r)
+ modal(esc(a.name),`<h3>${esc(j.name)}</h3>
+ <p>${esc(r.time)} · Responsable principal · <b>${esc(r.who)}</b></p>
+ <div class="row actions38">${btn('Ver equipo','wrench','dlg.close();show30('+i+')','soft')}
+ ${d===today?btn(remaining?'Completar · '+remaining:'Editar registro','pencil','logWork('+i+','+k+')','primary'):''}</div>
+ ${items38(r)}<p>${esc([r.note,r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))}</p>`)
+ dlg.classList.add('work34')
+ dlg.scrollTop=0
+}
+function logWork(i,k,key='',quick=false,initial=workDate()){
+ const admin=!!key
+ let selected=admin?key.slice(0,10):quick?today:initial
+ const current=selected+'_m'+i+'_'+k
+ if(!admin&&db.extra[current]){
+ if(selected!==today)return shortcut34(i,k,selected)
+ key=current
+ }
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
- let selected=key?key.slice(0,10):quick?today:workDate()
+
  const back=()=>areaRecords(key.slice(0,10))
  modal(esc(a.name),`<form><h3>${esc(j.name)}</h3>${old?esc(format(selected,{dateStyle:'full'})):'<label>Fecha de mantenimiento<input required name=workDay32 type=date min="1900-01-01" max="'+today+'" value="'+selected+'"></label>'}<p>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</p>
- <label>Responsable<select name=who required>${areaPeople(a.micro,old?.who,true)}</select></label>
+ ${old?'<p class=hint>Responsable principal · '+esc(old.who)+'</p>':''}
+ <label>${old?'Quién registra los cambios':'Responsable principal'}<select name=who required>${areaPeople(a.micro,'',true)}</select></label>
  ${!db.people.some(p=>workAllowed(p,a.micro))?'<p>Habilita responsables en Configuración → Mantenimiento → '+(a.micro?'Microbiología':'Laboratorio')+'.</p>':''}
+ <p class=hint>Los puntos sin marcar quedan pendientes. Cada cambio se asigna a la persona seleccionada.</p>
  ${workForm(a,j,steps,old)}
  <label>Observaciones (opcional)<textarea name=note>${esc(old?.note)}</textarea></label>
- <button class=primary>Guardar mantenimiento</button></form>`)
+ <p id=count38 role=status></p><button class=primary>Guardar mantenimiento</button></form>`)
  dlg.classList.add('work34')
  if(quick){
  $('dialog form').insertAdjacentHTML('beforebegin',btn('Volver a las rutinas','arrow-left','routines36()','link'))
  dlg.scrollTop=0
  }
  const f=$('dialog form')
+ const showCount=()=>{
+ const left=steps.filter((_,n)=>!f.elements['m'+n].value).length
+ $('#count38').textContent=left?left+' de '+steps.length+' sin marcar':'Todos los puntos tienen respuesta'
+ }
+ showCount()
  for(const group of f.querySelectorAll('.choices28')){
  group.dataset.selected=group.querySelector(':checked')?.value||''
  group.addEventListener('click',event=>{
  const input=event.target
  if(input.type!=='radio')return
  if(group.dataset.selected===input.value)input.checked=false
- group.dataset.selected=input.checked?input.value:''
+ group.dataset.selected=input.checked?input.value:'';showCount()
  })
  }
  f.onsubmit=e=>{
@@ -191,9 +233,14 @@ function logWork(i,k,key='',quick=false){
  if(!marks.some(Boolean))return alert('Marca al menos una actividad.')
  const values=steps.map((_,n)=>{const v=f.elements['value'+n];return v&&v.value!==''&&marks[n]==='X'?Number(v.value):null})
  if(steps.some((_,n)=>f.elements['value'+n]&&marks[n]==='X'&&values[n]===null))return alert('Falta el valor obtenido de DensiChek.')
- if(!old&&!quick){workDates[page]=selected;month=selected.slice(0,7)}
- db.extra[id]={marks,values,issue:f.issue.value.trim(),plan:f.plan.value.trim(),finish:f.finish.value,progress:f.progress.value.trim(),savedAt:stamp(),time:old?.time||(selected===today?stamp():selected),steps:[...steps],who:f.who.value,note:f.note.value.trim(),whoRetired:!!old?.whoRetired&&f.who.value===old.who}
- persist(old?back:quick?routines36:null)
+ if(!admin&&!quick){workDates[page]=selected;month=selected.slice(0,7)}
+ const owners=marks.map((mark,n)=>{
+ if(!mark)return null
+ if(old&&mark===markAt(old,n)&&values[n]===(old.values?.[n]??null))return owner38(old,n)
+ return {who:f.who.value,time:stamp()}
+ })
+ db.extra[id]={...old,owners,updatedBy:f.who.value,marks,values,issue:f.issue.value.trim(),plan:f.plan.value.trim(),finish:f.finish.value,progress:f.progress.value.trim(),savedAt:stamp(),time:old?.time||(selected===today?stamp():selected),steps:[...steps],who:old?.who||f.who.value,note:f.note.value.trim(),whoRetired:!!old?.whoRetired}
+ persist(admin?back:quick?routines36:null)
  }
 }
 function assetSettings(micro=page>=4){
