@@ -273,3 +273,19 @@ header nav button{padding:12px 11px;gap:6px;font-size:13px}
 @media(max-width:1210px){.bar{height:auto;flex-wrap:wrap;padding:10px 0}header nav{order:3;width:100%;justify-content:center}}
 @media(max-width:760px){header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}header nav button{font-size:11px;flex-direction:row;padding:9px 2px;justify-content:center;white-space:normal;gap:3px}header nav svg{width:15px}.areaTabs button{padding:9px;font-size:12px}.asset{padding:14px}.job{flex-wrap:wrap}.microMatrix input{padding:8px 3px}.microMatrix .save{padding:9px 2px}}
 @media(max-width:410px){header nav button{flex-direction:column;font-size:10px;padding:6px 1px}}
+
+.line28,.choices28{display:flex;align-items:center;gap:6px}
+.line28{justify-content:space-between;padding:11px 0;border-bottom:1px solid #dce5f1;font-size:14px;line-height:1.4}
+.line28 input[type=number]{margin-top:6px}
+.choices28 label{position:relative;display:block;margin:0}
+.choices28 input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.choices28 span{display:grid;place-items:center;border-radius:10px;color:#465970;background:#eff3fa;font-size:13px;font-weight:750;width:38px;height:38px}
+.choices28 input:focus-visible+span{outline:2px solid #1755bb}
+.choices28 input:checked+span{color:#10243a}
+.choices28 input:checked+.X{background:#33cc33}
+.choices28 input:checked+.NC{background:#ff99cc}
+.choices28 input:checked+.FS{background:#66ccff}
+.marks28{margin:14px 0}
+.marks28+details,dialog details{padding:12px;border-radius:14px;background:#f1f6fd}
+dialog summary{cursor:pointer;font-weight:650}
+@media(max-width:510px){.line28{align-items:stretch;flex-direction:column}.choices28 label,.choices28 span{flex:1;width:100%}}

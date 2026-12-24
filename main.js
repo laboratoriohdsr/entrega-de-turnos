@@ -92,7 +92,7 @@ function reportMissing(){
 
 const initialPeople=()=>['Elizabeth P.','Emanuel B.','Laura A.','Mónica H.','Valeria H.'].map(name=>({name,role:0}))
 db.people??=initialPeople()
-db.modules??=emptyModules()
+db.modules=withModels(db.modules??emptyModules())
 db.extra??={}
 const roles=['Turnos y temperaturas','Solo turnos','Solo temperaturas','Inactivo']
 function responsible(key,form='',saved=''){
@@ -354,7 +354,7 @@ window.applyRemote=(data,committed=false)=>{
  const editing=dirty||dlg.open
  if(editing&&!committed){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
- if(!same(data.modules??emptyModules(),db.modules)||!same(data.extra||{},db.extra)||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
+ if(!same(withModels(data.modules??emptyModules()),db.modules)||!same(data.extra||{},db.extra)||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false
  // Keep active form nodes and the cursor when only the other module changed.
  if(dlg.open)return false
  if(!same(data.turns,turns)||!same(data.missed||[],db.missed)){
@@ -368,7 +368,7 @@ window.applyRemote=(data,committed=false)=>{
  Object.assign(days,data.days)
  db.people=data.people??initialPeople();db.passHash=data.passHash
  db.missed=data.missed||[]
- db.extra=data.extra||{};db.modules=data.modules??emptyModules()
+ db.extra=data.extra||{};db.modules=withModels(data.modules??emptyModules())
  db.audit=data.audit
  if(committed)return true
  if(editing){$('#mini').innerHTML=calendar();icons()}
