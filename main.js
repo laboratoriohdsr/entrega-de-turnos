@@ -138,7 +138,7 @@ function responsible(key,form='',saved=''){
 async function digest(s){
  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))),n=>n.toString(16).padStart(2,'0')).join('')
 }
-function settings(){
+function settings(rosterDate){
  rememberTurn();keepDraft()
  modal('Configuración','<form><label>Contraseña<input autofocus type=password required autocomplete=current-password></label><button class=primary>Entrar</button></form>')
  const form=$('dialog form')
@@ -147,7 +147,9 @@ function settings(){
  const ok=await digest(form.elements[0].value)===(db.passHash||await digest('LAB123'))
  if(!dlg.open||!form.isConnected)return
  if(!ok)return alert('Contraseña incorrecta')
- if(page===4)microSettings()
+ if(typeof rosterDate==='string')rosterSettings50(rosterDate)
+ else if(page===2&&rosterView50)rosterSettings50(month===today.slice(0,7)?today:month+'-01')
+ else if(page===4)microSettings()
  else if(page>=3)assetSettings(page===5)
  else equipment()
  }
@@ -199,7 +201,7 @@ function addShift34(row={name:'',active:true,requires:false}){
  if(!row.name)$('#shiftList34 .shifts34:last-child input').focus()
 }
 function panel(tab,body){
- modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros','Importar','Mantenimiento','Microbiología','Turnos'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()','importsMenu()','assetSettings(false)','microSettings()','shiftSettings34()'][i]+'">'+t+'</button>')+'</div>'+body)
+ modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros','Importar','Mantenimiento','Microbiología','Turnos','Cuadro de turnos'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()','importsMenu()','assetSettings(false)','microSettings()','shiftSettings34()','rosterSettings50()'][i]+'">'+t+'</button>')+'</div>'+body)
 }
 function passwordPanel(){
  panel(2,'<form><label>Nueva contraseña<input required type=password autocomplete=new-password></label><label>Repetir contraseña<input required type=password autocomplete=new-password></label><button class=primary>Guardar contraseña</button></form>')
@@ -235,7 +237,9 @@ function removeEntry(staff,j){
  const rows=staff?db.people:eq
  if(!staff&&rows.filter(x=>!x.removed).length===1)return alert('Debe quedar al menos un equipo.')
  if(!confirm('¿Eliminar '+rows[j].name+' de la lista? Se conservarán sus registros anteriores.'))return
- if(staff){updateStaff(rows[j].name);rows[j]={name:"",removed:true,role:3}}
+ if(staff){
+ if(db.modules.roster50)(db.modules.roster50.retired??={})[j]=rows[j].name
+ updateStaff(rows[j].name);rows[j]={name:"",removed:true,role:3}}
  else {rows[j].removed=true}
  persist(()=>directory(staff))
 }
@@ -650,7 +654,7 @@ function render(){
  $('nav').innerHTML=map([2,1,0,3,4],i=>btn(['Temperaturas','Turnos','Calendario','Mantenimientos','Microbiología'][i],['thermometer','clipboard-check','calendar-days','wrench','microscope'][i],i===2?'openMainCalendar()':'go('+i+')',i===page||i===4&&page===5?'active':''))+btn('','settings-2','settings()')
  $('nav button:last-child').ariaLabel='Configuración'
  if(page===2){
- $('main').innerHTML=`<div class=title><div><h1>Calendario</h1>${clockFace()}</div>${btn('Hoy','calendar-days','month=today.slice(0,7);render()','soft')}</div><article id=calendarPage>${calendar(true)}</article>`
+ $('main').innerHTML=`<div class=title><div><h1>Calendario</h1>${clockFace()}</div>${btn('Hoy','calendar-days','month=today.slice(0,7);render()','soft')}</div>${calendarTabs50()}<article id=calendarPage>${rosterView50?schedule50():calendar(true)}</article>`
  tickClock();icons();return
  }
  if(page>=3){
@@ -694,7 +698,7 @@ window.applyRemote=(data,committed=false)=>{
  clearDelivery34()
  dirty=false;window.dirtyLocal=false
  }
- const editing=dirty||dlg.open
+ const editing=dlg.open||dirty&&![2,3,5].includes(page)
  if(editing&&!committed){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)
  if(!same(withModels(data.modules??emptyModules()),db.modules)||(!same(data.extra||{},db.extra)&&!((page===0||page===1)&&(!dlg.open||dlg.querySelector('.gate34'))))||!same(data.eq,eq)||!same(data.people??initialPeople(),db.people)||data.passHash!==db.passHash||!same(data.audit,db.audit))return false

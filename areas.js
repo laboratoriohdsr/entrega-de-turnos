@@ -29,7 +29,7 @@ function renderArea(){
  const micro=page>=4,temp=page===4
  const tabs=micro?`<div class="areaTabs">${btn('Temperaturas','thermometer','go(4)',temp?'active':'')}${btn('Mantenimiento','wrench','go(5)',temp?'':'active')}</div>`:''
  $('main').innerHTML=`<div class=title><div><h1>${micro?'Microbiología':'Mantenimiento'}</h1>${clockFace()}</div>${btn('Exportar','download','areaExport()','primary')}</div>${tabs}
- <div class=layout><div class=areaBody>${temp?microTemps():maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
+ <div class=layout><div class=areaBody>${temp?microTemps():notices50(micro)+maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
  ${temp&&db.modules.sensors.length?'<div id=trend>'+trend()+'</div>':''}<footer>${micro?'Microbiología':'Laboratorio clínico'} · ${remote?'Sincronizado con Firebase':'Guardado local'}</footer>`
  if(page===3&&draftOwner34)showReturn34()
  tickClock();icons()

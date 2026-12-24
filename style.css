@@ -413,3 +413,26 @@ header{color-scheme:only light;color:#172945}
 #sync45 i:nth-child(3){animation-delay:.26s}
 @keyframes pulse45{0%,65%,100%{opacity:.45;transform:translateY(1px)}32%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:reduce){#sync45[data-state=saving] i{animation:none}}
+.guide50{margin:12px 0 18px;color:#486289;font-size:13px}
+.guide50 button{flex:none}
+.tone50,.grid50 .day small.tone50{display:block;width:100%;margin:3px 0;padding:7px 8px;text-align:left;line-height:1.45;font-size:12px;overflow-wrap:anywhere;border-radius:9px;background:#e6efff;color:#194890;border-left:3px solid #6296ee}
+.tone50 b,.tone50 span,.slot50 small,.type50 small{display:block}
+.tone50 span,.type50 small,.slot50 small{font-size:11px;font-weight:500;margin-top:3px}
+.tone50.c1,.grid50 .day small.c1{background:#dff6ef;border-color:#47bba3;color:#125c52}
+.tone50.c2,.grid50 .day small.c2{background:#f1ebff;border-color:#ac87e7;color:#5e3d91}
+.tone50.c3,.grid50 .day small.c3{background:#fff2de;border-color:#ecac51;color:#814811}
+.grid50 .day{height:auto;max-height:none;justify-content:flex-start}
+.number50{display:none}
+.slot50,.type50{padding:12px;margin:7px 0;width:100%;text-align:left;justify-content:space-between;overflow-wrap:anywhere}
+.slot50{border-bottom:1px solid var(--line)}
+.notice50{display:flex;align-items:center;gap:12px;margin:0 0 10px;background:#e4f0ff;border-radius:15px;padding:13px 18px;color:#254777;line-height:1.6;box-shadow:0 3px 10px #1a559109}
+.notice50 svg{flex:none;width:19px}
+.notice50 button{display:inline;padding:0;border-radius:0;background:none;color:#1252a5;font:inherit;font-weight:650;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+@media(max-width:760px){
+.grid50 .day small.tone50{display:none}
+.grid50 .day{min-height:65px}
+.number50{display:block;font-size:10px;white-space:normal;color:#1856a6;background:#e3eeff;padding:4px;border-radius:8px}
+.guide50{font-size:12px}
+.view50 button{font-size:12px}
+}
+.agenda50{display:none}@media(max-width:760px){.agenda50{display:block}.agenda50 h4{margin:18px 0 6px}}
