@@ -369,3 +369,15 @@ dialog[open]{overscroll-behavior:contain;max-height:92dvh;overflow-y:auto}
 .item36 small{display:block;margin-top:4px}
 .item36 button{flex:none;padding:10px 13px;font-size:13px}
 @media(max-width:450px){.item36{flex-wrap:wrap}.progress35>div{flex-wrap:wrap}}
+
+/* El contraste con el fondo del banner también se adapta a temas forzados. */
+.bar>img{filter:url(#hospitalInk);mix-blend-mode:difference}
+@media(prefers-color-scheme:dark){
+ header{background:#101b2b;border-bottom-color:#283851;color:#f6f9ff}
+ header .microflora{background:linear-gradient(110deg,#142238,#101b2b 47%,#10272d)}
+ header .microflora .micro{color:#83cfff}
+ header strong span{color:#89baff}
+ header nav button{background:transparent;color:#d6e3f6}
+ header nav button.active{background:#233f65;color:#b8d8ff}
+}
+@media(prefers-color-scheme:dark){.bar>img{mix-blend-mode:normal}}
