@@ -89,25 +89,58 @@ function workProgress(d,j,records){
  })
  return {due,html:html?'<div class=track29>'+html+'</div>':''}
 }
+const focus30={}
+function show30(i){
+ const prev=focus30[page]
+ focus30[page]=i
+ renderArea()
+ const el=$(i==null?'#unit30-'+prev:'.back30')
+ if(el){el.focus({preventScroll:true});el.scrollIntoView({block:'nearest'})}
+}
+function machine30(id){
+ const tone=['#147dab','#6f65c7','#138573','#2366bd','#b87530','#a74e82','#4374b6','#257b99','#38856f','#725aae'][id]||'#2873ae'
+ const shapes=[
+ 'M8 39V21Q8 16 13 16H69Q75 16 75 21V39Z',
+ 'M20 39V11Q20 6 25 6H55L66 15V39Z',
+ 'M19 39V16L26 9H57L63 16V39Z',
+ 'M6 39V21L14 12H65L76 21V39Z',
+ 'M10 39V31L25 17H57L71 31V39Z',
+ 'M18 39V14Q18 7 25 7H58L65 14V39Z',
+ 'M12 39V25L20 16H63L72 25V39Z',
+ 'M16 39V10Q16 6 20 6H62Q66 6 66 10V39Z']
+ const body=id===8?'<path d="M26 39V23H51V39Z M32 23V8H45V23 M45 12H60V21"/><path fill="currentColor" d="M26 5H51V10H26ZM29 25H48V29H29Z"/>':id===9?'<path d="M14 39L20 23H61L68 39Z M26 23V9H35V23Z"/><rect x="21" y="5" width="19" height="5" rx="2" fill="currentColor"/><rect x="36" y="27" width="20" height="8" rx="2" fill="currentColor"/>':
+ '<path d="'+(shapes[id]||shapes[0])+'"/><rect x="27" y="'+([1,2,5,7].includes(id)?13:21)+'" width="18" height="10" rx="2" fill="currentColor"/><path d="M50 23H57M50 27H57M29 35H55"/><circle cx="54" cy="19" r="1.6" fill="#43c7a0" stroke="none"/>'
+ return '<svg aria-hidden="true" viewBox="0 0 82 48" style="color:'+tone+'"><ellipse cx="41" cy="41" rx="37" ry="4" fill="currentColor" opacity=".13"/><g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill="#f1f7ff">'+body+'</g></svg>'
+}
 function maintenance(micro){
+ let detail=""
  const d=workDate()
  const history=workRows(micro)
  let count=0,due=0
  const cards=map(db.modules.assets,(a,i)=>{
  if(a.removed||a.micro!==micro)return ''
+ const badges=new Map()
+ let pending=0
  const rows=map(a.jobs,(j,k)=>{
  if(j.removed)return ''
  count++
  const records=history.filter(x=>x.a===i&&x.j===k)
  const done=db.extra[d+'_m'+i+'_'+k],last=records[0]?.r
  const progress=workProgress(d,j,records)
- if(progress.due)due++
+ if(progress.due){due++;pending++}
+ badges.set(j.frequency,progress.due||badges.get(j.frequency)||false)
  return `<div class=job><div><b>${esc(j.name)}</b><small>${esc(j.frequency)} · ${done?esc(done.who):last?'Último registro · '+esc(last.time.slice(0,10)):'Sin registros'}</small></div>
  ${done?(done.marks?.some(c=>c==='NC'||c==='FS')?'<span class=warn>Registrado con novedad</span>':'<span class=done>✓ Registrado</span>'):btn('Registrar','check','logWork('+i+','+k+')',progress.due?'primary':'soft')}</div>${progress.html}`
  })
- return `<section class=asset><div class=flex><span class=tile>${ic('wrench')}</span><h2>${esc(a.name)}</h2></div>${rows||'<p>Sin rutinas. Añádelas en Configuración → Mantenimiento.</p>'}</section>`
+ if(focus30[page]===i)detail=`<section class=asset>${btn('Todos los equipos','arrow-left','show30(null)','link back30')}<div class=flex>${machine30(a.model)}<h2>${esc(a.name)}</h2></div>${rows||'<p>Sin rutinas. Añádelas en Configuración → Mantenimiento.</p>'}</section>`
+ const chips=map([...badges],([f,missing])=>{
+ const label=({Diario:'D',Diaria:'D',Semanal:'S',Quincenal:'Q',Mensual:'M',Trimestral:'T',Anual:'A','De ser necesario':'S/N'})[f]||f.slice(0,3)
+ const optional=f==='De ser necesario',hint=esc(f+(optional?'':missing?' pendiente':' cumplido'))
+ return `<span class="${optional?'optional30':missing?'need30':'good30'}" title="${hint}" aria-label="${hint}">${esc(label)}${missing?' •':optional?'':' ✓'}</span>`
  })
- return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small><div class=track29><span class=ok>✓ Cumplido</span><span class=nc>NC No cumplido</span><span class=fs>FS Fuera de servicio</span><span class=miss>– Sin registro</span><span class=open>○ Pendiente</span></div></article>${cards||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
+ return `<button type=button id="unit30-${i}" class="unit30" onclick="show30(${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
+ })
+ return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>NC No cumplido</span><span class=fs>FS Fuera de servicio</span><span class=miss>– Sin registro</span><span class=open>○ Pendiente</span></div>':'<small class="legend30">D Diario · S Semanal · Q Quincenal · M Mensual · T Trimestral · A Anual · S/N Según necesidad</small>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
 }
 function logWork(i,k,key=''){
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
@@ -321,3 +354,9 @@ function areaExport(){
  download('\ufeff'+rows.map(row=>row.map(v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),(view===4?'Temperaturas-Microbiologia':view===5?'Mantenimiento-Microbiologia':'Mantenimiento')+'-'+start+'-'+end+'.csv')
  }
 }
+document.addEventListener('click',event=>{
+ if(event.target.closest('nav button:not(:last-child),main .areaTabs button')){
+ delete focus30[3]
+ delete focus30[5]
+ }
+},true)
