@@ -1,7 +1,7 @@
 // XLSX mensual. Los números corresponden a posiciones permanentes del catálogo.
 function importsMenu(mode=0){
  const micro=mode%2===1,work=mode>=2
- const options=db.modules.assets.flatMap((a,i)=>a.micro!==micro||a.removed?[]:a.jobs.flatMap((j,k)=>j.removed?[]:['<option value="'+i+'_'+k+'">'+esc(a.name+' · '+j.name)+'</option>']))
+ const options=db.modules.assets.flatMap((a,i)=>a.micro!==micro||paused48(a)?[]:a.jobs.flatMap((j,k)=>j.removed?[]:['<option value="'+i+'_'+k+'">'+esc(a.name+' · '+j.name)+'</option>']))
  panel(4,`<div class=importBox><label>Tipo de registro<select id=kind32 onchange="importsMenu(+this.value)">${map(['Temperaturas · Laboratorio','Temperaturas · Microbiología','Mantenimientos · Laboratorio','Mantenimientos · Microbiología'],(v,i)=>'<option value="'+i+'" '+(mode===i?'selected':'')+'>'+v+'</option>')}</select></label>
  ${work?'<label>Equipo y rutina<select id=routine32 onchange="document.getElementById(\'importReview\').replaceChildren()">'+options.join('')+'</select></label>':''}
  <label>Mes<input id=importMonth type=month value="${today.slice(0,7)}" max="${today.slice(0,7)}"></label>
@@ -12,7 +12,7 @@ function importsMenu(mode=0){
 }
 function mode32(){return +$('#kind32').value}
 function instruments32(){return mode32()===1?db.modules.sensors:eq}
-function activeDevices(){return instruments32().flatMap((e,j)=>e.removed?[]:[j])}
+function activeDevices(){return instruments32().flatMap((e,j)=>paused48(e)?[]:[j])}
 function eligible(p){
  if(!p||p.removed||p.role===3)return false
  if(mode32()>=2)return workAllowed(p,mode32()===3)
@@ -115,6 +115,7 @@ async function reviewXlsx(input){
  if(!eligible(p))throw Error(key+' · Revisa el responsable en la hoja Guía.')
  const items=eq.map(()=>null)
  devices.forEach((j,k)=>{
+ if(paused48(eq[j],d))return
  const s=values[k].replace(',','.')
  if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)||!Number.isFinite(+s))throw Error(key+' · Falta una lectura válida para '+eq[j].name+'.')
  const v=items[j]={...eq[j],raw:+s,value:round(+s+eq[j].factor)}
@@ -162,7 +163,7 @@ function reviewWork32(header,rows,box){
  if(!row.slice(1).some(Boolean))continue
  const d=importDate32(row[0]),key=d+'_m'+id
  if(d>today||d<'1900-01-01'||row.slice(cols.length).some(Boolean))throw Error('Revisa la fila de '+d)
- if(db.extra[key]){skipped++;continue}
+ if(paused48(unit,d)||db.extra[key]){skipped++;continue}
  if(entries.has(key))throw Error('Fecha repetida · '+d)
  const who=row[1]||'',p=/^\d+$/.test(who)?db.people[+who-1]:db.people.find(p=>p.name.toLowerCase()===who.toLowerCase())
  if(!eligible(p))throw Error('Responsable no habilitado · '+d)

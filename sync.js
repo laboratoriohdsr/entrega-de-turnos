@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab47'
+ script.src='main.js?v=lab48'
  script.onload=()=>window.retryRemote47?.()
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)

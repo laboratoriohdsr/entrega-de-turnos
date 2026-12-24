@@ -30,8 +30,8 @@ function routines36(){
  if(!dlg.open){rememberTurn();keepDraft()}
  const {total,filled,list,points,answered}=workTotals35(today,db.extra,micro)
  const rows=done=>map(list.filter(x=>!!x.key===done),({i,k,key,left})=>{
- const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[key],current=db.extra[today+'_m'+i+'_'+k]
- return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${left?'<small>'+left+' sin responder</small>':''}${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r?'<span class=done>✓ Completa</span>':btn(current?'Completar · '+left:'Registrar','check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
+ const a=db.modules.assets[i],j=a.jobs[k],r=key&&effective48(db.extra,micro,key.slice(0,10))[key],current=db.extra[today+'_m'+i+'_'+k]
+ return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${left?'<small>'+left+' sin responder</small>':''}${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r?'<span class=done>'+(r.auto48?'⊘ Fuera de servicio':'✓ Completa')+'</span>':btn(current?'Completar · '+left:'Registrar','check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
  })
  modal('Mantenimientos de hoy',`<div id=list36><p>${micro?'Microbiología':'Laboratorio'} · ${esc(format(today,{day:'numeric',month:'long'}))}</p>
  <h3>${answered} de ${points} puntos respondidos</h3><small>${filled} de ${total} rutinas completas</small>
@@ -77,10 +77,11 @@ function detail(d){
 const outside=v=>v.value<v.min||v.value>v.max
 function field(body,icon=''){return '<div class=field>'+(icon?ic(icon):'')+body+'</div>'}
 function temperatures(){
+ if(!eq.some(e=>!paused48(e)))return emptyCard("Sin lecturas requeridas","No hay equipos de temperatura activos.")
  let r=status(today)
  return '<section class=matrix><div class=head><h2>Equipo / Área<small>Rango permitido</small></h2></div>'+map(period,(p,i)=>`<div class="head ${i?'pm':'am'}">${scene(i)}<div><h2>${i?'Tarde':'Mañana'} · ${p}</h2><span class=badge>${r[i]?'✓ Guardado':'Pendiente'}</span></div></div>`)+
  '<div class=device><span class=tile>'+ic('user-round')+'</span>Responsable</div>'+map(period,(p,i)=>'<div>'+field(responsible('who',String(i),r[i]?.who))+'</div>')+
- map(eq,(v,j)=>v.removed?"":`<div class=device><span class="tile t${j}">${ic(['snowflake','test-tubes','droplets','thermometer','droplet'][j]||'snowflake')}</span><div>${esc(v.name)}<small>${v.min} – ${v.max} ${v.unit}</small></div></div>`+map(period,(p,i)=>`<div><div class=cell>${field(`<input form=f${i} type=number step=any required aria-label="${esc(v.name)} ${p}" name=v${j} placeholder="– –" oninput="reading(this,${j})" value="${r[i]?.items[j]?.raw??''}" ${r[i]?'readonly':''}><span>${v.unit}</span>`)}<small></small></div></div>`))+
+ map(eq,(v,j)=>hidden48(v)?"":`<div class=device><span class="tile t${j}">${ic(['snowflake','test-tubes','droplets','thermometer','droplet'][j]||'snowflake')}</span><div>${esc(v.name)}<small>${v.min} – ${v.max} ${v.unit}</small></div></div>`+map(period,(p,i)=>paused48(v)?'<div>⊘ Fuera de servicio</div>':`<div><div class=cell>${field(`<input form=f${i} type=number step=any required aria-label="${esc(v.name)} ${p}" name=v${j} placeholder="– –" oninput="reading(this,${j})" value="${r[i]?.items[j]?.raw??''}" ${r[i]?'readonly':''}><span>${v.unit}</span>`)}<small></small></div></div>`))+
  '<div>'+btn('Observaciones','message-square-plus','observations()','link compact')+'</div>'+map(period,(p,i)=>`<div><form class=wide id=f${i} onsubmit="event.preventDefault();saveTemp(this,${i})"><button class="save ${i?'evening':''}" ${r[i]?'type=button onclick="correct('+i+')"':''}>${ic(r[i]?'pencil':'check')}${r[i]?'Editar':'Guardar'} ${p}</button></form></div>`)+'</section>'
 }
 function reading(el,j){
@@ -93,7 +94,7 @@ function reading(el,j){
 let obs=['','']
 function observations(){modal('Observaciones',map(period,(p,i)=>`<label>${p}<textarea ${status(today)[i]?'readonly':''} oninput="obs[${i}]=this.value">${esc(status(today)[i]?.obs??obs[i])}</textarea></label>`)+btn('Listo','check','dlg.close()','primary'))}
 function saveTemp(f,i){
- let items=eq.map((v,j)=>v.removed?null:reading(f['v'+j],j))
+ let items=eq.map((v,j)=>paused48(v)?null:reading(f['v'+j],j))
  if(items.filter(Boolean).some(outside)&&!confirm('Hay lecturas corregidas fuera de rango. ¿Guardar de todos modos?'))return
  ;(days[today]??=[])[i]={items,who:f.who.value,obs:obs[i],time:stamp()}
  keepDraft(i);persist()
@@ -213,7 +214,7 @@ function passwordPanel(){
 function directory(staff){
  const rows=staff?db.people:eq,edit=staff?'person':'equipment'
  panel(+staff,map(rows,(x,j)=>x.removed?'':`<div class="directory">
- <button onclick="${edit}(${j})"><span>N.º ${j+1} · ${esc(x.name)}</span><small>${staff?roles[x.role]:x.min+' – '+x.max+' '+x.unit+' · Factor '+x.factor}</small>${ic('pencil')}</button>
+ <button onclick="${edit}(${j})"><span>N.º ${j+1} · ${esc(x.name)}</span><small>${staff?roles[x.role]:x.min+' – '+x.max+' '+x.unit+' · Factor '+x.factor+tag48(x)}</small>${ic('pencil')}</button>
  <button aria-label="Eliminar ${esc(x.name)}" onclick="removeEntry(${staff},${j})">${ic('trash-2')}</button></div>`)+btn(staff?'Agregar responsable':'Agregar nevera','plus',edit+'('+rows.length+')','link'))
 }
 // Freeze retired names so a later employee with the same alias cannot rename them.
@@ -254,10 +255,10 @@ function person(j){
 function equipment(j){
  if(j===undefined)return directory(false)
  const v=eq[j]||{name:'',min:2,max:8,factor:0,unit:'°C'}
- panel(0,`<form onsubmit="event.preventDefault();configure(this,${j})"><label>Nombre<input required name=labelName value="${esc(v.name)}"></label><label>Unidad<select name=unit>${map(['°C','%','°F','K','hPa','mmHg','ppm','mg/L','pH','lux','mL'],u=>'<option '+(u===v.unit?'selected':'')+'>'+u+'</option>')}</select></label><div class=pair>${map(['min','max','factor'],(k,i)=>`<label>${['Mínimo','Máximo','Factor de corrección'][i]}<input required type=number step=any name=${k} value=${v[k]}></label>`)}</div><p>Valor corregido = lectura + factor</p><br><button class=primary>${eq[j]?"Guardar cambios":"Agregar nevera"}</button></form>`)
+ panel(0,`<form onsubmit="event.preventDefault();configure(this,${j})"><label>Nombre<input required name=labelName value="${esc(v.name)}"></label><label>Unidad<select name=unit>${map(['°C','%','°F','K','hPa','mmHg','ppm','mg/L','pH','lux','mL'],u=>'<option '+(u===v.unit?'selected':'')+'>'+u+'</option>')}</select></label><div class=pair>${map(['min','max','factor'],(k,i)=>`<label>${['Mínimo','Máximo','Factor de corrección'][i]}<input required type=number step=any name=${k} value=${v[k]}></label>`)}</div>${picker48(v)}<p>Valor corregido = lectura + factor</p><br><button class=primary>${eq[j]?"Guardar cambios":"Agregar nevera"}</button></form>`)
 }
 function configure(f,j){
- let v=eq[j],n={...v,unit:f.unit.value,name:f.labelName.value.trim(),min:+f.min.value,max:+f.max.value,factor:+f.factor.value}
+ let v=eq[j],n=change48({...v,unit:f.unit.value,name:f.labelName.value.trim(),min:+f.min.value,max:+f.max.value,factor:+f.factor.value},f)
  if(!n.name||eq.some((e,i)=>i!==j&&!e.removed&&e.name.toLowerCase()===n.name.toLowerCase()))return alert('Usa un nombre distinto para cada equipo.')
  if(n.min>=n.max)return alert('El mínimo debe ser menor que el máximo.')
  if(v&&v.unit!==n.unit&&Object.values(days).some(rs=>rs.some(r=>r?.items[j]))){
@@ -438,9 +439,10 @@ function missingWork34(day,shift,records=db.extra){
 function workTotals35(day,records,micro){
  const missing=[],list=[]
  let total=0,filled=0,closing=0,points=0,answered=0
+ records=effective48(records,micro,day)
  const keys=Object.keys(records)
  db.modules.assets.forEach((a,i)=>{
- if(a.micro!==micro||a.removed)return
+ if(a.micro!==micro||hidden48(a,day))return
  const jobs=[]
  a.jobs.forEach((j,k)=>{
  if(j.removed||j.frequency==='De ser necesario')return
@@ -474,9 +476,9 @@ function deliveryRequirements43(day,shift,data=db){
  const row=shiftPolicy34().rows.find(r=>r.active&&r.name===shift)
  const missing=missingWork34(day,shift,data.extra)
  const jobs=period.filter((label,i)=>{
- if(!row?.[i?'pm':'am'])return false
+ if(!row?.[i?'pm':'am']||!eq.some(e=>!paused48(e,day)))return false
  const record=data.days[day]?.[i]
- return !record?.who?.trim()||!record.items?.some(Boolean)||eq.some((e,k)=>!e.removed&&!Number.isFinite(record.items[k]?.raw))
+ return !record?.who?.trim()||!record.items?.some(Boolean)||eq.some((e,k)=>!paused48(e,day)&&!Number.isFinite(record.items[k]?.raw))
  })
  if(jobs.length)missing.unshift({temperature:true,name:'Temperaturas del laboratorio',jobs})
  return missing
@@ -631,7 +633,7 @@ function render(){
  }
  $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page&&draftOwner34)showReturn34()
- if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
+ if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!paused48(e)&&reading(f['v'+j],j))})
  tickClock();restoreTurn();window.refreshPending44?.();watchMarkers($('main'));icons()
 }
 let chartMonth=month
@@ -704,7 +706,7 @@ function graph(chosen){
  const values=points.flat().map(p=>p[1]),avg=values.length?values.reduce((x,y)=>x+y,0)/values.length:null
  const low=Math.min(e.min,...values),high=Math.max(e.max,...values),x=d=>60+610*(d-1)/(count-1),y=v=>185-150*(v-low)/(high-low)
  const line=(v,color)=>`<path d="M60 ${y(v)}H670" stroke="${color}" stroke-dasharray="5 4"/>`
- if(e.removed&&!values.length)return ''
+ if(state48(e)==='archive'||e.removed&&!values.length)return ''
  return `<article><h3>${esc(e.name)}${e.removed?' · Histórico':''}</h3>
  <div class=row><b>Media · ${avg===null?'—':+avg.toFixed(2)+' '+e.unit}</b><small>${values.length} lecturas corregidas · Rango ${e.min} – ${e.max} ${e.unit}</small></div>
  ${avg===null?'<p>Sin lecturas para este mes.</p>':`<svg viewBox="0 0 700 225" role="img" aria-label="Lecturas corregidas por día" width="100%">
@@ -751,18 +753,19 @@ function erase(d,i,shift){
 function editReading(d,i,admin){
  const old=status(d)[i]
  if(!admin&&(d!==today||!old))return
- const bases=eq.map((e,j)=>old?.items[j]||(!e.removed?e:null))
+ const bases=eq.map((e,j)=>old?.items[j]||(!paused48(e,d)?e:null))
  const names=db.people.filter(p=>p.role===0||p.role===2).map(p=>p.name)
  if(old&&!names.includes(old.who))names.push(old.who)
  modal(period[i]+' · '+d,`<form><label>Responsable<select required name=who><option value="">Seleccionar</option>${map(names,n=>'<option '+(old?.who===n?'selected':'')+'>'+esc(n)+'</option>')}</select></label>
  <label>Hora<input type=time ${old?.imported?'':'required'} name=hour value="${esc(old?.time.match(/\d\d:\d\d$/)?.[0]??(old?'':i?'18:00':'06:00'))}"></label>
  <p>Ingresa la lectura sin corregir. Las lecturas nuevas usan el factor configurado.</p>
- ${map(bases,(e,j)=>!e?'':`<label>${esc(e.name)} · ${e.unit} · Factor ${e.factor}<input name=v${j} type=number step=any ${!admin&&old?.items[j]?'required':''} value="${old?.items[j]?.raw??''}"></label>`)}
+ ${map(bases,(e,j)=>!e||!admin&&paused48(eq[j],d)?'':`<label>${esc(e.name)} · ${e.unit} · Factor ${e.factor}<input name=v${j} type=number step=any ${!admin&&old?.items[j]?'required':''} value="${old?.items[j]?.raw??''}"></label>`)}
  <label>Observaciones<textarea name=obs>${esc(old?.obs)}</textarea></label><button class=primary>Guardar registro</button></form>`)
  const f=$('dialog form')
  f.onsubmit=ev=>{
  ev.preventDefault()
  const items=bases.map((e,j)=>{
+ if(!admin&&paused48(eq[j],d))return old?.items[j]||null
  if(!e||f['v'+j].value==='')return null
  const raw=+f['v'+j].value
  return {...e,raw,value:round(raw+e.factor)}
@@ -849,6 +852,7 @@ function clockFace(){
  return '<div id="colClock" role="timer" aria-label="Hora de Colombia"><span>Colombia</span>'+[0,1,2].map(i=>'<div class="flip">--</div>').join('<em>:</em>')+'</div>'
 }
 function tickClock(){
+ if(window.serverMillis&&now().slice(0,10)!==today&&!dlg.open&&!document.body.inert&&!document.hidden&&!window.dirtyLocal){location.reload();return}
  const host=$('#colClock')
  if(!host)return
  const ms=window.serverMillis?.()

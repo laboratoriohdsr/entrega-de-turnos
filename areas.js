@@ -13,7 +13,7 @@ function dayState(d,r){
  return shifts.every((on,i)=>!on||r[i])?3:mask
 }
 function workRows(micro,d=''){
- return Object.entries(db.extra).flatMap(([key,r])=>{
+ return Object.entries(effective48(db.extra,micro,d)).flatMap(([key,r])=>{
  if(!key.includes('_m')||!key.startsWith(d))return []
  const [a,j]=key.split('_m')[1].split('_').map(Number)
  const unit=db.modules.assets[a],job=unit?.jobs[j]
@@ -84,7 +84,7 @@ function workProgress(d,j,records,i,k){
  const active=d>=from&&d<=to,rs=records.filter(x=>x.key.slice(0,10)>=from&&x.key.slice(0,10)<=to)
  const ok=rs.some(x=>!x.r.marks||x.r.marks.every(v=>v==='X'))
  const state=ok?'ok':rs.some(x=>pending38(x.r))?'partial':rs.some(x=>x.r.marks.includes('NC'))?'nc':rs.length?'fs':from>today?'future':to<today?'miss':'open'
- if(active)due=!ok
+ if(active)due=!ok&&state48(db.modules.assets[i],d)!=="fs"
  const hint=from+' / '+to+' · '+({partial:'Incompleto',ok:'Cumplido',nc:'No cumplido',fs:'Fuera de servicio',future:'Próximo',miss:'Sin registro',open:'Pendiente'})[state]
  return '<button type=button '+(from>today?'disabled':'onclick="period38('+i+','+k+',\''+from+'\',\''+to+'\')"')+' class="'+state+(active?' current':'')+'" title="'+hint+'" aria-label="'+hint+'">'+label+' '+({partial:'◐',ok:'✓',nc:'✕',fs:'⊘',future:'',miss:'▧',open:'◷'})[state]+'</button>'
  })
@@ -119,19 +119,19 @@ function maintenance(micro){
  const history=workRows(micro)
  let count=0,due=0
  const cards=map(db.modules.assets,(a,i)=>{
- if(a.removed||a.micro!==micro)return ''
+ if(hidden48(a,d)||a.micro!==micro)return ''
  const badges=new Map()
  let pending=0
  const rows=map(a.jobs,(j,k)=>{
  if(j.removed)return ''
  count++
  const records=history.filter(x=>x.a===i&&x.j===k)
- const done=db.extra[d+'_m'+i+'_'+k],last=records[0]?.r
+ const done=records.find(x=>x.key===d+'_m'+i+'_'+k)?.r,last=records[0]?.r
  const progress=workProgress(d,j,records,i,k)
  if(progress.due){due++;pending++}
  badges.set(j.frequency,progress.due||badges.get(j.frequency)||false)
  return `<div class=job><div><b>${esc(j.name)}</b><small>${esc(j.frequency)} · ${done?esc(done.who):last?'Último registro · '+esc(last.time.slice(0,10)):'Sin registros'}</small></div>
- ${btn(done?(d!==today?'Ver registro':pending38(done)?'Completar · '+pending38(done):'Editar'):'Registrar',done?'pencil':'check',(done&&d===today?'logWork(':'shortcut34(')+i+','+k+')',progress.due?'primary':'soft')}</div>${progress.html}`
+ ${state48(a,d)==='fs'&&!done?'⊘ Fuera de servicio':btn(done?(done.auto48||d!==today?'Ver registro':pending38(done)?'Completar · '+pending38(done):'Editar'):'Registrar',done?'pencil':'check',(done&&!done.auto48&&d===today?'logWork(':'shortcut34(')+i+','+k+')',progress.due?'primary':'soft')}</div>${progress.html}`
  })
  if(focus30[page]===i)detail=`<section class=asset>${btn('Todos los equipos','arrow-left','show30(null)','link back30')}<div class=flex>${machine30(a.model)}<h2>${esc(a.name)}</h2></div>${rows||'<p>Sin rutinas. Añádelas en Configuración → Mantenimiento.</p>'}</section>`
  const chips=map([...badges],([f,missing])=>{
@@ -139,7 +139,7 @@ function maintenance(micro){
  const optional=f==='De ser necesario',hint=esc(f+(optional?'':missing?' pendiente':' cumplido'))
  return `<span class="${optional?'optional30':missing?'need30':'good30'}" data-job34="${a.jobs.findIndex(job=>!job.removed&&job.frequency===f)}" title="${hint}" aria-label="${hint}">${esc(label)}</span>`
  })
- return `<button type=button id="unit30-${i}" class="unit30" onclick="cardAction34(event,${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
+ return `<button type=button id="unit30-${i}" class="unit30" onclick="cardAction34(event,${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${state48(a,d)==='fs'?'⊘ Fuera de servicio':pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
  })
  return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>✕ No cumplido</span><span class=fs>⊘ Fuera de servicio</span><span class=partial>◐ Parcial</span><span class=miss>▧ Sin registro</span><span class=open>◷ Pendiente</span></div>':'<div class="legend30">'+map(['D Diario','S Semanal','Q Quincenal','M Mensual','T Trimestral','A Anual','S/N Según necesidad'],v=>'<span><b>'+v.split(' ')[0]+'</b>'+v.slice(v.indexOf(' ')+1)+'</span>')+'</div>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
 }
@@ -173,14 +173,14 @@ function items38(r){
  })+'</div>'
 }
 function shortcut34(i,k,d=workDate()){
- const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[d+'_m'+i+'_'+k]
+ const a=db.modules.assets[i],j=a.jobs[k],r=effective48(db.extra,a.micro,d)[d+'_m'+i+'_'+k]
  if(!r)return logWork(i,k,'',false,d)
  workDates[page]=d;month=d.slice(0,7);renderArea()
  const remaining=pending38(r)
  modal(esc(a.name),`<h3>${esc(j.name)}</h3>
  <p>${esc(r.time)} · Responsable principal · <b>${esc(r.who)}</b></p>
  <div class="row actions38">${btn('Ver equipo','wrench','dlg.close();show30('+i+')','soft')}
- ${d===today?btn(remaining?'Completar · '+remaining:'Editar registro','pencil','logWork('+i+','+k+')','primary'):''}</div>
+ ${d===today&&!paused48(a,d)?btn(remaining?'Completar · '+remaining:'Editar registro','pencil','logWork('+i+','+k+')','primary'):''}</div>
  ${items38(r)}<p>${esc([r.note,r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))}</p>`)
  dlg.classList.add('work34')
  dlg.scrollTop=0
@@ -188,6 +188,7 @@ function shortcut34(i,k,d=workDate()){
 function logWork(i,k,key='',quick=false,initial=workDate()){
  const admin=!!key
  let selected=admin?key.slice(0,10):quick?today:initial
+ if(!admin&&paused48(db.modules.assets[i],selected))return alert('Equipo archivado o fuera de servicio en esa fecha.')
  const current=selected+'_m'+i+'_'+k
  if(!admin&&db.extra[current]){
  if(selected!==today)return shortcut34(i,k,selected)
@@ -238,6 +239,7 @@ function logWork(i,k,key='',quick=false,initial=workDate()){
  e.preventDefault()
  if(!old)selected=f.workDay32.value
  const id=key||selected+'_m'+i+'_'+k
+ if(!admin&&paused48(a,selected))return alert('Equipo inactivo en esa fecha.')
  if(!old&&db.extra[id])return alert('Esta rutina ya se registró en esa fecha.')
  const marks=steps.map((_,n)=>quick&&old&&markAt(old,n)||f.elements['m'+n].value)
  if(quick&&old&&!marks.some((m,n)=>m&&!markAt(old,n)))return alert('Marca al menos un punto pendiente.')
@@ -258,7 +260,7 @@ function assetSettings(micro=page>=4){
  panel(5,`<div class=areaTabs>${btn('Laboratorio','flask-conical','assetSettings(false)',!micro?'active':'')}${btn('Microbiología','microscope','assetSettings(true)',micro?'active':'')}</div>
  <details ${db.people.some(p=>workAllowed(p,micro))?'':'open'}><summary>Responsables de mantenimiento · ${db.people.filter(p=>workAllowed(p,micro)).length}</summary>
  <form id=workStaff>${micro?'<p>Agrega personal al área desde Configuración → Microbiología.</p>':''}<div class=pair>${map(db.people,(p,i)=>p.removed||p.role===3||micro&&!p.micro?'':`<label class=checkStep><input type=checkbox name=p${i} ${workAllowed(p,micro)?'checked':''}>${esc(p.name)}</label>`)}</div><button class=primary>Guardar responsables</button></form></details>
- <p>Selecciona un equipo para editar su nombre y sus rutinas.</p>${map(db.modules.assets,(a,i)=>a.removed||a.micro!==micro?'':entryRow(a.name,a.jobs.filter(j=>!j.removed).length+' rutinas','assetEdit('+micro+','+i+')','retireArea('+i+')'))}
+ <p>Selecciona un equipo para editar su nombre y sus rutinas.</p>${map(db.modules.assets,(a,i)=>a.removed||a.micro!==micro?'':entryRow(a.name,a.jobs.filter(j=>!j.removed).length+' rutinas'+tag48(a),'assetEdit('+micro+','+i+')','retireArea('+i+')'))}
  ${btn('Agregar equipo','plus','assetEdit('+micro+')','link')}`)
  $('#workStaff').onsubmit=e=>{
  e.preventDefault()
@@ -273,20 +275,23 @@ function entryRow(name,sub,edit,del){
 function retireArea(i,k=-1){
  const a=db.modules.assets[i],item=k<0?a:a.jobs[k]
  if(!confirm('¿Retirar '+item.name+'? Se conserva el historial.'))return
+ if(state48(a)==='fs')db.modules.assets[i]=change48(a,{availability:{value:'active'}})
+ if(k<0)db.modules.assets[i].removed=true
  item.removed=true
+ if(k>=0&&state48(a)==='fs')db.modules.assets[i]=change48(db.modules.assets[i],{availability:{value:'fs'}})
  persist(k<0?()=>assetSettings(a.micro):()=>assetEdit(a.micro,i))
 }
 function assetEdit(micro,i=db.modules.assets.length){
  const a=db.modules.assets[i]
  panel(5,`${btn('Equipos','arrow-left','assetSettings('+micro+')','link')}
- <form><label>Equipo de ${micro?'Microbiología':'Laboratorio'}<input name=titleText required maxlength=90 value="${esc(a?.name)}"></label><button class=primary>Guardar equipo</button></form>
+ <form><label>Equipo de ${micro?'Microbiología':'Laboratorio'}<input name=titleText required maxlength=90 value="${esc(a?.name)}"></label>${picker48(a,true)}<button class=primary>Guardar equipo</button></form>
  ${a?'<h3 class=workHead>Rutinas</h3>'+map(a.jobs,(job,k)=>job.removed?'':entryRow(job.name,job.frequency,'jobEdit('+i+','+k+')','retireArea('+i+','+k+')'))+btn('Agregar rutina','plus','jobEdit('+i+')','link'):''}`)
  const f=$('dialog form')
  f.onsubmit=e=>{
  e.preventDefault()
  const name=f.titleText.value.trim()
  if(!name||db.modules.assets.some((v,j)=>j!==i&&v.micro===micro&&!v.removed&&v.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre único para este equipo.')
- db.modules.assets[i]={...a,name,micro,jobs:a?.jobs||[]}
+ db.modules.assets[i]=change48({...a,name,micro,jobs:a?.jobs||[]},f)
  persist(()=>assetEdit(micro,i))
  }
 }
@@ -307,6 +312,7 @@ function jobEdit(i,k=db.modules.assets[i].jobs.length){
  const name=f.task.value.trim(),frequency=f.freq.value.trim(),steps=f.steps.value.split('\n').map(s=>s.trim()).filter(Boolean)
  if(!name||!frequency||!steps.length)return alert('Completa la rutina y sus puntos.')
  a.jobs[k]={...job,name,frequency,days:+f.interval.value,steps}
+ if(state48(a)==='fs')db.modules.assets[i]=change48(change48(a,{availability:{value:'active'}}),{availability:{value:'fs'}})
  persist(()=>assetEdit(a.micro,i))
  }
 }
@@ -317,7 +323,7 @@ function microSettings(){
  <div class=pair>${map(db.people,(p,i)=>p.removed||p.role===3?'':`<label class=checkStep><input type=checkbox name=p${i} ${p.micro?'checked':''}>${esc(p.name)}</label>`)}</div>
  <button class=primary>Guardar jornadas y personal</button></form>
  <h3 class=workHead>Temperaturas · Microbiología</h3>
- ${map(m.sensors,(v,i)=>v.removed?'':entryRow(v.name,v.min+' – '+v.max+' '+v.unit+' · Factor '+v.factor,'sensorEdit('+i+')','removeSensor('+i+')'))}
+ ${map(m.sensors,(v,i)=>v.removed?'':entryRow(v.name,v.min+' – '+v.max+' '+v.unit+' · Factor '+v.factor+tag48(v),'sensorEdit('+i+')','removeSensor('+i+')'))}
  ${btn('Agregar equipo de temperatura','plus','sensorEdit()','link')}
  ${btn('Equipos biomédicos','wrench','assetSettings(true)','link')}`)
  const f=$('dialog form')
@@ -341,13 +347,13 @@ function sensorEdit(i=db.modules.sensors.length){
  <form><label>Nombre del equipo o área<input required name=titleText value="${esc(v?.name)}"></label>
  <label>Unidad<select name=unit>${map(['°C','%','°F','K','hPa','mmHg','ppm','mg/L','pH','lux','mL'],u=>'<option '+(v?.unit===u?'selected':'')+'>'+u+'</option>')}</select></label>
  <div class=pair>${map(['min','max','factor'],(k,j)=>`<label>${['Mínimo','Máximo','Factor de corrección'][j]}<input required name=${k} type=number step=any value="${v?.[k]??(j===2?0:'')}"></label>`)}</div>
- <p>Valor corregido = lectura + factor</p>
+ ${picker48(v)}<p>Valor corregido = lectura + factor</p>
  ${v?`<label>Si cambia el factor, recalcular desde<input name=from type=date required max="${today}" value="${today}"></label>`:''}
  <button class=primary>Guardar equipo</button></form>`)
  const f=$('dialog form')
  f.onsubmit=e=>{
  e.preventDefault()
- const n={name:f.titleText.value.trim(),unit:f.unit.value,min:+f.min.value,max:+f.max.value,factor:+f.factor.value}
+ const n=change48({...v,name:f.titleText.value.trim(),unit:f.unit.value,min:+f.min.value,max:+f.max.value,factor:+f.factor.value},f)
  if(!n.name||n.min>=n.max||sensors.some((s,k)=>k!==i&&!s.removed&&s.name.toLowerCase()===n.name.toLowerCase()))return alert('Verifica el nombre y los límites.')
  const rows=Object.entries(db.extra).filter(([id,r])=>id.includes('_t')&&r.items[i])
  if(rows.length&&v.unit!==n.unit){
@@ -368,11 +374,12 @@ const microDrafts=[{},{}]
 function microTemps(){
  const {sensors,shifts}=db.modules,readings=areaReadings(today)
  const columns=fn=>map(period,(p,i)=>`<div class="${shifts[i]?'':'sleep'}">${fn(p,i,readings[i],shifts[i]?'':'disabled')}</div>`)
- const available=sensors.some(s=>!s.removed),people=db.people.some(p=>p.micro&&p.role!==3&&!p.removed)
+ const available=sensors.some(s=>!paused48(s)),people=db.people.some(p=>p.micro&&p.role!==3&&!p.removed)
  return `<section class="matrix microMatrix"><div class=head><h2>Equipo / Área<small>Rango permitido</small></h2></div>
  ${map(period,(p,i)=>`<div class="head ${i?'pm':'am'} ${shifts[i]?'':'sleep'}">${scene(i)}<div><h2>${i?'Tarde':'Mañana'} · ${p}</h2><span class=badge>${!shifts[i]?'Inactiva':readings[i]?'✓ Guardado':'Pendiente'}</span></div></div>`)}
  <div class=device>Responsable</div>${columns((p,i,r,off)=>field(`<select form=micro${i} aria-label="Responsable ${p}" name=who required ${off|| (r?'disabled':'')} onchange="microDrafts[${i}].who=this.value">${areaPeople(true,r?.who||microDrafts[i].who)}</select>`))}
- ${map(sensors,(s,j)=>s.removed?'':`<div class=device><span class=tile>${ic('thermometer')}</span><div>${esc(s.name)}<small>${s.min} – ${s.max} ${s.unit}</small></div></div>`+columns((p,i,r,off)=>{
+ ${map(sensors,(s,j)=>hidden48(s)?'':`<div class=device><span class=tile>${ic('thermometer')}</span><div>${esc(s.name)}<small>${s.min} – ${s.max} ${s.unit}</small></div></div>`+columns((p,i,r,off)=>{
+ if(paused48(s))return '<div class=cell>⊘ Fuera de servicio</div>'
  const current=r?r.items[j]?.raw??'':microDrafts[i]['v'+j]??''
  return `<div class=cell>${field(`<input name=v${j} form=micro${i} type=number required step=any ${off||(r?'readonly':'')} aria-label="${esc(s.name)} ${p}" value="${esc(current)}" oninput="microValue(this,${i},${j})"><span>${s.unit}</span>`)}<small>${current===''?'':'Corregida · '+(r?r.items[j].value:round(+current+s.factor))+' '+s.unit}</small></div>`
  }))}
@@ -390,7 +397,8 @@ function saveMicro(f,i,d=today,admin=false){
  const id=d+'_t'+i,old=db.extra[id]
  if(!db.modules.shifts[i]&&!admin)return
  const items=(old?.items||db.modules.sensors).map((s,j)=>{
- if(!s||(!old&&s.removed))return null
+ if(!s||(!old&&paused48(s,d)))return null
+ if(old&&!admin&&paused48(db.modules.sensors[j],d))return s
  const raw=+f['v'+j].value
  return {...s,raw,value:round(raw+s.factor)}
  })
@@ -404,7 +412,7 @@ function editMicro(i,d=today,admin=false){
  const r=db.extra[d+'_t'+i]
  if(!r||(!admin&&(!db.modules.shifts[i]||d!==today)))return
  modal('Microbiología · '+period[i]+' · '+d,`<form><label>Responsable<select required name=who>${areaPeople(true,r.who)}</select></label>
- ${map(r.items,(v,j)=>!v?'':`<label>${esc(v.name)} · ${v.unit}<input type=number step=any required name=v${j} value="${v.raw}"></label>`)}
+ ${map(r.items,(v,j)=>!v||!admin&&paused48(db.modules.sensors[j],d)?'':`<label>${esc(v.name)} · ${v.unit}<input type=number step=any required name=v${j} value="${v.raw}"></label>`)}
  <label>Observaciones<textarea name=obs>${esc(r.obs)}</textarea></label><button class=primary>Guardar registro</button></form>`)
  $('dialog form').onsubmit=e=>{e.preventDefault();saveMicro(e.target,i,d,admin)}
 }
@@ -455,14 +463,14 @@ function monthWork32(micro){
  for(const {a,j,key,r} of workRows(micro)){
  const id=a+'_'+j,d=key.slice(0,10)
  if(!groups.has(id))groups.set(id,[])
- groups.get(id).push({d,ok:!r.marks||r.marks.every(v=>v==='X')})
+ groups.get(id).push({d,ok:r.auto48||!r.marks||r.marks.every(v=>v==='X')})
  dates.add(d)
  }
  return d=>{
  if(d>today)return 4
  let total=0,ok=0
  db.modules.assets.forEach((a,i)=>{
- if(a.micro!==micro||a.removed)return
+ if(a.micro!==micro||hidden48(a,d))return
  a.jobs.forEach((j,k)=>{
  if(j.removed||j.frequency==='De ser necesario')return
  const list=groups.get(i+'_'+k)||[]
@@ -478,3 +486,53 @@ function monthWork32(micro){
 function workLabel32(n){return n===3?'Completo':n===5?'Parcial':n===0?'Sin registro':''}
 function workBadge32(s,name){return s===4?'':'<small class="m32s'+s+'">'+name+' · '+workLabel32(s)+'</small>'}
 function workLegend32(){return '<div class=legend>'+map([3,5,0],s=>'<span>'+dot(s)+workLabel32(s)+'</span>')+'</div>'}
+
+// Los intervalos se conservan en configuración. Las marcas automáticas se
+// reconstruyen incluso si nadie abrió la aplicación durante el cierre.
+function state48(e,d=today){
+ return e?.periods48?.findLast(p=>p.from<=d&&(!p.until||d<p.until))?.state||'active'
+}
+function hidden48(e,d=today){return e.removed||state48(e,d)==='archive'}
+function paused48(e,d=today){return hidden48(e,d)||state48(e,d)==='fs'}
+function tag48(e){return {fs:' · Fuera de servicio',archive:' · Archivado'}[state48(e)]||''}
+function picker48(e,work=false){
+ return '<label>Estado<select name=availability>'+map([['active','Activo'],['archive','Archivado'],['fs','Fuera de servicio']],([v,t])=>'<option value="'+v+'" '+(state48(e)===v?'selected':'')+'>'+t+'</option>')+'</select></label><small>Archivado queda oculto y sin obligaciones. Fuera de servicio '+(work?'marca FS en los puntos pendientes de hoy y al cierre de cada período.':'queda visible sin exigir lecturas.')+' Los cambios rigen desde hoy y conservan el historial.</small>'
+}
+function change48(e,f){
+ const state=f.availability.value
+ if(state===state48(e))return e
+ const periods48=(e.periods48||[]).filter(p=>p.from<today).map(p=>p.until?p:{...p,until:today})
+ if(state!=='active')periods48.push({from:today,state,...(e.jobs?{jobs:e.jobs.map(j=>j.removed?null:{days:j.days,frequency:j.frequency,steps:j.steps})}:{})})
+ return {...e,periods48}
+}
+function effective48(records,micro,only=''){
+ const out={...records}
+ db.modules.assets.forEach((a,i)=>{
+ if(a.micro!==micro)return
+ for(const p of a.periods48||[]){
+ if(p.state!=='fs'||!Array.isArray(p.jobs)||!/^\d{4}-\d{2}-\d{2}$/.test(p.from)||p.from<'2020-01-01')continue
+ const end=only||today
+ for(let d=only||p.from;d<=end&&d<=today&&(!p.until||d<p.until);d=new Date(Date.parse(d)+86400000).toISOString().slice(0,10)){
+ if(d<p.from)break
+ p.jobs.forEach((j,k)=>{
+ if(!j||j.frequency==='De ser necesario'||!a.jobs[k])return
+ const suffix='_m'+i+'_'+k,key=d+suffix
+ let r=records[key]
+ if(j.days!==1){
+ const range=periods29(d,j).find(x=>x.to===d)
+ if(!range&&!r)return
+ if(range&&!r){
+ const prev=Object.keys(records).filter(x=>x.endsWith(suffix)&&x.slice(0,10)>=range.from&&x<key).sort().pop()
+ if(prev&&!pending38(records[prev]))return
+ if(prev)r=records[prev]
+ }
+ }
+ if(r&&!pending38(r))return
+ const steps=r?.steps||j.steps,who='Automático · FS'
+ out[key]={...r,auto48:true,time:records[key]?.time||d,steps,who:r?.who||who,note:r?.note||'',marks:steps.map((s,n)=>r&&markAt(r,n)||'FS'),owners:steps.map((s,n)=>owner38(r,n)||{who,time:d})}
+ })
+ }
+ }
+ })
+ return out
+}
