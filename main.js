@@ -353,13 +353,36 @@ function toggleCheck(input){
  input.checked=row.dataset.selected!==input.value
  row.dataset.selected=input.checked?input.value:''
 }
+function shareCheck49(input){
+ if(input.closest('main .handover')&&input.form?.shift){
+ window.editField49?.(input.name,input.checked?input.value:'')
+ rememberTurn(true)
+ }
+}
+document.addEventListener('change',e=>{
+ const el=e.target
+ if(el.name==='who'&&el.form?.shift&&el.closest('main .handover'))window.editField49?.('who',el.value)
+})
+window.drawFields49=values=>{
+ const f=$('main .handover form')
+ if(!f?.shift)return
+ const who=values.who||''
+ if(f.who.value!==who)f.who.value=[...f.who.options].some(o=>o.value===who)?who:''
+ criteria.forEach((_,i)=>{
+ const value=values['c'+i]||''
+ for(const el of f['c'+i]){
+ el.checked=el.value===value
+ el.closest('.verifyRow').dataset.selected=value
+ }
+ })
+}
 function verificationGrid(){
  return `<div class="verification">
  <div class="verifyRow verifyHeading"><b>Verificación</b><span>Sí cumple</span><span>No cumple</span></div>
  ${map(criteria,(c,i)=>`<div class="verifyRow" role="radiogroup" aria-label="${c}">
  <span>${c}</span>
  ${map(['Cumple','No cumple'],(value,j)=>`<label class="verifyChoice">
- <input type="radio" onclick="toggleCheck(this)" required name="c${i}" value="${value}" aria-label="${value} · ${c}">
+ <input type="radio" onclick="toggleCheck(this);shareCheck49(this)" required name="c${i}" value="${value}" aria-label="${value} · ${c}">
  <span aria-hidden="true"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="${j?'M5 5L15 15M15 5L5 15':'M3.5 10.5L8 15L16.5 5'}"/></svg></span></label>`)}
  </div>`)}
  </div>`
@@ -540,10 +563,13 @@ async function deliver(f){
  if(delivering34||f.dataset.sending)return
  f.dataset.sending='1'
  const text=f.note.disabled?'':f.note.value
+ const signature=()=>JSON.stringify([f.who.value,...criteria.map((_,i)=>f['c'+i].value)])
+ const before=signature()
  const ready=await window.readyPending44(text)
  delete f.dataset.sending
  if(!f.isConnected)return
- if(!ready||text!==(f.note.disabled?'':f.note.value))return alert('Revisa los pendientes y espera a que se sincronicen antes de entregar.')
+ if(before!==signature())return alert('Cambió quién entrega o la verificación. Revisa los datos antes de entregar.')
+ if(!ready||text!==(f.note.disabled?'':f.note.value))return alert('Espera a que se sincronice el borrador y revisa los datos antes de entregar.')
  if(!f.reportValidity()||!checkDelivery34(f))return
  }
  rememberTurn(true);delivering34=true;

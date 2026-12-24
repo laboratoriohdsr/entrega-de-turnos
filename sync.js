@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab48'
+ script.src='main.js?v=lab49'
  script.onload=()=>window.retryRemote47?.()
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
@@ -94,7 +94,7 @@ async function boot(){
 
  const store=initializeFirestore(app,{experimentalAutoDetectLongPolling:true})
 const records=collection(store,'labturno',room,'registros')
-// Only the pending text is shared. Generation changes atomically with a delivery.
+// Shared handover draft. Generation changes atomically with a delivery.
 const draftRef=doc(records,'config')
 const cacheKey='labturno.unsentPending44'
 function draftFrom(content){
@@ -112,8 +112,75 @@ function backupDraft(){
  cacheOK=true
  }catch{cacheOK=false}
 }
+// Independent patches let two stations change different rows without
+// invalidating the revision used for free-text conflict detection.
+const fieldKey='labturno.fields49'
+let fields={},edits={},seq=0,fieldGen,writing,fieldTimer
+function displayFields(){
+ window.drawFields49?.({...fields,...edits})
+}
+function cacheFields(){
+ try{
+ if(Object.keys(edits).length)localStorage.setItem(fieldKey,JSON.stringify({gen:fieldGen,seq,edits}))
+ else localStorage.removeItem(fieldKey)
+ }catch{}
+}
+function receiveFields(next){
+ const first=fieldGen===undefined
+ if(first||next.gen>fieldGen){
+ fieldGen=next.gen;seq=0;fields={};edits={}
+ if(first)try{
+ const saved=JSON.parse(localStorage.getItem(fieldKey))
+ if(saved?.gen===fieldGen&&saved.seq===(next.seq||0))edits=saved.edits||{}
+ }catch{}
+ if(Object.keys(edits).length)queueFields()
+ else cacheFields()
+ }
+ if(next.gen!==fieldGen||(next.seq||0)<seq)return
+ seq=next.seq||0;fields=next.fields||{}
+ displayFields()
+}
+function queueFields(delay=100){
+ clearTimeout(fieldTimer)
+ fieldTimer=setTimeout(sendFields,delay)
+}
+function sendFields(){
+ clearTimeout(fieldTimer)
+ if(writing)return writing
+ if(!Object.keys(edits).length)return
+ const gen=fieldGen,patch={...edits}
+ let retry=false
+ writing=runTransaction(store,async tx=>{
+ const raw=(await tx.get(draftRef)).data()?.content
+ const shared=draftFrom(raw)
+ if(shared.gen!==gen)return raw
+ const config=raw?JSON.parse(raw):window.initialConfig
+ if(!config)throw Error('not-ready')
+ const pending44={...shared,seq:(shared.seq||0)+1,fields:{...shared.fields,...patch}}
+ const content=JSON.stringify({...config,pending44})
+ tx.set(draftRef,{content,saved:serverTimestamp()})
+ return content
+ }).then(content=>{
+ if(fieldGen!==gen)return
+ for(const key of Object.keys(patch))if(edits[key]===patch[key])delete edits[key]
+ incomingDraft(content)
+ cacheFields()
+ }).catch(()=>{retry=true}).finally(()=>{
+ writing=null
+ if(Object.keys(edits).length)queueFields(retry?4000:50)
+ })
+ return writing
+}
+window.editField49=(key,value)=>{
+ edits[key]=value
+ cacheFields();queueFields()
+}
+addEventListener('pagehide',sendFields)
+addEventListener('online',sendFields)
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sendFields()})
 function incomingDraft(content){
  const next=draftFrom(content)
+ receiveFields(next)
  if(!baseDraft){
  baseDraft=next
  localText=next.text
@@ -157,7 +224,7 @@ async function pushDraft(){
  if(current.gen!==prev.gen||current.rev!==prev.rev)return raw
  const config=raw?JSON.parse(raw):window.initialConfig
  if(!config)throw Error('not-ready')
- const content=JSON.stringify({...config,pending44:next})
+ const content=JSON.stringify({...config,pending44:{...current,...next}})
  tx.set(draftRef,{content,saved:serverTimestamp()})
  return content
  }).then(content=>{
@@ -185,11 +252,13 @@ window.resolvePending44=useMine=>{
 window.restoreLegacy44=text=>{
  if(text&&!baseDraft.rev&&!baseDraft.gen&&!localText)window.editPending44(text)
 }
-window.refreshPending44=paintDraft
+window.refreshPending44=()=>{paintDraft();displayFields()}
 window.readyPending44=async text=>{
  if(!baseDraft||conflict||text!==localText)return false
  const gen=baseDraft.gen
- await pushDraft()
+ await Promise.all([pushDraft(),sendFields()])
+ if(!writing&&Object.keys(edits).length)await sendFields()
+ if(writing||Object.keys(edits).length)return false
  if(!offline&&!conflict&&localText!==baseDraft.text)await pushDraft()
  return !conflict&&baseDraft.gen===gen&&text===localText&&text===baseDraft.text&&!request
 }
@@ -243,7 +312,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(day!==new Date(window.serverMillis()-18000000).toISOString().slice(0,10))return location.reload()
  busy=true;status("Guardando…")
  document.body.inert=true
- const delivery=window.isDelivery44?.()?baseDraft:null
+ const delivery=window.isDelivery44?.()?{...baseDraft,seq}:null
  const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash,modules:data.modules}}
  function month(d){return parts[d.slice(0,7)]??={days:{},turns:[]}}
  for(const [d,rs] of Object.entries(data.days))month(d).days[d]=rs
@@ -276,7 +345,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(window.checkPendingDelivery?.(unpack({...result,...writes})))throw Error("conflict")
  let shared=draftFrom(head)
  if(delivery){
- if(shared.gen!==delivery.gen||shared.rev!==delivery.rev||shared.text!==delivery.text)throw Error('conflict')
+ if((shared.seq||0)!==delivery.seq||shared.gen!==delivery.gen||shared.rev!==delivery.rev||shared.text!==delivery.text)throw Error('conflict')
  shared={gen:shared.gen+1,rev:0,text:''}
  }
  writes.config=JSON.stringify({...parts.config,pending44:shared,version:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')})
