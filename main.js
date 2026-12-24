@@ -26,18 +26,23 @@ function scene(i){
 }
 const dot=s=>'<i class="dot s'+s+'"></i>',status=d=>days[d]||[],legend='<div class=legend>'+map([['Completo',3],['Sin registro',0],['Solo AM',1],['Solo PM',2]],([t,n])=>'<span>'+dot(n)+t+'</span>')+'</div>'
 function calendar(big=false){
+ const only=maintenanceOnly(),work=only||big?monthWork32(page>=4):null,micro=big&&page===2?monthWork32(true):null
  let start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  return `<div class="row ${big?'monthBar':''}">${big?labArt():''}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,'+big+')')}${btn('','chevron-right','move(1,'+big+')')}</div></div><div class="week ${big?'big':''}">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],x=>'<b>'+x+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}${map(Array.from({length:count},(_,i)=>i+1),n=>{
- let d=month+'-'+pad(n),r=areaReadings(d),s=dayState(d,r),ts=page>=4?[]:turns.filter(t=>t.day===d),label=['Sin registro','Solo AM','Solo PM','Completo',''][s]
- return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`<small>${label}</small>${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${workCount(d)?'<small>'+workCount(d)+' mant.</small>':''}${page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
- })}</div>${legend}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
+ let d=month+'-'+pad(n),r=areaReadings(d),s=only?work(d):dayState(d,r),ts=only||page>=4?[]:turns.filter(t=>t.day===d),label=only?workLabel32(s):['Sin registro','Solo AM','Solo PM','Completo',''][s]
+ return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`${only?workBadge32(s,'Mant.'):'<small>'+label+'</small>'}${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${only?'':workBadge32(work(d),micro?'Mant. lab':'Mant.')+(micro?workBadge32(micro(d),'Mant. micro'):'')}${!only&&page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
+ })}</div>${only?workLegend32():legend}${big?'':btn('Abrir calendario','expand','expand()','link soft wide')}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b&&page===2)render();else if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
 function openMainCalendar(){if(page>=4)month=today.slice(0,7);go(2)}
-function expand(){modal(page>=4?'Calendario de Microbiología':'Calendario de actividad',calendar(true),true)}
+function expand(){modal(maintenanceOnly()?(page===5?'Mantenimiento · Microbiología':'Mantenimiento · Laboratorio'):page>=4?'Calendario de Microbiología':'Calendario de actividad',calendar(true),true)}
 function detail(d){
+ if(maintenanceOnly()){
+ modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+(d<=today?btn('Seleccionar fecha','calendar-days',"dlg.close();pickWork('"+d+"')",'soft'):'')+(workHistory(d)||'<p>Sin registros de mantenimiento.</p>'))
+ return
+ }
  modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left',page===2?'dlg.close()':'expand()','link')+'<h3>Temperaturas</h3><div class=dayTemps>'+map(period,(p,i)=>{
- let r=areaReadings(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div>'+workHistory(d)+(page>=4?'':'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>')))
+ let r=areaReadings(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div>'+workHistory(d)+(page===2?workHistory(d,true):'')+(page>=4?'':'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>')))
  dlg.classList.add('dayDetail')
 }
 const outside=v=>v.value<v.min||v.value>v.max

@@ -1,4 +1,10 @@
 function withModels(m){
+ if(!m.micro32){
+ const defaults=[['Nevera de reactivos',2,8,1.2],['Nevera de muestras',2,8,1.2],['Humedad relativa',40,60,6.4,'%'],['Incubadora',33,37,0],['Temperatura ambiente',15,25,1.2]]
+ const norm=n=>n.toLowerCase().trim().replace(/^t° /,'temperatura ').replace(/ de /g,' ')
+ for(const [name,min,max,factor,unit='°C'] of defaults)if(!m.sensors.some(s=>norm(s.name)===norm(name)))m.sensors.push({name,min,max,factor,unit})
+ m.micro32=true
+ }
  if(m.catalog28)return m
  const placeholders=['Química','Hematología','Electrolitos','Especiales','Tiras de orina','Hemoglobina glicosilada']
  models28.forEach((model,i)=>{
@@ -30,9 +36,9 @@ function workText(r,n){
  return (outcomes[m]||'Sin registrar')+(r.values?.[n]!=null?' · '+r.values[n]:'')+' · '+r.steps[n]
 }
 function workForm(a,j,steps,old){
- return '<div class=marks28><small>✓ Cumplido · NC No cumplido · FS Fuera de servicio</small>'+map(steps,(s,n)=>{
+ return '<div class=marks28><small>✓ Cumplido · ✕ No cumplido · ⊘ Fuera de servicio</small>'+map(steps,(s,n)=>{
  const numeric=a.model===9&&/McFarland/i.test(s)
- return '<div class=line28><div><span>'+esc(s)+'</span>'+(numeric?'<input aria-label="Resultado '+esc(s)+'" name="value'+n+'" type=number step=any min=0 placeholder="Valor" value="'+esc(old?.values?.[n])+'">':'')+'</div><div class=choices28>'+map(Object.keys(outcomes),code=>'<label title="'+outcomes[code]+'"><input type=radio aria-label="'+outcomes[code]+' · '+esc(s)+'" name=m'+n+' value='+code+' '+(old&&markAt(old,n)===code?'checked':'')+' '+(j.frequency==='De ser necesario'?'':'required')+'><span class="'+code+'">'+(code==='X'?'✓':code)+'</span></label>')+'</div></div>'
+ return '<div class=line28><div><span>'+esc(s)+'</span>'+(numeric?'<input aria-label="Resultado '+esc(s)+'" name="value'+n+'" type=number step=any min=0 placeholder="Valor" value="'+esc(old?.values?.[n])+'">':'')+'</div><div class=choices28>'+map(Object.keys(outcomes),code=>'<label title="'+outcomes[code]+'"><input type=radio aria-label="'+outcomes[code]+' · '+esc(s)+'" name=m'+n+' value='+code+' '+(old&&markAt(old,n)===code?'checked':'')+' '+(j.frequency==='De ser necesario'?'':'required')+'><span class="'+code+'">'+(code==='X'?'✓':code==='NC'?'✕':'⊘')+'</span></label>')+'</div></div>'
  })+'</div>'+map(j.tips||[],s=>'<p class=hint>'+esc(s)+'</p>')+
  '<details '+(old?.issue?'open':'')+'><summary>Novedad y plan de acción</summary><label>Novedad<textarea name=issue>'+esc(old?.issue)+'</textarea></label><label>Actividades a realizar<textarea name=plan>'+esc(old?.plan)+'</textarea></label><div class=pair><label>Fecha fin<input type=date name=finish value="'+esc(old?.finish)+'"></label><label>Estado<input name=progress value="'+esc(old?.progress)+'"></label></div></details>'
 }

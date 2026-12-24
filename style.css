@@ -325,3 +325,14 @@ button.unit30:hover,button.unit30:focus-visible{border-color:#79a9e9;box-shadow:
 @media(max-width:345px){.grid30{grid-template-columns:1fr}}
 html:has(dialog[open]),body:has(dialog[open]){overflow:hidden!important;overscroll-behavior:none}
 dialog[open]{overscroll-behavior:contain;max-height:92dvh;overflow-y:auto}
+.unit30 .chips30{margin-top:auto;padding:0;align-items:center}
+.unit30 .state30{margin-top:0}
+.unit30 .chips30 span{display:grid;place-items:center;min-width:25px;height:25px;font-size:12px;padding:3px 6px}
+.workHead .legend30{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:14px}
+.legend30 span{display:flex;gap:6px;align-items:center;font-size:13px;color:#405672}
+.legend30 b{background:#e9f1ff;color:#174a9a;min-width:28px;text-align:center;padding:4px;border-radius:8px}
+.choices28 label span{font-size:18px}
+.dot.s5{background:#eea229}
+.big small.m32s5{color:#874400;background:#fff0cf}
+.big small.m32s3{color:#166341;background:#dbf6e6}
+.big small.m32s0{color:#85374a;background:#fbecef}

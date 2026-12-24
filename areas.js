@@ -21,9 +21,9 @@ function workRows(micro,d=''){
  }).sort((a,b)=>b.r.time.localeCompare(a.r.time))
 }
 function workCount(d){return workRows(page>=4,d).length}
-function workHistory(d){
- const rows=workRows(page>=4,d)
- return rows.length?'<h3>Mantenimientos realizados</h3>'+map(rows,({r,unit,job})=>`<article class=workLog><b>${esc(unit.name)} · ${esc(job.name)}</b><small>${esc(r.time)} · ${esc(r.who)} · ${esc(job.frequency)}</small>${map(r.steps,(_,n)=>'<p>'+esc(workText(r,n))+'</p>')}${esc(r.note)} ${esc([r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))}</article>`):''
+function workHistory(d,micro=page>=4){
+ const rows=workRows(micro,d)
+ return rows.length?'<h3>Mantenimientos · '+(micro?'Microbiología':'Laboratorio')+'</h3>'+map(rows,({r,unit,job})=>`<article class=workLog><b>${esc(unit.name)} · ${esc(job.name)}</b><small>${esc(r.time)} · ${esc(r.who)} · ${esc(job.frequency)}</small>${map(r.steps,(_,n)=>'<p>'+esc(workText(r,n))+'</p>')}${esc(r.note)} ${esc([r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))}</article>`):''
 }
 function renderArea(){
  const micro=page>=4,temp=page===4
@@ -59,16 +59,16 @@ function periods29(d,j){
  const rows=[],add=(a,b,label)=>rows.push({from:prefix+pad(a),to:prefix+pad(b),label:label||a+'–'+b})
  if(j.frequency==='De ser necesario')return []
  if(j.days===1){
- for(let i=start(n);i<=finish(n);i++)add(i,i,['D','L','M','X','J','V','S'][new Date(y,m-1,i).getDay()]+' '+i)
+ for(let i=start(n);i<=finish(n);i++)add(i,i,['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'][new Date(y,m-1,i).getDay()]+' '+i)
  }else if(j.days===7){
- for(let i=1;i<=end;i=finish(i)+1)add(i,finish(i))
+ for(let i=1;i<=end;i=finish(i)+1)add(i,finish(i),'Semana '+(rows.length+1)+' · '+i+'–'+finish(i))
  }else if([14,15].includes(j.days)){
- add(1,15);add(16,end)
+ add(1,15,'1.ª quincena · 1–15');add(16,end,'2.ª quincena · 16–'+end)
  }else if([30,90,365].includes(j.days)){
  const step=j.days===30?1:j.days===90?3:12
  for(let i=1;i<=12;i+=step){
  const last=i+step-1
- rows.push({from:y+'-'+pad(i)+'-01',to:y+'-'+pad(last)+'-'+new Date(y,last,0).getDate(),label:step===1?'Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic'.split(' ')[i-1]:step===3?'T'+((i+2)/3):String(y)})
+ rows.push({from:y+'-'+pad(i)+'-01',to:y+'-'+pad(last)+'-'+new Date(y,last,0).getDate(),label:step===1?'Enero Febrero Marzo Abril Mayo Junio Julio Agosto Septiembre Octubre Noviembre Diciembre'.split(' ')[i-1]:step===3?((i+2)/3)+'.º trimestre':String(y)})
  }
  }else{
  const span=j.days*86400000,t=Date.parse(d),a=Math.floor(t/span)*span
@@ -85,7 +85,7 @@ function workProgress(d,j,records){
  const state=ok?'ok':rs.some(x=>x.r.marks.includes('NC'))?'nc':rs.length?'fs':from>today?'future':to<today?'miss':'open'
  if(active)due=!ok
  const hint=from+' / '+to+' · '+({ok:'Cumplido',nc:'No cumplido',fs:'Fuera de servicio',future:'Próximo',miss:'Sin registro',open:'Pendiente'})[state]
- return '<span class="'+state+(active?' current':'')+'" title="'+hint+'" aria-label="'+hint+'">'+label+' '+({ok:'✓',nc:'NC',fs:'FS',future:'',miss:'–',open:'○'})[state]+'</span>'
+ return '<span class="'+state+(active?' current':'')+'" title="'+hint+'" aria-label="'+hint+'">'+label+' '+({ok:'✓',nc:'✕',fs:'⊘',future:'',miss:'▧',open:'◷'})[state]+'</span>'
  })
  return {due,html:html?'<div class=track29>'+html+'</div>':''}
 }
@@ -136,17 +136,17 @@ function maintenance(micro){
  const chips=map([...badges],([f,missing])=>{
  const label=({Diario:'D',Diaria:'D',Semanal:'S',Quincenal:'Q',Mensual:'M',Trimestral:'T',Anual:'A','De ser necesario':'S/N'})[f]||f.slice(0,3)
  const optional=f==='De ser necesario',hint=esc(f+(optional?'':missing?' pendiente':' cumplido'))
- return `<span class="${optional?'optional30':missing?'need30':'good30'}" title="${hint}" aria-label="${hint}">${esc(label)}${missing?' •':optional?'':' ✓'}</span>`
+ return `<span class="${optional?'optional30':missing?'need30':'good30'}" title="${hint}" aria-label="${hint}">${esc(label)}</span>`
  })
  return `<button type=button id="unit30-${i}" class="unit30" onclick="show30(${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
  })
- return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>NC No cumplido</span><span class=fs>FS Fuera de servicio</span><span class=miss>– Sin registro</span><span class=open>○ Pendiente</span></div>':'<small class="legend30">D Diario · S Semanal · Q Quincenal · M Mensual · T Trimestral · A Anual · S/N Según necesidad</small>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
+ return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>✕ No cumplido</span><span class=fs>⊘ Fuera de servicio</span><span class=miss>▧ Sin registro</span><span class=open>◷ Pendiente</span></div>':'<div class="legend30">'+map(['D Diario','S Semanal','Q Quincenal','M Mensual','T Trimestral','A Anual','S/N Según necesidad'],v=>'<span><b>'+v.split(' ')[0]+'</b>'+v.slice(v.indexOf(' ')+1)+'</span>')+'</div>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
 }
 function logWork(i,k,key=''){
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
- const selected=key?key.slice(0,10):workDate()
+ let selected=key?key.slice(0,10):workDate()
  const back=()=>areaRecords(key.slice(0,10))
- modal(esc(a.name),`<form><h3>${esc(j.name)}</h3><b>${esc(format(selected,{dateStyle:"full"}))}</b><p>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</p>
+ modal(esc(a.name),`<form><h3>${esc(j.name)}</h3>${old?esc(format(selected,{dateStyle:'full'})):'<label>Fecha de mantenimiento<input required name=workDay32 type=date min="1900-01-01" max="'+today+'" value="'+selected+'"></label>'}<p>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</p>
  <label>Responsable<select name=who required>${areaPeople(a.micro,old?.who,true)}</select></label>
  ${!db.people.some(p=>workAllowed(p,a.micro))?'<p>Habilita responsables en Configuración → Mantenimiento → '+(a.micro?'Microbiología':'Laboratorio')+'.</p>':''}
  ${workForm(a,j,steps,old)}
@@ -155,12 +155,14 @@ function logWork(i,k,key=''){
  const f=$('dialog form')
  f.onsubmit=e=>{
  e.preventDefault()
+ if(!old)selected=f.workDay32.value
  const id=key||selected+'_m'+i+'_'+k
  if(!old&&db.extra[id])return alert('Esta rutina ya se registró en esa fecha.')
  const marks=steps.map((_,n)=>f.elements['m'+n].value)
  if(!marks.some(Boolean))return alert('Marca al menos una actividad.')
  const values=steps.map((_,n)=>{const v=f.elements['value'+n];return v&&v.value!==''&&marks[n]==='X'?Number(v.value):null})
  if(steps.some((_,n)=>f.elements['value'+n]&&marks[n]==='X'&&values[n]===null))return alert('Falta el valor obtenido de DensiChek.')
+ if(!old){workDates[page]=selected;month=selected.slice(0,7)}
  db.extra[id]={marks,values,issue:f.issue.value.trim(),plan:f.plan.value.trim(),finish:f.finish.value,progress:f.progress.value.trim(),savedAt:stamp(),time:old?.time||(selected===today?stamp():selected),steps:[...steps],who:f.who.value,note:f.note.value.trim(),whoRetired:!!old?.whoRetired&&f.who.value===old.who}
  persist(old?back:null)
  }
@@ -360,3 +362,32 @@ document.addEventListener('click',event=>{
  delete focus30[5]
  }
 },true)
+function maintenanceOnly(){return page===3||page===5}
+function monthWork32(micro){
+ const groups=new Map(),dates=new Set()
+ for(const {a,j,key,r} of workRows(micro)){
+ const id=a+'_'+j,d=key.slice(0,10)
+ if(!groups.has(id))groups.set(id,[])
+ groups.get(id).push({d,ok:!r.marks||r.marks.every(v=>v==='X')})
+ dates.add(d)
+ }
+ return d=>{
+ if(d>today)return 4
+ let total=0,ok=0
+ db.modules.assets.forEach((a,i)=>{
+ if(a.micro!==micro||a.removed)return
+ a.jobs.forEach((j,k)=>{
+ if(j.removed||j.frequency==='De ser necesario')return
+ const list=groups.get(i+'_'+k)||[]
+ const range=j.days===1?{from:d,to:d}:periods29(d,j).find(v=>v.from<=d&&v.to>=d)
+ if(!range||range.to!==d&&!list.some(v=>v.d===d))return
+ total++
+ if(list.some(v=>v.d>=range.from&&v.d<=d&&v.ok))ok++
+ })
+ })
+ return total&&ok===total?3:dates.has(d)||ok?5:0
+ }
+}
+function workLabel32(n){return n===3?'Completo':n===5?'Parcial':n===0?'Sin registro':''}
+function workBadge32(s,name){return s===4?'':'<small class="m32s'+s+'">'+name+' · '+workLabel32(s)+'</small>'}
+function workLegend32(){return '<div class=legend>'+map([3,5,0],s=>'<span>'+dot(s)+workLabel32(s)+'</span>')+'</div>'}
