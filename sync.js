@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab43'
+ script.src='main.js?v=lab44'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -93,6 +93,108 @@ async function boot(){
 
  const store=initializeFirestore(app,{experimentalAutoDetectLongPolling:true})
 const records=collection(store,'labturno',room,'registros')
+// Only the pending text is shared. Generation changes atomically with a delivery.
+const draftRef=doc(records,'config')
+const cacheKey='labturno.unsentPending44'
+function draftFrom(content){
+ const value=content&&JSON.parse(content).pending44
+ return value&&typeof value.text==='string'&&Number.isSafeInteger(value.rev)&&Number.isSafeInteger(value.gen)?value:{text:'',rev:0,gen:0}
+}
+let baseDraft,localText,conflict,request,timer,offline=false,cacheOK=true,firstEdit=0
+function paintDraft(){
+ window.drawPending44?.(localText,conflict,offline?(cacheOK?'Guardado en este equipo · Reintentando':'Sin sincronizar · No cierres la pestaña'):request||localText!==baseDraft.text?'Sincronizando pendientes…':localText?'✓ Pendientes sincronizados':'')
+}
+function backupDraft(){
+ try{
+ if(localText===baseDraft.text&&!conflict)localStorage.removeItem(cacheKey)
+ else localStorage.setItem(cacheKey,JSON.stringify({gen:baseDraft.gen,rev:baseDraft.rev,text:localText}))
+ cacheOK=true
+ }catch{cacheOK=false}
+}
+function incomingDraft(content){
+ const next=draftFrom(content)
+ if(!baseDraft){
+ baseDraft=next
+ localText=next.text
+ let copy
+ try{copy=JSON.parse(localStorage.getItem(cacheKey))}catch{}
+ if(copy&&copy.gen===next.gen&&typeof copy.text==='string'&&copy.text!==next.text){
+ localText=copy.text
+ if(copy.rev!==next.rev)conflict=next
+ else scheduleDraft(100)
+ }else if(copy)backupDraft()
+ }else if(next.gen>baseDraft.gen){
+ clearTimeout(timer)
+ baseDraft=next;localText=next.text;conflict=null;offline=false
+ backupDraft()
+ window.resetPending44?.()
+ }else if(next.gen===baseDraft.gen&&next.rev>baseDraft.rev){
+ if(next.text===localText||localText===baseDraft.text&&!conflict){
+ baseDraft=next;localText=next.text;conflict=null;offline=false
+ }else if(next.id===request?.id){
+ baseDraft=next
+ }else conflict=next
+ backupDraft()
+ }
+ paintDraft()
+}
+function scheduleDraft(delay=450){
+ clearTimeout(timer)
+ timer=setTimeout(pushDraft,delay)
+}
+async function pushDraft(){
+ clearTimeout(timer)
+ if(request)return request.promise
+ if(!baseDraft||conflict||localText===baseDraft.text)return
+ firstEdit=0
+ const prev=baseDraft,next={gen:prev.gen,rev:prev.rev+1,text:localText,id:crypto.randomUUID()}
+ const task=request={id:next.id}
+ paintDraft()
+ task.promise=runTransaction(store,async tx=>{
+ const raw=(await tx.get(draftRef)).data()?.content
+ const current=draftFrom(raw)
+ if(current.gen!==prev.gen||current.rev!==prev.rev)return raw
+ const config=raw?JSON.parse(raw):window.initialConfig
+ if(!config)throw Error('not-ready')
+ const content=JSON.stringify({...config,pending44:next})
+ tx.set(draftRef,{content,saved:serverTimestamp()})
+ return content
+ }).then(content=>{
+ offline=false
+ if(baseDraft.gen===prev.gen)incomingDraft(content)
+ }).catch(()=>{offline=true}).finally(()=>{
+ request=null
+ if(!conflict&&localText!==baseDraft.text)scheduleDraft(offline?5000:100)
+ paintDraft()
+ })
+ return task.promise
+}
+window.editPending44=text=>{
+ if(!baseDraft||localText===text)return
+ localText=text
+ firstEdit||=performance.now()
+ backupDraft();scheduleDraft(Math.min(550,Math.max(0,1800-performance.now()+firstEdit)));paintDraft()
+}
+window.resolvePending44=useMine=>{
+ if(!conflict)return
+ baseDraft=conflict;conflict=null;offline=false
+ if(!useMine)localText=baseDraft.text
+ backupDraft();paintDraft();pushDraft()
+}
+window.restoreLegacy44=text=>{
+ if(text&&!baseDraft.rev&&!baseDraft.gen&&!localText)window.editPending44(text)
+}
+window.refreshPending44=paintDraft
+window.readyPending44=async text=>{
+ if(!baseDraft||conflict||text!==localText)return false
+ const gen=baseDraft.gen
+ await pushDraft()
+ if(!offline&&!conflict&&localText!==baseDraft.text)await pushDraft()
+ return !conflict&&baseDraft.gen===gen&&text===localText&&text===baseDraft.text&&!request
+}
+addEventListener('pagehide',()=>{pushDraft()})
+addEventListener('online',()=>{pushDraft()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushDraft()})
 const main=document.querySelector('main')
 const bar=document.querySelector('#net')
 function status(message,color='#236342'){if(info.isConnected&&color==='#aa3131')info.textContent=message;bar.textContent=message;bar.style.color=color}
@@ -105,7 +207,17 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  status('● Sincronizado · Laboratorio')
  if(busy){pending=snap;return}
  const incoming=Object.fromEntries(snap.docs.map(item=>[item.id,item.data().content]))
+ if(loaded&&original.config&&incoming.config&&Object.keys(original).length===Object.keys(incoming).length&&Object.keys(incoming).every(k=>k==='config'||incoming[k]===original[k])){
+ const previous=JSON.parse(original.config),next=JSON.parse(incoming.config)
+ delete previous.pending44;delete next.pending44
+ if(same(previous,next)){
+ incomingDraft(incoming.config)
+ original=incoming;revision=JSON.stringify(incoming)
+ return
+ }
+ }
  const result=unpack(incoming)
+ incomingDraft(incoming.config)
  const version=JSON.stringify(incoming)
  if(loaded){
  if(version===revision)return
@@ -122,6 +234,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(day!==new Date(window.serverMillis()-18000000).toISOString().slice(0,10))return location.reload()
  busy=true;status("Guardando…")
  document.body.inert=true
+ const delivery=window.isDelivery44?.()?baseDraft:null
  const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash,modules:data.modules}}
  function month(d){return parts[d.slice(0,7)]??={days:{},turns:[]}}
  for(const [d,rs] of Object.entries(data.days))month(d).days[d]=rs
@@ -152,7 +265,12 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  writes[key]=JSON.stringify(value)
  }
  if(window.checkPendingDelivery?.(unpack({...result,...writes})))throw Error("conflict")
- writes.config=JSON.stringify({...parts.config,version:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')})
+ let shared=draftFrom(head)
+ if(delivery){
+ if(shared.gen!==delivery.gen||shared.rev!==delivery.rev||shared.text!==delivery.text)throw Error('conflict')
+ shared={gen:shared.gen+1,rev:0,text:''}
+ }
+ writes.config=JSON.stringify({...parts.config,pending44:shared,version:Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-')})
  for(const [key,content] of Object.entries(writes)){
  tx.set(doc(records,key),{content,saved:serverTimestamp()})
  result[key]=content
@@ -160,6 +278,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  return result
  })
  original=committed
+ incomingDraft(committed.config)
  revision=JSON.stringify(Object.fromEntries(Object.keys(original).sort().map(k=>[k,original[k]])))
  window.applyRemote(unpack(original),true)
  document.body.inert=false

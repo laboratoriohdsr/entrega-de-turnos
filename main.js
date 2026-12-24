@@ -417,7 +417,11 @@ function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}<div class=actions42>${btn('Editar entrega','pencil','correctDelivery42()','link')}${btn('Agregar nota a la entrega','plus','addNote()','link')}</div><form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option>${shiftOptions34(t.shift,true)}<option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift required>${shiftOptions34()}</select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary onclick="return checkDelivery34(this.form)">Entregar turno</button>${missing}</div></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift required>${shiftOptions34()}</select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}
+ <small id=pendingStatus44 role=status hidden></small>
+ <div id=pendingConflict44 hidden><b>Otro equipo también escribió pendientes.</b><p>Tu texto sigue en el cuadro. Revisa la versión compartida antes de elegir.</p><pre></pre>
+ ${btn('Usar versión compartida','download','resolvePending44(false)','soft')}
+ ${btn('Compartir mi texto','check','resolvePending44(true)','primary')}</div></div><div class=turnActions><button class=primary onclick="return checkDelivery34(this.form)">Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  const base=el.form.hasAttribute('data-correct')?turns.at(-2):last()
@@ -483,7 +487,7 @@ function clearDelivery34(){
 }
 function writeDelivery34(){
  draftOwner34=draftContext34()
- try{sessionStorage.setItem(draftKey34,JSON.stringify({owner:draftOwner34,fields:turnDraft,groups:[...extras]}))}catch{}
+ try{sessionStorage.setItem(draftKey34,JSON.stringify({owner:draftOwner34,fields:turnDraft,shared44:true,groups:[...extras]}))}catch{}
 }
 function loadDelivery34(){
  try{
@@ -491,6 +495,7 @@ function loadDelivery34(){
  if(!data)return
  if(data.owner!==draftContext34())return clearDelivery34()
  turnDraft=data.fields;draftOwner34=data.owner
+ if(!data.shared44&&turnDraft.some(([k,v])=>k==='pending'&&v==='Sí'))window.restoreLegacy44?.(turnDraft.find(([k])=>k==='note')?.[1])
  data.groups.forEach(i=>extras.add(i))
  }catch{clearDelivery34()}
 }
@@ -522,12 +527,22 @@ function openWork34(){
  delete focus30[3]
  go(3)
 }
-function deliver(f){
+async function deliver(f){
  if(!checkDelivery34(f))return
  if(!f.note.disabled&&!bulletList(f.note.value)){
  f.note.setCustomValidity('Escribe al menos un pendiente o selecciona No.')
  f.note.reportValidity()
  return
+ }
+ if(window.readyPending44){
+ if(delivering34||f.dataset.sending)return
+ f.dataset.sending='1'
+ const text=f.note.disabled?'':f.note.value
+ const ready=await window.readyPending44(text)
+ delete f.dataset.sending
+ if(!f.isConnected)return
+ if(!ready||text!==(f.note.disabled?'':f.note.value))return alert('Revisa los pendientes y espera a que se sincronicen antes de entregar.')
+ if(!f.reportValidity()||!checkDelivery34(f))return
  }
  rememberTurn(true);delivering34=true;
  let stock=groups.map((g,i)=>+f['b'+i].value),changes=[]
@@ -538,6 +553,44 @@ function addNote(){modal('Agregar nota','<form onsubmit="event.preventDefault();
 function receive(f){if(f.what.value==='No recibí nada'&&!confirm('Se registrará que no recibiste nada y se habilitará la próxima entrega. ¿Continuar?'))return;turnDraft=[];Object.assign(last(),{by:f.by.value,what:[f.what.value,f.comments.value.trim()].filter(Boolean).join(" · "),received:stamp()});persist()}
 let turnDraft=[]
 loadDelivery34()
+window.isDelivery44=()=>delivering34
+window.resetPending44=()=>{
+ if(delivering34)return
+ if(draftOwner34)clearDelivery34()
+ if(page===1&&$('.handover form')?.shift){
+ dirty=false;window.dirtyLocal=false
+ if(dlg.open&&dlg.querySelector('.gate34'))dlg.close()
+ }
+}
+window.drawPending44=(text,conflict,status)=>{
+ const f=$('main .handover form')
+ if(!f?.shift)return
+ const label=$('#pendingStatus44')
+ label.textContent=status
+ label.hidden=!status
+ const panel=$('#pendingConflict44')
+ panel.hidden=!conflict
+ if(conflict)panel.querySelector('pre').textContent=conflict.text||'(Sin pendientes)'
+ if(f.note.value!==text){
+ f.note.value=text
+ if(!text&&f.pending.value==='Sí')f.pending.value=''
+ }
+ if(text&&f.pending.value!=='Sí')f.pending.value='Sí'
+ togglePending(f.pending)
+}
+document.addEventListener('input',e=>{
+ const f=e.target.form
+ if(!f?.shift||!f.closest('main .handover')||!f.note)return
+ if(e.target===f.note)window.editPending44?.(f.note.value)
+ if(e.target===f.pending&&f.pending.value!=='Sí'&&f.note.value){
+ if(f.pending.value==='No'&&confirm('¿Borrar el borrador de pendientes en todos los equipos?')){
+ f.note.value=''
+ window.editPending44?.('')
+ }else f.pending.value='Sí'
+ togglePending(f.pending)
+ }
+})
+
 function rememberTurn(force=false){
  const f=$('main .handover form')
  if(page!==1||!f||(!force&&!dirty&&!turnDraft.length))return
@@ -574,7 +627,7 @@ function render(){
  $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page&&draftOwner34)showReturn34()
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
- tickClock();restoreTurn();watchMarkers($('main'));icons()
+ tickClock();restoreTurn();window.refreshPending44?.();watchMarkers($('main'));icons()
 }
 let chartMonth=month
 render()

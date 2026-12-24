@@ -400,3 +400,7 @@ header{color-scheme:only light;color:#172945}
  .shifts34{grid-template-columns:minmax(0,1fr) 37px 35px 35px 62px;gap:2px;font-size:10px}
  .shifts34 input:first-child{padding:9px 5px;font-size:13px}
 }
+#pendingStatus44,#pendingConflict44{grid-column:1/-1;width:100%;font-weight:500;font-size:12px;line-height:1.5;color:#315c81}
+#pendingConflict44{background:#fff0da;color:#753d11;padding:12px;border-radius:14px}
+#pendingConflict44 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;background:white;border-radius:8px;padding:10px}
+#pendingConflict44 button{font-size:12px;margin-top:5px}
