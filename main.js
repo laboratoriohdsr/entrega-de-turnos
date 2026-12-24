@@ -616,7 +616,7 @@ function restoreTurn(){
  if(el&&!el.disabled){el.value=value;el.oninput?.();el.onchange?.()}
  }
 }
-function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;try{localStorage.setItem('labturno.page',String(i))}catch{}render()}
+function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;try{localStorage.setItem('labturno.page',String(i))}catch{}render();window.retryRemote47?.()}
 function render(){
  if(draftOwner34&&draftOwner34!==draftContext34())clearDelivery34()
  $('nav').innerHTML=map([2,1,0,3,4],i=>btn(['Temperaturas','Turnos','Calendario','Mantenimientos','Microbiología'][i],['thermometer','clipboard-check','calendar-days','wrench','microscope'][i],i===2?'openMainCalendar()':'go('+i+')',i===page||i===4&&page===5?'active':''))+btn('','settings-2','settings()')
@@ -658,6 +658,14 @@ dlg.addEventListener('cancel',e=>{if(dlg.dataset.config)e.preventDefault()})
 window.initialConfig=JSON.parse(JSON.stringify({eq,audit:db.audit,people:db.people,passHash:db.passHash,modules:db.modules}))
 window.applyRemote=(data,committed=false)=>{
  if(!data.eq)return false
+ // A confirmed handover replaces the previous form even if it was touched.
+ const awaiting=t=>!!t&&!t.by&&!t.closedAt
+ const next=data.turns.at(-1)
+ const transition=awaiting(next)!==awaiting(last())||data.turns.length!==turns.length||next?.time!==last()?.time||next?.day!==last()?.day
+ if(!committed&&page===1&&transition&&!dlg.open){
+ clearDelivery34()
+ dirty=false;window.dirtyLocal=false
+ }
  const editing=dirty||dlg.open
  if(editing&&!committed){
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b)

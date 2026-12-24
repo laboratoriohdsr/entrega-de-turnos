@@ -21,7 +21,8 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab45'
+ script.src='main.js?v=lab47'
+ script.onload=()=>window.retryRemote47?.()
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -201,11 +202,19 @@ function status(message,color='#236342'){if(info.isConnected&&color==='#aa3131')
 status('Conectando con el laboratorio…')
 const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebase… Comprueba internet.','#a55a00')},10000)
  let loaded=false,busy=false,revision='',original={},pending=null
+ let deferred=null
+ window.retryRemote47=()=>{
+ if(!deferred||busy)return
+ const snap=deferred
+ update(snap).catch(()=>{main.inert=true;status('No se pudo actualizar. Recarga la página.','#aa3131')})
+ }
+ document.addEventListener('close',window.retryRemote47,true)
  async function update(snap){
  if(snap.metadata.hasPendingWrites)return
  if(snap.metadata.fromCache){status('Reconectando… No guardes hasta recuperar la conexión.','#a55a00');return}
  status('● Sincronizado · Laboratorio')
  if(busy){pending=snap;return}
+ deferred=null
  const incoming=Object.fromEntries(snap.docs.map(item=>[item.id,item.data().content]))
  if(loaded&&original.config&&incoming.config&&Object.keys(original).length===Object.keys(incoming).length&&Object.keys(incoming).every(k=>k==='config'||incoming[k]===original[k])){
  const previous=JSON.parse(original.config),next=JSON.parse(incoming.config)
@@ -223,7 +232,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(version===revision)return
  if(window.applyRemote?.(result)){
  original=incoming;revision=version
- }
+ }else deferred=snap
  return
  }
  original=incoming
@@ -277,6 +286,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  }
  return result
  })
+ if(deferred){pending=deferred;deferred=null}
  original=committed
  incomingDraft(committed.config)
  revision=JSON.stringify(Object.fromEntries(Object.keys(original).sort().map(k=>[k,original[k]])))
