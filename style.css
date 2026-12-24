@@ -372,15 +372,10 @@ dialog[open]{overscroll-behavior:contain;max-height:92dvh;overflow-y:auto}
 
 /* El contraste con el fondo del banner también se adapta a temas forzados. */
 .bar>img{filter:url(#hospitalInk);mix-blend-mode:difference}
-@media(prefers-color-scheme:dark){
- header{background:#101b2b;border-bottom-color:#283851;color:#f6f9ff}
- header .microflora{background:linear-gradient(110deg,#142238,#101b2b 47%,#10272d)}
- header .microflora .micro{color:#83cfff}
- header strong span{color:#89baff}
- header nav button{background:transparent;color:#d6e3f6}
- header nav button.active{background:#233f65;color:#b8d8ff}
-}
-@media(prefers-color-scheme:dark){.bar>img{mix-blend-mode:normal}}
+header{color-scheme:only light;color:#172945}
+.locked40 .choices28 label:not(:has(:checked)){display:none}
+.locked40 .choices28 input{cursor:default}
+.locked40 .choices28 label:has(:checked){flex:none;width:38px}
 .track29 button:not(:disabled):hover{outline:2px solid #6495d5}
 .track29 button:disabled{cursor:default;opacity:.65}
 .items38>div{display:grid;grid-template-columns:165px 1fr;align-items:start;gap:4px 12px;padding:13px 0;border-bottom:1px solid #e4eaf3;line-height:1.45}

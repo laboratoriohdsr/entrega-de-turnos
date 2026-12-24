@@ -195,6 +195,7 @@ function logWork(i,k,key='',quick=false,initial=workDate()){
  }
  const a=db.modules.assets[i],j=a.jobs[k],old=db.extra[key],steps=old?.steps||j.steps
 
+ if(quick&&old&&!pending38(old))return routines36()
  const back=()=>areaRecords(key.slice(0,10))
  modal(esc(a.name),`<form><h3>${esc(j.name)}</h3>${old?esc(format(selected,{dateStyle:'full'})):'<label>Fecha de mantenimiento<input required name=workDay32 type=date min="1900-01-01" max="'+today+'" value="'+selected+'"></label>'}<p>${esc(j.frequency)}${j.frequency==='De ser necesario'||['Mensual','Trimestral','Anual'].includes(j.frequency)?'':' · Cada '+j.days+' día(s)'}</p>
  ${old?'<p class=hint>Responsable principal · '+esc(old.who)+'</p>':''}
@@ -210,6 +211,15 @@ function logWork(i,k,key='',quick=false,initial=workDate()){
  dlg.scrollTop=0
  }
  const f=$('dialog form')
+ if(quick&&old){
+ f.querySelectorAll('.line28').forEach((line,n)=>{
+ if(!markAt(old,n))return
+ line.querySelectorAll('input').forEach(el=>el.disabled=true)
+ line.classList.add('locked40')
+ })
+ for(const field of ['note','issue','plan','finish','progress'])if(old[field])f.elements[field].readOnly=true
+ f.querySelector('button.primary').textContent='Guardar puntos pendientes'
+ }
  const showCount=()=>{
  const left=steps.filter((_,n)=>!f.elements['m'+n].value).length
  $('#count38').textContent=left?left+' de '+steps.length+' sin marcar':'Todos los puntos tienen respuesta'
@@ -229,9 +239,10 @@ function logWork(i,k,key='',quick=false,initial=workDate()){
  if(!old)selected=f.workDay32.value
  const id=key||selected+'_m'+i+'_'+k
  if(!old&&db.extra[id])return alert('Esta rutina ya se registró en esa fecha.')
- const marks=steps.map((_,n)=>f.elements['m'+n].value)
+ const marks=steps.map((_,n)=>quick&&old&&markAt(old,n)||f.elements['m'+n].value)
+ if(quick&&old&&!marks.some((m,n)=>m&&!markAt(old,n)))return alert('Marca al menos un punto pendiente.')
  if(!marks.some(Boolean))return alert('Marca al menos una actividad.')
- const values=steps.map((_,n)=>{const v=f.elements['value'+n];return v&&v.value!==''&&marks[n]==='X'?Number(v.value):null})
+ const values=steps.map((_,n)=>{if(quick&&old&&markAt(old,n))return old.values?.[n]??null;const v=f.elements['value'+n];return v&&v.value!==''&&marks[n]==='X'?Number(v.value):null})
  if(steps.some((_,n)=>f.elements['value'+n]&&marks[n]==='X'&&values[n]===null))return alert('Falta el valor obtenido de DensiChek.')
  if(!admin&&!quick){workDates[page]=selected;month=selected.slice(0,7)}
  const owners=marks.map((mark,n)=>{

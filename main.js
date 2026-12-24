@@ -31,7 +31,7 @@ function routines36(){
  const {total,filled,list,points,answered}=workTotals35(today,db.extra,micro)
  const rows=done=>map(list.filter(x=>!!x.key===done),({i,k,key,left})=>{
  const a=db.modules.assets[i],j=a.jobs[k],r=db.extra[key],current=db.extra[today+'_m'+i+'_'+k]
- return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${left?'<small>'+left+' sin responder</small>':''}${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r&&!current?'<span class=done>Registrada</span>':btn(current?(pending38(current)?'Completar · '+pending38(current):'Editar'):'Registrar',current?'pencil':'check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
+ return `<div class=item36><div><b>${esc(a.name)}</b><small>${esc(j.name)}</small>${left?'<small>'+left+' sin responder</small>':''}${r?'<small>'+esc(key.slice(0,10))+' · '+esc(r.who)+'</small>':''}</div>${r?'<span class=done>✓ Completa</span>':btn(current?'Completar · '+left:'Registrar','check',"logWork("+i+","+k+",'',true)",'primary')}</div>`
  })
  modal('Mantenimientos de hoy',`<div id=list36><p>${micro?'Microbiología':'Laboratorio'} · ${esc(format(today,{day:'numeric',month:'long'}))}</p>
  <h3>${answered} de ${points} puntos respondidos</h3><small>${filled} de ${total} rutinas completas</small>
