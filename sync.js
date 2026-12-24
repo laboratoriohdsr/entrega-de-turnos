@@ -2,10 +2,26 @@ import {app} from './firebase-config.js'
 import {initializeFirestore,collection,doc,runTransaction,serverTimestamp,onSnapshot} from 'firebase/firestore'
 
 const info=document.querySelector('#info')
+let anchor,refreshing=false
+window.serverMillis=()=>anchor?anchor.epoch+performance.now()-anchor.tick:null
+async function syncTime(){
+ if(refreshing)return
+ refreshing=true
+ try{
+ const start=performance.now()
+ const res=await fetch('mark.svg?time='+crypto.randomUUID(),{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(6500)})
+ const end=performance.now(),epoch=Date.parse(res.headers.get('date'))
+ if(res.ok&&Number.isFinite(epoch)&&Number.isFinite(Number(res.headers.get("age")||0)))anchor={epoch:epoch+500+1000*Number(res.headers.get('age')||0),tick:(start+end)/2}
+ }catch{}finally{refreshing=false}
+}
+const firstClock=syncTime()
+setInterval(syncTime,300000)
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTime()})
+window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab24'
+ script.src='main.js?v=lab25'
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
 }
@@ -89,7 +105,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  window.initial=result.eq?JSON.stringify(result):null
  window.saveRemote=async(data,day)=>{
  if(busy)return
- if(day!==new Date(Date.now()-18000000).toISOString().slice(0,10))return location.reload()
+ if(day!==new Date(window.serverMillis()-18000000).toISOString().slice(0,10))return location.reload()
  busy=true;status("Guardando…")
  document.body.inert=true
  const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash}}
@@ -139,6 +155,12 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  location.reload()
  }
 
+ await firstClock
+ while(!anchor){
+ info.textContent='Esperando la hora del servidor. Comprueba tu conexión.'
+ await new Promise(resolve=>setTimeout(resolve,4000))
+ await syncTime()
+ }
  startApp()
  }
  const listen=()=>onSnapshot(records,{includeMetadataChanges:true},snap=>update(snap).catch(()=>{main.inert=true;status('Hay un registro no válido. Se detuvo el guardado para proteger los datos.','#aa3131')}),err=>{

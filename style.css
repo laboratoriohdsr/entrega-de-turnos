@@ -222,3 +222,29 @@ header{position:relative;isolation:isolate}
 .blood a{color:#475e7e;text-decoration:none}
 .blood a span{display:inline-block;color:#205ac0;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .blood a:hover span{color:#143c84}
+#colClock{display:flex;gap:5px;align-items:center;margin-top:7px;color:#2f5684}
+#colClock>span{font-size:12px;font-weight:600;margin-right:3px}
+#colClock em{font:bold 18px Inter;font-style:normal}
+.flip{width:39px;height:34px;position:relative;perspective:140px;box-shadow:0 2px 3px #16386826;border-radius:8px}
+.flip>*{position:absolute;inset:0;background:linear-gradient(#26569c 50%,#3268ba 50%);color:white;font:650 21px/34px Inter;text-decoration:none;text-align:center;font-variant-numeric:tabular-nums;border-radius:inherit}
+.flip:last-child>*{background:linear-gradient(#d6e7ff 50%,#e4efff 50%);color:#245493}
+.flip:after{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#14355d35}
+.flip i,.flip u{display:none}
+@media(prefers-reduced-motion:no-preference){
+ .flip i,.flip u{display:block;backface-visibility:hidden}
+ .flip i{clip-path:inset(0 0 50%);animation:foldTop .2s ease-in forwards}
+ .flip u{clip-path:inset(50% 0 0);animation:foldBottom .2s .2s ease-out both}
+ @keyframes foldTop{to{transform:rotateX(-90deg)}}
+ @keyframes foldBottom{from{transform:rotateX(90deg)}to{transform:rotateX(0)}}
+}
+dialog.dayDetail{width:min(940px,96%)}
+.dayDetail .report{border:1px solid #dce5f2;border-radius:18px;padding:12px 18px;margin:14px 0 20px;box-shadow:0 3px 9px #17417c0a}
+.dayDetail .report .identity:first-child{margin-top:0}
+@media(min-width:700px){.dayTemps{display:grid;grid-template-columns:1fr 1fr;gap:12px}.dayDetail .review{max-width:600px}}
+@media(max-width:560px){#colClock{gap:3px}.flip{width:31px;height:28px}.flip>*{font-size:17px;line-height:28px}#colClock>span{font-size:10px}.dayDetail .report{padding:8px}}
+.tabs button{min-width:80px}
+.importBox{padding:14px;background:#f0f6ff;border-radius:14px;margin-top:10px}
+.importBox p{line-height:1.5}
+#importReview{overflow-wrap:anywhere}
+#importReview details{padding:9px 0;border-bottom:1px solid #dde6f1}
+#importReview summary{cursor:pointer}

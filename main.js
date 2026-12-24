@@ -1,5 +1,5 @@
 const $=s=>document.querySelector(s),dlg=$('dialog'),esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),ic=x=>'<i data-lucide="'+x+'"></i>',icons=()=>lucide.createIcons(),map=(a,f)=>a.map(f).join(''),btn=(name,icon,action,cls='')=>`<button type=button class="${cls}" onclick="${action}" aria-label="${name||icon}">${ic(icon)}${name}</button>`
-const now=()=>new Date(Date.now()-18000000).toISOString(),today=now().slice(0,10),date=d=>new Date(d+'T12:00:00'),format=(d,opt)=>date(d).toLocaleDateString('es-CO',opt),cap=s=>s[0].toUpperCase()+s.slice(1),pad=n=>String(n).padStart(2,'0'),stamp=()=>now().slice(0,16).replace('T',' '),round=n=>Number(n.toFixed(5))
+const now=()=>new Date((window.serverMillis?window.serverMillis():Date.now())-18000000).toISOString(),today=now().slice(0,10),date=d=>new Date(d+'T12:00:00'),format=(d,opt)=>date(d).toLocaleDateString('es-CO',opt),cap=s=>s[0].toUpperCase()+s.slice(1),pad=n=>String(n).padStart(2,'0'),stamp=()=>now().slice(0,16).replace('T',' '),round=n=>Number(n.toFixed(5))
 let month=today.slice(0,7),page=preferredPage(),remote=!!window.saveRemote,old=remote?window.initial:localStorage.labturno
 const db=JSON.parse(old||'null')||{days:{},turns:[],audit:[],eq:['Nevera de reactivos','Nevera de muestras','Nevera de hemocomponentes','Temperatura ambiente','Humedad relativa'].map((name,i)=>({name,min:[2,2,2,15,40][i],max:[8,8,6,25,60][i],factor:i===4?6.4:1.2,unit:i===4?'%':'°C'}))}
 const eq=db.eq,days=db.days,turns=db.turns,period=['AM','PM'],criteria=['Equipos y mantenimientos al día','Controles de equipos al día','Stock de unidades de sangre actualizado','Entrega de muestras y papelería pendiente'],groups=['O+','O−','A+','A−','B+','B−','AB+','AB−']
@@ -35,8 +35,9 @@ function calendar(big=false){
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
 function expand(){modal('Calendario de actividad',calendar(true),true)}
 function detail(d){
- modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+'<h3>Temperaturas</h3>'+map(period,(p,i)=>{
- let r=status(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>'))
+ modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+'<h3>Temperaturas</h3><div class=dayTemps>'+map(period,(p,i)=>{
+ let r=status(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div><h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>'))
+ dlg.classList.add('dayDetail')
 }
 const outside=v=>v.value<v.min||v.value>v.max
 function field(body,icon=''){return '<div class=field>'+(icon?ic(icon):'')+body+'</div>'}
@@ -112,7 +113,7 @@ function settings(){
  }
 }
 function panel(tab,body){
- modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()'][i]+'">'+t+'</button>')+'</div>'+body)
+ modal('Configuración','<div class=tabs>'+map(['Equipos','Responsables','Contraseña','Registros','Importar'],(t,i)=>'<button class="'+(tab===i?'primary':'soft')+'" onclick="'+['equipment()','person()','passwordPanel()','records()','importsMenu()'][i]+'">'+t+'</button>')+'</div>'+body)
 }
 function passwordPanel(){
  panel(2,'<form><label>Nueva contraseña<input required type=password autocomplete=new-password></label><label>Repetir contraseña<input required type=password autocomplete=new-password></label><button class=primary>Guardar contraseña</button></form>')
@@ -127,7 +128,7 @@ function passwordPanel(){
 function directory(staff){
  const rows=staff?db.people:eq,edit=staff?'person':'equipment'
  panel(+staff,map(rows,(x,j)=>x.removed?'':`<div class="directory">
- <button onclick="${edit}(${j})"><span>${esc(x.name)}</span><small>${staff?roles[x.role]:x.min+' – '+x.max+' '+x.unit+' · Factor '+x.factor}</small>${ic('pencil')}</button>
+ <button onclick="${edit}(${j})"><span>N.º ${j+1} · ${esc(x.name)}</span><small>${staff?roles[x.role]:x.min+' – '+x.max+' '+x.unit+' · Factor '+x.factor}</small>${ic('pencil')}</button>
  <button aria-label="Eliminar ${esc(x.name)}" onclick="removeEntry(${staff},${j})">${ic('trash-2')}</button></div>`)+btn(staff?'Agregar responsable':'Agregar nevera','plus',edit+'('+rows.length+')','link'))
 }
 // Freeze retired names so a later employee with the same alias cannot rename them.
@@ -147,7 +148,7 @@ function removeEntry(staff,j){
  const rows=staff?db.people:eq
  if(!staff&&rows.filter(x=>!x.removed).length===1)return alert('Debe quedar al menos un equipo.')
  if(!confirm('¿Eliminar '+rows[j].name+' de la lista? Se conservarán sus registros anteriores.'))return
- if(staff){updateStaff(rows[j].name);rows.splice(j,1)}
+ if(staff){updateStaff(rows[j].name);rows[j]={name:"",removed:true,role:3}}
  else {rows[j].removed=true}
  persist(()=>directory(staff))
 }
@@ -159,7 +160,7 @@ function person(j){
  f.onsubmit=e=>{
  e.preventDefault()
  const name=f[0].value.trim()
- if(!name||people.some((x,i)=>i!==j&&x.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre distinto para cada persona.')
+ if(!name||people.some((x,i)=>i!==j&&!x.removed&&x.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre distinto para cada persona.')
  if(people[j]&&p.name!==name)updateStaff(p.name,name)
  people[j]={name,role:f[1].selectedIndex};persist(person)
  }
@@ -280,7 +281,7 @@ function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
  if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option><option>Turno de día</option><option>Turno de tarde</option><option>Turno de noche</option><option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
- return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer">Recuerda actualizar el stock en SIHEVI. <span>Haz clic aquí para abrir SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
+ return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift><option>Día</option><option>Tarde</option><option>Noche</option></select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary>Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
  if(!last())return
@@ -316,9 +317,9 @@ function go(i){if(i===page)return;rememberTurn();keepDraft();page=i;try{localSto
 function render(){
  $('nav').innerHTML=map([1,0,2],i=>btn(['Temperaturas','Entrega de turno','Calendario'][i],['thermometer','clipboard-check','calendar-days'][i],i===2?'expand()':'go('+i+')',i===page?'active':''))+btn('','settings-2','settings()')
  $('nav button:last-child').ariaLabel='Configuración'
- $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1><p>${ic('calendar-days')}${cap(format(today,{dateStyle:'full'}))}</p></div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
+ $('main').innerHTML=`<div class=title><div><h1>${page?'Entrega de turno':'Registro de temperaturas'}</h1>${clockFace()}</div>${btn('Exportar','download','exportsMenu()','primary')}</div>${date(today).getDate()===new Date(date(today).getFullYear(),date(today).getMonth()+1,0).getDate()?'<div class=hint>Fin de mes · Recuerda exportar las temperaturas y los turnos.</div>':''}<div class=layout>${page?'<div class=turnColumn>'+recent()+map(db.missed.filter(m=>m.day===today).slice(-1),missingNotice)+handover()+'</div>':temperatures()}<aside><article id=mini>${calendar()}</article>${page?'<article><h3>Última entrega</h3><p>'+esc(last()?.time??'Sin entregas registradas')+'</p>'+btn('Ver historial','history','expand()','link')+'</article>':''}</aside></div>${page?'':'<div id=trend>'+trend()+'</div>'}<footer>Laboratorio clínico · ${remote?'Sincronizado con Firebase':'Guardado local · Sin sincronización entre equipos'}</footer>`
  if(!page)period.forEach((p,i)=>{let f=$('#f'+i);if(!status(today)[i])for(let [k,v] of Object.entries(drafts[i]||{}))if(f[k])f[k].value=v;eq.forEach((e,j)=>!e.removed&&reading(f['v'+j],j))})
- restoreTurn();watchMarkers($('main'));icons()
+ tickClock();restoreTurn();watchMarkers($('main'));icons()
 }
 let chartMonth=month
 render()
@@ -427,7 +428,7 @@ function editReading(d,i,admin){
  const names=db.people.filter(p=>p.role===0||p.role===2).map(p=>p.name)
  if(old&&!names.includes(old.who))names.push(old.who)
  modal(period[i]+' · '+d,`<form><label>Responsable<select required name=who><option value="">Seleccionar</option>${map(names,n=>'<option '+(old?.who===n?'selected':'')+'>'+esc(n)+'</option>')}</select></label>
- <label>Hora<input type=time required name=hour value="${esc(old?.time.slice(-5)??(i?'18:00':'06:00'))}"></label>
+ <label>Hora<input type=time ${old?.imported?'':'required'} name=hour value="${esc(old?.time.match(/\d\d:\d\d$/)?.[0]??(old?'':i?'18:00':'06:00'))}"></label>
  <p>Ingresa la lectura sin corregir. Las lecturas nuevas usan el factor configurado.</p>
  ${map(bases,(e,j)=>!e?'':`<label>${esc(e.name)} · ${e.unit} · Factor ${e.factor}<input name=v${j} type=number step=any ${!admin&&old?.items[j]?'required':''} value="${old?.items[j]?.raw??''}"></label>`)}
  <label>Observaciones<textarea name=obs>${esc(old?.obs)}</textarea></label><button class=primary>Guardar registro</button></form>`)
@@ -442,7 +443,7 @@ function editReading(d,i,admin){
  if(!items.some(Boolean))return alert('Ingresa al menos una lectura.')
  if(items.some((v,j)=>!v&&old?.items[j])&&!confirm('¿Eliminar las lecturas que dejaste vacías?'))return
  if(items.some(v=>v&&outside(v))&&!confirm('Hay valores fuera de rango. ¿Guardar?'))return
- ;(days[d]??=[])[i]={items,whoRetired:old?.who===f.who.value&&!!old.whoRetired,who:f.who.value,time:d+' '+f.hour.value,obs:f.obs.value}
+ ;(days[d]??=[])[i]={items,whoRetired:old?.who===f.who.value&&!!old.whoRetired,who:f.who.value,time:f.hour.value?d+' '+f.hour.value:d+' · Importado',imported:!!old?.imported,obs:f.obs.value}
  if(d===today){drafts[i]={};obs[i]=''}
  persist(admin?()=>records(d):null)
  }
@@ -516,3 +517,24 @@ function labArt(){
  </g><g fill="white"><circle cx="92" cy="74" r="4"/><circle cx="111" cy="67" r="3"/><circle cx="102" cy="80" r="2"/></g>
  <g fill="#55b4c6"><circle cx="100" cy="7" r="4"/><circle cx="124" cy="37" r="3"/><path d="M50 36l3 9 9 3-9 3-3 9-3-9-9-3 9-3zM226 20l2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/></g></svg>`
 }
+
+function clockFace(){
+ return '<div id="colClock" role="timer" aria-label="Hora de Colombia"><span>Colombia</span>'+[0,1,2].map(i=>'<div class="flip">--</div>').join('<em>:</em>')+'</div>'
+}
+function tickClock(){
+ const host=$('#colClock')
+ if(!host)return
+ const ms=window.serverMillis?.()
+ const value=ms==null?'--:--:--':new Date(ms-18000000).toISOString().slice(11,19)
+ if(host.dataset.value===value)return
+ host.dataset.value=value
+ host.title=ms==null?'Esperando la hora del servidor':'Hora de Colombia · UTC−5'
+ host.setAttribute('aria-label',ms==null?host.title:'Hora de Colombia '+value)
+ host.querySelectorAll('.flip').forEach((el,i)=>{
+ const part=value.split(':')[i],old=el.dataset.part
+ if(old===part)return
+ el.dataset.part=part
+ el.innerHTML='<b>'+part+'</b>'+(old&&old!=='--'?'<i>'+old+'</i><u>'+part+'</u>':'')
+ })
+}
+setInterval(tickClock,250)
