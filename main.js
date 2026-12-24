@@ -340,7 +340,7 @@ function bloodInputs(t){
 function addGroup(select){
  if(!select.value)return
  const i=+select.value,el=select.form['b'+i]
- extras.add(i);el.parentElement.hidden=false;el.disabled=false;el.required=true
+ if(!select.form.hasAttribute("data-correct"))extras.add(i);el.parentElement.hidden=false;el.disabled=false;el.required=true
  select.selectedOptions[0].remove();select.value='';select.hidden=select.length===1
  el.focus();el.select()
 }
@@ -360,15 +360,63 @@ function verificationGrid(){
  </div>`)}
  </div>`
 }
+function correctDelivery42(){
+ const t=last(),prev=turns.at(-2)
+ if(!t||t.by||t.received||t.closedAt)return
+ rememberTurn()
+ modal('Editar entrega',`<div class=handover><small>Entrega original · ${esc(t.time)} · Las notas adicionales se conservan.</small>
+ <form data-correct><div class=pair><label>Quién entrega${responsible('who','',t.who)}</label>
+ <label>Jornada<select name=shift required>${shiftOptions34(t.shift)}</select></label></div>
+ ${verificationGrid()}<h3>Unidades de sangre</h3>${bloodInputs(t)}
+ ${map(groups,(_,i)=>'<div id=change'+i+'></div>')}
+ <label>¿Quedan pendientes?<select name=pending onchange="togglePending(this)"><option>No</option><option>Sí</option></select></label>
+ ${pendingEditor(t.note)}<button class=primary>Guardar corrección</button></form></div>`)
+ dlg.classList.add('work34')
+ const f=$('dialog form')
+ f.who.disabled=false
+ f.shift.value=t.shift
+ f.pending.value=t.note?'Sí':'No'
+ togglePending(f.pending)
+ t.checks.forEach((v,i)=>toggleCheck([...f['c'+i]].find(el=>el.value===v)))
+ if(prev)groups.forEach((g,i)=>{
+ const diff=t.stock[i]-prev.stock[i]
+ if(!diff)return
+ const prefix=g+' '+(diff>0?'+':'')+diff+' · '
+ const reason=t.changes.find(x=>x.startsWith(prefix))?.slice(prefix.length)
+ changeStock(f['b'+i],i)
+ if(!reason)return
+ const q=f['q'+i]
+ q.value=reason===(diff>0?'Ingreso':'Transfusión')?'Sí':'No'
+ q.onchange()
+ if(q.value==='No')f['r'+i].value=reason
+ })
+ f.onsubmit=e=>{
+ e.preventDefault()
+ if(last()!==t||t.by||t.received||t.closedAt)return dlg.close()
+ if(t.shift!==f.shift.value&&missingWork34(t.day,f.shift.value).length)return alert('Esa jornada requiere completar los mantenimientos de la fecha de entrega.')
+ const note=f.note.disabled?'':bulletList(f.note.value)
+ if(!f.note.disabled&&!note)return alert('Escribe el pendiente o selecciona No.')
+ const stock=groups.map((_,i)=>+f['b'+i].value)
+ const changes=groups.flatMap((g,i)=>{
+ const n=prev?stock[i]-prev.stock[i]:0
+ if(!n)return []
+ const reason=f['q'+i].value==='Sí'?(n>0?'Ingreso':'Transfusión'):f['r'+i].value.trim()
+ return [g+' '+(n>0?'+':'')+n+' · '+reason]
+ })
+ Object.assign(t,{who:f.who.value,shift:f.shift.value,stock,changes,note,checks:criteria.map((_,i)=>f['c'+i].value),editedAt:stamp()})
+ persist()
+ }
+}
 function handover(){
  const missing='<button type=button class=missingButton onclick="reportMissing()">No recibí turno</button>'
  let t=last()
- if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}${btn('Agregar nota a la entrega','plus','addNote()','link')}<form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option>${shiftOptions34(t.shift,true)}<option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
+ if(t&&!t.by&&!t.closedAt)return `<section class="pad handover"><div class=row><h2>Recibir turno</h2>${missing}</div>${summary(t)}<div class=actions42>${btn('Editar entrega','pencil','correctDelivery42()','link')}${btn('Agregar nota a la entrega','plus','addNote()','link')}</div><form onsubmit="event.preventDefault();receive(this)"><div class=pair><label><b>Quién recibe</b>${responsible('by')}</label><label><b>Qué recibí</b><select name=what required><option value="">Seleccionar</option>${shiftOptions34(t.shift,true)}<option>No recibí nada</option></select></label></div><label>Observaciones (opcional)<input name=comments></label><button class=primary>Recibir turno</button></form></section>`
  return `<section class="pad handover"><form onsubmit="event.preventDefault();deliver(this)"><div class=pair><label><b>Quién entrega</b>${responsible('who')}</label><label>Jornada<select name=shift required>${shiftOptions34()}</select></label></div>${verificationGrid()}<div class="row blood"><h3>Unidades de sangre</h3><small><a href="https://apps.ins.gov.co/sihevi/frm/seguridad/frmLogin" target="_blank" rel="noopener noreferrer"><span>Haz clic aquí para actualizar el stock en SIHEVI</span></a></small></div>${bloodInputs(t)}${map(groups,(g,i)=>'<div id=change'+i+'></div>')}<div class=pending><span id="pendingQuestion">¿Quedan pendientes?</span><select aria-labelledby="pendingQuestion" name=pending required onchange="togglePending(this)"><option value="">Seleccionar</option><option>No</option><option>Sí</option></select>${pendingEditor("",true)}</div><div class=turnActions><button class=primary onclick="return checkDelivery34(this.form)">Entregar turno</button>${missing}</div></form></section>`
 }
 function changeStock(el,i){
- if(!last())return
- let n=+el.value-last().stock[i]
+ const base=el.form.hasAttribute('data-correct')?turns.at(-2):last()
+ if(!base)return
+ let n=+el.value-base.stock[i]
  $('#change'+i).innerHTML=n?`<label>${groups[i]} (${n>0?'+':''}${n}) · ${n>0?'¿Llegó nueva sangre?':'¿Se transfundieron unidades?'}<select name=q${i} required onchange="this.nextElementSibling.hidden=!(this.nextElementSibling.required=this.value==='No')"><option value="">Seleccionar</option><option>Sí</option><option>No</option></select><input name=r${i} hidden placeholder="Motivo del cambio"></label>`:''
 }
 function missingWork34(day,shift,records=db.extra){
