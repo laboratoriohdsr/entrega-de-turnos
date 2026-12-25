@@ -26,7 +26,7 @@ function calendarTabs50(){
 function schedule50(){
  const start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  return `<div class="row monthBar">${labArt()}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,true)')}${btn('','chevron-right','move(1,true)')}</div></div>
- <div class="row guide50"><span>${Object.keys(roster50().days).some(d=>d.startsWith(month)&&slots50(d).some(x=>working53(x.s)))?'Selecciona un día para ver horarios y equipos.':'Sin turnos asignados para este mes.'}</span>${btn('Programar','settings-2',"settings('"+(month===today.slice(0,7)?today:start)+"')",'soft')}</div>
+ <div class="row guide50"><span>${Object.keys(roster50().days).some(d=>d.startsWith(month)&&slots50(d).some(x=>working53(x.s)))?'Selecciona un día para ver horarios y equipos.':'Sin turnos asignados para este mes.'}</span>${btn('Programar','settings-2',"day50('"+(month===today.slice(0,7)?today:start)+"')",'soft')}</div>
  <div class="week big grid50">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],n=>'<b>'+n+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}
  ${map(Array.from({length:count},(_,i)=>i+1),n=>{
  const d=month+'-'+pad(n),list=slots50(d).filter(x=>working53(x.s))
@@ -39,7 +39,62 @@ function schedule50(){
 }
 function day50(d){
  const list=slots50(d).filter(x=>working53(x.s))
- modal(cap(format(d,{dateStyle:'full'})),(list.length?map(list,({s,p,t})=>`<div class="tone50 c${t%4}"><b>${esc(person50(p))} · ${esc(s.name)}</b>${esc(hours50(s))}<span>${esc(s.cover53?'Cobertura de equipos restantes':s.assets.map(i=>db.modules.assets[i]?.name).filter(Boolean).join(' · ')||'Sin equipos vinculados')}</span></div>`):'<p>Sin turnos asignados.</p>')+btn('Programar','pencil',"settings('"+d+"')",'soft'))
+ const people=[...new Set(list.map(x=>x.p))]
+ modal('Programar turnos',`<div class="tabs quickDate59"><label>${cap(format(d,{weekday:'long'}))}<input type=date min="1900-01-01" max="9999-12-31" value="${d}" onchange="if(this.value&&this.validity.valid)day50(this.value)"></label></div>
+ <div class=quick59>${list.length?'<p>Toca un turno para cambiarlo.</p>':'<p>Sin turnos asignados.</p>'}
+ ${map(people,p=>`<section><div class=row><strong>${esc(person50(p))}</strong>${eligible51(db.people[p])?btn('Añadir turno','plus',"pick59('"+d+"',"+p+")",'link'):''}</div>
+ ${map(list.filter(x=>x.p===p),({s,t,v})=>`<button class="tone50 c${t%4}" onclick="pick59('${d}',${p},${t},${v})"><b>${ic('pencil')} ${esc(s.code)} · ${esc(s.name)}</b>${esc(hours50(s))}<span>${esc(s.cover53?'Cobertura de equipos restantes':s.assets.map(i=>db.modules.assets[i]?.name).filter(Boolean).join(' · ')||'Sin equipos vinculados')}</span></button>`)}</section>`)}
+ ${btn('Agregar bacteriólogo','plus',"people59('"+d+"')",'primary')}</div>`)
+}
+function search59(title,d,items,select,back,extra=''){
+ modal(title,`<div class=quick59>${btn('Volver','chevron-left',back,'link')}<b>${cap(format(d,{dateStyle:'full'}))}</b>${extra}
+ <label>Buscar<input type=search autocomplete=off placeholder="${extra?'Sigla, área u horario':'Nombre del bacteriólogo'}"></label>
+ <div id=results59></div></div>`)
+ const input=dlg.querySelector('input[type=search]'),out=$('#results59')
+ const clean=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase()
+ input.oninput=()=>{
+ const words=clean(input.value).trim().split(/\s+/)
+ out.innerHTML=map(items,([name,detail],i)=>words.every(w=>clean(name+' '+detail).includes(w))?`<button class="soft type50" data-pos="${i}"><span>${esc(name)}<small>${esc(detail)}</small></span>${ic('chevron-right')}</button>`:'')||'<p>Sin resultados disponibles.</p>'
+ icons()
+ }
+ out.onclick=e=>{const b=e.target.closest('button');if(b)select(+b.dataset.pos)}
+ input.oninput()
+}
+function people59(d){
+ const people=db.people.flatMap((p,i)=>eligible51(p)?[i]:[]).sort((a,b)=>person50(a).localeCompare(person50(b)))
+ const list=slots50(d).filter(x=>working53(x.s))
+ search59('Agregar bacteriólogo',d,people.map(p=>[person50(p),list.filter(x=>x.p===p).map(x=>x.s.code).join(' · ')||'Sin turno']),i=>pick59(d,people[i]),"day50('"+d+"')")
+}
+function pick59(d,p,t=-1,v=0){
+ const r=roster50(),editing=t>=0,person=person50(p)
+ const original=slots50(d).find(x=>x.p===p&&x.t===t&&x.v===v)?.s
+ const choices=catalog51().filter(working53).filter(h=>!slots50(d).some(x=>x.p===p&&x.t===h.t&&x.v===h.v))
+ const extra=`<h3>${esc(person)}</h3>${editing?`<p>Actual · ${esc(original?.code)} · ${esc(original?.name)} · ${original?esc(hours50(original)):''}</p><button class=missingButton id=remove59>Quitar turno</button>`:`<label>Hasta (incluido)<input type=date id=end59 value="${d}" min="${d}" max="9999-12-31" required></label>`}`
+ function save(h){
+ const end=editing?d:$('#end59').value
+ if(!editing&&!$('#end59').reportValidity())return
+ const count=(Date.parse(end)-Date.parse(d))/86400000+1
+ if(count>366)return alert('Selecciona hasta 366 días por vez.')
+ const dates=Array.from({length:count},(_,i)=>shiftDay54(d,i))
+ if(r!==roster50()||person!==person50(p))return day50(d)
+ if(h&&!eligible51(db.people[p]))return alert('Este responsable ya no está habilitado para turnos.')
+ const same=([i,k,n=0])=>i===p&&k===t&&n===v
+ if(editing&&!(r.days[d]||[]).some(same))return day50(d)
+ const pending=dates.filter(day=>!h||!(r.days[day]||[]).some(([i,k,n=0])=>i===p&&k===h.t&&n===h.v))
+ if(!pending.length)return alert('Ese turno ya está asignado.')
+ const action=h?(editing?'Cambiar '+original.code+' por ':'Agregar ')+h.code+' · '+h.name+' · '+hours50(h):'Quitar '+original.code
+ if(!confirm(action+' para '+person+' · '+d+(count>1?' al '+end+' ('+pending.length+' días nuevos, incluidos fines de semana si corresponden)':'')+'?'))return
+ for(const day of pending){
+ const rows=r.days[day]??=[]
+ if(editing)rows.splice(rows.findIndex(same),1)
+ if(h)rows.push([p,h.t,h.v])
+ if(!rows.length)delete r.days[day]
+ }
+ month=d.slice(0,7)
+ persist(()=>day50(d))
+ }
+ search59(editing?'Cambiar turno':'Añadir turno',d,choices.map(h=>[h.code+' · '+h.name,hours50(h)]),i=>save(choices[i]),"day50('"+d+"')",extra)
+ if(editing)$('#remove59').onclick=()=>save(null)
 }
 function rosterSettings50(d=today){
  const r=roster50(),list=slots50(d)

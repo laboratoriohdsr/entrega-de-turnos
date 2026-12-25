@@ -556,3 +556,13 @@ dialog[open]{padding-top:0;scroll-padding-top:78px}
 .short55 .due55 button:hover{background:#ffffff22}
 .matrix .head.pm.locked57{filter:grayscale(.8)}
 .matrix [data-lock57]{opacity:.55;cursor:not-allowed}
+.quickDate59.tabs{display:block;overflow:visible}
+.quick59 section{padding:10px 0;border-bottom:1px solid #dce5ef}
+.quick59 .tone50{font-size:14px;padding:12px;margin:6px 0}
+.quick59 .tone50 svg{float:right;width:17px}
+.quick59 .row strong,.quick59 h3{overflow-wrap:anywhere;min-width:0}
+.quick59 .row button{flex-shrink:0;padding:7px;font-size:13px}
+.quick59 .primary{margin-top:16px;width:100%}
+.quick59 .type50{white-space:normal;overflow-wrap:anywhere;text-align:left;margin:6px 0}
+.quick59 .type50 small{font-size:14px}
+.quick59 label{margin:12px 0}
