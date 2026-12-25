@@ -520,3 +520,12 @@ dialog .row{flex-wrap:wrap}
 .short55 .due55 b{padding:2px 6px;border-radius:6px;background:#ffedd5}
 @media(max-width:760px){.alerts53 .short55{font-size:13px;padding:9px 11px}.short55 button{line-height:1.9}}
 .alerts53 article.short55{margin:0}
+.alerts53 :is(.person53,.short55){background:#f1ebff;color:#512881;border-color:#dfcff9}
+.alerts53 .person53:hover,.alerts53 .person53:focus-visible{background:#e9deff}
+.alerts53 .person53 svg{color:#7942ba}
+.alerts53 .unassigned53{border-style:dashed;border-color:#9464c7}
+.alerts53 .optional55{color:#594473}
+.alerts53 .due55{color:#48216c}
+.alerts53 .due55>b{background:#67359b;color:white}
+.freq56{font-weight:700}
+.unit30 strong{display:block;max-width:100%;white-space:normal}

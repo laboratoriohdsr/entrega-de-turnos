@@ -113,6 +113,10 @@ function machine30(id){
  '<path d="'+(shapes[id]||shapes[0])+'"/><rect x="27" y="'+([1,2,5,7].includes(id)?13:21)+'" width="18" height="10" rx="2" fill="currentColor"/><path d="M50 23H57M50 27H57M29 35H55"/><circle cx="54" cy="19" r="1.6" fill="#43c7a0" stroke="none"/>'
  return '<svg aria-hidden="true" viewBox="0 0 82 48" style="color:'+tone+'"><ellipse cx="41" cy="41" rx="37" ry="4" fill="currentColor" opacity=".13"/><g stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" fill="#f1f7ff">'+body+'</g></svg>'
 }
+function area56(a){
+ if(!a)return ''
+ return a.area56??(['Química','Hematología','Electrolitos','Especiales','Uroanálisis','Glicosiladas','Coagulación'][a.model]||(a.micro?'Microbiología':''))
+}
 function maintenance(micro){
  let detail=""
  const d=workDate()
@@ -139,7 +143,7 @@ function maintenance(micro){
  const optional=f==='De ser necesario',hint=esc(f+(optional?'':missing?' pendiente':' cumplido'))
  return `<span class="${optional?'optional30':missing?'need30':'good30'}" data-job34="${a.jobs.findIndex(job=>!job.removed&&job.frequency===f)}" title="${hint}" aria-label="${hint}">${esc(label)}</span>`
  })
- return `<button type=button id="unit30-${i}" class="unit30" onclick="cardAction34(event,${i})">${machine30(a.model)}<strong>${esc(a.name)}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${state48(a,d)==='fs'?'⊘ Fuera de servicio':pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
+ return `<button type=button id="unit30-${i}" class="unit30" onclick="cardAction34(event,${i})">${machine30(a.model)}<strong>${esc(a.name)}${area56(a)?' ('+esc(area56(a))+')':''}</strong><span class=chips30>${chips}</span><span class="state30 ${pending?'need30':rows?'good30':'optional30'}">${state48(a,d)==='fs'?'⊘ Fuera de servicio':pending?pending+(pending===1?' pendiente':' pendientes'):rows?'Sin pendientes':'Sin rutinas'}${ic('chevron-right')}</span></button>`
  })
  return `<article class=workHead>${db.people.some(p=>workAllowed(p,micro))?'':'<p class=hint>Selecciona los responsables en Configuración → Mantenimiento → '+(micro?'Microbiología':'Laboratorio')+'.</p>'}<div class=row><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${d!==today?btn('Hoy','calendar-days','pickWork(today)','soft'):''}</div><h3>Equipos biomédicos</h3><small>${count} rutinas · ${due} sin cumplir en el período seleccionado</small>${detail?'<div class=track29><span class=ok>✓ Cumplido</span><span class=nc>✕ No cumplido</span><span class=fs>⊘ Fuera de servicio</span><span class=partial>◐ Parcial</span><span class=miss>▧ Sin registro</span><span class=open>◷ Pendiente</span></div>':'<div class="legend30">'+map(['D Diario','S Semanal','Q Quincenal','M Mensual','T Trimestral','A Anual','S/N Según necesidad'],v=>'<span><b>'+v.split(' ')[0]+'</b>'+v.slice(v.indexOf(' ')+1)+'</span>')+'</div>'}</article>${detail||(cards?'<div class="grid30">'+cards+'</div>':'')||emptyCard('Sin equipos biomédicos','En Configuración → Mantenimiento selecciona Microbiología y agrega el primer equipo.')}`
 }
@@ -284,14 +288,14 @@ function retireArea(i,k=-1){
 function assetEdit(micro,i=db.modules.assets.length){
  const a=db.modules.assets[i]
  panel(5,`${btn('Equipos','arrow-left','assetSettings('+micro+')','link')}
- <form><label>Equipo de ${micro?'Microbiología':'Laboratorio'}<input name=titleText required maxlength=90 value="${esc(a?.name)}"></label>${picker48(a,true)}<button class=primary>Guardar equipo</button></form>
+ <form><label>Nombre oficial del equipo<input name=titleText required maxlength=90 value="${esc(a?.name)}"></label><label>Área (opcional)<input name=area56 maxlength=60 placeholder="Ej. Química" value="${esc(area56(a))}"></label><small>El área aparece entre paréntesis solo en la tarjeta del equipo.</small>${picker48(a,true)}<button class=primary>Guardar equipo</button></form>
  ${a?'<h3 class=workHead>Rutinas</h3>'+map(a.jobs,(job,k)=>job.removed?'':entryRow(job.name,job.frequency,'jobEdit('+i+','+k+')','retireArea('+i+','+k+')'))+btn('Agregar rutina','plus','jobEdit('+i+')','link'):''}`)
  const f=$('dialog form')
  f.onsubmit=e=>{
  e.preventDefault()
  const name=f.titleText.value.trim()
  if(!name||db.modules.assets.some((v,j)=>j!==i&&v.micro===micro&&!v.removed&&v.name.toLowerCase()===name.toLowerCase()))return alert('Usa un nombre único para este equipo.')
- db.modules.assets[i]=change48({...a,name,micro,jobs:a?.jobs||[]},f)
+ db.modules.assets[i]=change48({...a,name,area56:f.area56.value.trim(),micro,jobs:a?.jobs||[]},f)
  persist(()=>assetEdit(micro,i))
  }
 }

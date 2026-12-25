@@ -514,7 +514,7 @@ function openTask53(i,k,d){
 // Check Colombia time on minute changes without rebuilding inputs or dialogs.
 let lastMinute54=''
 function refresh54(){
- if(document.hidden||!window.serverMillis?.())return
+ if(document.hidden||!window.serverMillis?.()||typeof now!=='function')return
  const minute=now().slice(0,16)
  if(minute===lastMinute54)return
  lastMinute54=minute
@@ -563,31 +563,21 @@ function periodic55(groups,day,micro,time){
  })
 }
 function line55(items,kind,live){
- if(kind){
- const byUnit=new Map()
- for(const x of items){
- if(!byUnit.has(x.i))byUnit.set(x.i,[])
- byUnit.get(x.i).push(x)
- }
- return map([...byUnit],([i,rows],pos)=>{
- const a=db.modules.assets[i]
- rows.sort((x,y)=>a.jobs[x.k].days-a.jobs[y.k].days)
- return (pos?' · ':'')+esc(a.name)+' '+map(rows,({k,day},n)=>(n?', ':'')+`<button type=button title="${esc(a.jobs[k].name)}" onclick="openTask53(${i},${k},'${day}')">${esc(a.jobs[k].frequency.toLowerCase())}</button>`)
- })
- }
+ const job=x=>db.modules.assets[x.i].jobs[x.k]
+ if(kind)items.sort((x,y)=>job(x).days-job(y).days)
  const sets=new Map()
  for(const x of items){
- const label=x.day===live?'':x.day
+ const label=kind?job(x).frequency.trim().toLocaleLowerCase('es'):x.day===live?'':x.day
  if(!sets.has(label))sets.set(label,new Map())
  const units=sets.get(label)
  if(!units.has(x.i))units.set(x.i,[])
  units.get(x.i).push(x)
  }
- return map([...sets],([label,units],n)=>(n?' · ':'')+(label?esc(label)+' ':'')+map([...units],([i,rows],pos)=>{
+ return map([...sets],([label,units],n)=>(n?' · ':'')+(label?'<span class=freq56>'+esc(cap(label))+'</span> ':'')+map([...units],([i,rows],pos)=>{
  const {k,day,candidates}=rows[0],a=db.modules.assets[i]
  const onclick=rows.length===1?"openTask53("+i+","+k+",'"+day+"')":"show30("+i+")"
  const hint=candidates.length>1?'Coinciden '+candidates.map(person50).join(' y '):a.jobs[k].name
- return (pos?(pos===units.size-1?' y ':', '):'')+`<button type=button title="${esc(hint)}" ${day>live?'disabled':''} onclick="${onclick}">${esc(a.name)}</button>`
+ return (pos?(!kind&&pos===units.size-1?' y ':', '):'')+`<button type=button title="${esc(hint)}" ${day>live?'disabled':''} onclick="${onclick}">${esc(a.name)}</button>`
  }))
 }
 function detail55(p,name,tasks,live){
