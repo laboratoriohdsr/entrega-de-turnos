@@ -583,6 +583,6 @@ function line55(items,kind,live){
 function detail55(p,name,tasks,live){
  const daily=tasks.filter(t=>!t.kind),due=tasks.filter(t=>t.kind==='due'),optional=tasks.filter(t=>t.kind==='optional')
  return `<article class="detail53 short55 ${p<0?'unassigned53':''}"><b>${esc(name)}</b>${daily.length?` · Mantenimiento diario de <span class=task53>${line55(daily,'',live)}</span>`:''}
- ${due.length?`<div class=due55><b>Obligatorio</b> · ${line55(due,'due',live)}</div>`:''}
- ${optional.length?`<div class=optional55><b>Opcional</b> · ${line55(optional,'optional',live)}</div>`:''}</article>`
+ ${due.length?`<div class=due55><b>Obligatorio</b> ${line55(due,'due',live)}</div>`:''}
+ ${optional.length?`<div class=optional55><b>Opcional · Puedes adelantar</b> ${line55(optional,'optional',live)}</div>`:''}</article>`
 }

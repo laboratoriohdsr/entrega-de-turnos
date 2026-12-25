@@ -529,3 +529,30 @@ dialog .row{flex-wrap:wrap}
 .alerts53 .due55>b{background:#67359b;color:white}
 .freq56{font-weight:700}
 .unit30 strong{display:block;max-width:100%;white-space:normal}
+
+/* El título y los controles de revisión quedan sobre el contenido desplazable. */
+dialog[open]{padding-top:0;scroll-padding-top:78px}
+.sticky57{position:sticky;top:0;z-index:20;background:white;padding:16px 0 10px;margin:0 0 12px;border-bottom:1px solid #dee5ef}
+.sticky57>.row:first-child{display:flex;flex-wrap:nowrap;gap:8px}
+.sticky57 h2{margin:0;overflow-wrap:anywhere}
+.sticky57>.row:first-child>button{flex:none;width:40px;height:40px;justify-content:center}
+.sticky57 h3{margin:4px 0}
+.sticky57 p{margin:5px 0;font-size:13px;line-height:1.4}
+.sticky57 .actions38{margin:10px 0 0}
+@media(max-width:520px){
+ .sticky57{padding:8px 0}
+ .sticky57 .actions38{gap:5px}
+ .sticky57 .actions38 button{padding:9px;font-size:12px;gap:5px}
+}
+@media(max-height:470px){
+ .sticky57:has(.actions38){max-height:45dvh;overflow-y:auto}
+ .sticky57:has(.actions38)>.row:first-child{position:sticky;top:0;background:white}
+}
+.alerts53 .short55 .due55{background:#592387;color:white;padding:7px 10px;border-radius:9px;margin-top:7px}
+.short55 .due55>b{background:none;padding:0;text-transform:uppercase;font-size:11px;letter-spacing:.45px;margin-right:6px}
+.alerts53 .short55 .optional55{color:#526173;background:#fafbfe;margin-top:8px;padding:7px 10px;border:1px dashed #bac6d5;border-radius:9px}
+.short55 .optional55>b{display:block;font-weight:600;color:#435369}
+.short55 .optional55 button{font-weight:500}
+.short55 .due55 button:hover{background:#ffffff22}
+.matrix .head.pm.locked57{filter:grayscale(.8)}
+.matrix [data-lock57]{opacity:.55;cursor:not-allowed}

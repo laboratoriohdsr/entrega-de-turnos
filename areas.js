@@ -398,6 +398,7 @@ function microValue(el,i,j){
  hint.className=out?'warn':''
 }
 function saveMicro(f,i,d=today,admin=false){
+ if(!allowed57(i,admin))return
  const id=d+'_t'+i,old=db.extra[id]
  if(!db.modules.shifts[i]&&!admin)return
  const items=(old?.items||db.modules.sensors).map((s,j)=>{
@@ -413,6 +414,7 @@ function saveMicro(f,i,d=today,admin=false){
  persist(admin?()=>areaRecords(d):null)
 }
 function editMicro(i,d=today,admin=false){
+ if(!allowed57(i,admin))return
  const r=db.extra[d+'_t'+i]
  if(!r||(!admin&&(!db.modules.shifts[i]||d!==today)))return
  modal('Microbiología · '+period[i]+' · '+d,`<form><label>Responsable<select required name=who>${areaPeople(true,r.who)}</select></label>

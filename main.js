@@ -15,7 +15,12 @@ function modal(title,body,large=false){
  if(title==='Configuración')dlg.dataset.config='1'
  else if(title!=='¿Desde cuándo aplicar el factor?'&&!dlg.open)delete dlg.dataset.config
  dlg.className=large?'large':''
- dlg.innerHTML='<div class=row><h2>'+title+'</h2>'+btn('','x','dlg.close()','compact')+'</div>'+body
+ dlg.innerHTML='<div class=sticky57><div class=row><h2>'+title+'</h2>'+btn('','x','dlg.close()','compact')+'</div></div>'+body
+ const header=dlg.firstElementChild
+ const actions=dlg.querySelector('.actions38')
+ if(actions)while(header.nextElementSibling&&actions.parentElement===dlg)header.append(header.nextElementSibling)
+ header.querySelector('button').ariaLabel='Cerrar'
+ updatePM57()
  if(!dlg.open)dlg.showModal()
  dlg.scrollTop=0;dlg.scrollLeft=0
  watchMarkers(dlg)
@@ -77,6 +82,37 @@ function detail(d){
 }
 const outside=v=>v.value<v.min||v.value>v.max
 function field(body,icon=''){return '<div class=field>'+(icon?ic(icon):'')+body+'</div>'}
+function pmOpen57(){
+ const t=now()
+ return t.slice(0,10)===today&&t.slice(11,16)>='12:00'
+}
+function allowed57(i,admin=false){
+ if(i!==1||admin||pmOpen57())return true
+ alert('El registro PM se habilita de 12:00 del mediodía a 11:59 p. m. (hora de Colombia).')
+ return false
+}
+function updatePM57(){
+ const locked=!pmOpen57()
+ const form=$('#f1')||$('#micro1')
+ const head=$('.matrix .head.pm')
+ if(head&&!head.classList.contains('sleep')){
+ const badge=head.querySelector('.badge')
+ if(locked&&!badge.hasAttribute('data-label57')){
+ badge.dataset.label57=badge.textContent
+ badge.textContent='Desde las 12:00'
+ head.classList.add('locked57')
+ }else if(!locked&&badge.hasAttribute('data-label57')){
+ badge.textContent=badge.dataset.label57
+ delete badge.dataset.label57
+ head.classList.remove('locked57')
+ }
+ }
+ const controls=[...(form?.elements||[]),...document.querySelectorAll('[data-pm57]')]
+ for(const el of controls){
+ if(locked&&!el.disabled){el.dataset.lock57='';el.disabled=true}
+ else if(!locked&&el.hasAttribute('data-lock57')){delete el.dataset.lock57;el.disabled=false}
+ }
+}
 function temperatures(){
  if(!eq.some(e=>!paused48(e)))return emptyCard("Sin lecturas requeridas","No hay equipos de temperatura activos.")
  let r=status(today)
@@ -93,8 +129,9 @@ function reading(el,j){
  return v
 }
 let obs=['','']
-function observations(){modal('Observaciones',map(period,(p,i)=>`<label>${p}<textarea ${status(today)[i]?'readonly':''} oninput="obs[${i}]=this.value">${esc(status(today)[i]?.obs??obs[i])}</textarea></label>`)+btn('Listo','check','dlg.close()','primary'))}
+function observations(){modal('Observaciones',map(period,(p,i)=>`<label>${p}<textarea ${i?'data-pm57':''} ${status(today)[i]?'readonly':''} oninput="obs[${i}]=this.value">${esc(status(today)[i]?.obs??obs[i])}</textarea></label>`)+btn('Listo','check','dlg.close()','primary'))}
 function saveTemp(f,i){
+ if(!allowed57(i))return
  let items=eq.map((v,j)=>paused48(v)?null:reading(f['v'+j],j))
  if(items.filter(Boolean).some(outside)&&!confirm('Hay lecturas corregidas fuera de rango. ¿Guardar de todos modos?'))return
  ;(days[today]??=[])[i]={items,who:f.who.value,obs:obs[i],time:stamp()}
@@ -787,19 +824,21 @@ function erase(d,i,shift){
  persist(()=>records(d))
 }
 function editReading(d,i,admin){
+ if(!allowed57(i,admin))return
  const old=status(d)[i]
  if(!admin&&(d!==today||!old))return
  const bases=eq.map((e,j)=>old?.items[j]||(!paused48(e,d)?e:null))
  const names=db.people.filter(p=>p.role===0||p.role===2).map(p=>p.name)
  if(old&&!names.includes(old.who))names.push(old.who)
  modal(period[i]+' · '+d,`<form><label>Responsable<select required name=who><option value="">Seleccionar</option>${map(names,n=>'<option '+(old?.who===n?'selected':'')+'>'+esc(n)+'</option>')}</select></label>
- <label>Hora<input type=time ${old?.imported?'':'required'} name=hour value="${esc(old?.time.match(/\d\d:\d\d$/)?.[0]??(old?'':i?'18:00':'06:00'))}"></label>
+ <label>Hora<input type=time ${i&&!admin?'min="12:00"':''} ${old?.imported?'':'required'} name=hour value="${esc(old?.time.match(/\d\d:\d\d$/)?.[0]??(old?'':i?'18:00':'06:00'))}"></label>
  <p>Ingresa la lectura sin corregir. Las lecturas nuevas usan el factor configurado.</p>
  ${map(bases,(e,j)=>!e||!admin&&paused48(eq[j],d)?'':`<label>${esc(e.name)} · ${e.unit} · Factor ${e.factor}<input name=v${j} type=number step=any ${!admin&&old?.items[j]?'required':''} value="${old?.items[j]?.raw??''}"></label>`)}
  <label>Observaciones<textarea name=obs>${esc(old?.obs)}</textarea></label><button class=primary>Guardar registro</button></form>`)
  const f=$('dialog form')
  f.onsubmit=ev=>{
  ev.preventDefault()
+ if(!allowed57(i,admin))return
  const items=bases.map((e,j)=>{
  if(!admin&&paused48(eq[j],d))return old?.items[j]||null
  if(!e||f['v'+j].value==='')return null
@@ -888,6 +927,7 @@ function clockFace(){
  return '<div id="colClock" role="timer" aria-label="Hora de Colombia"><span>Colombia</span>'+[0,1,2].map(i=>'<div class="flip">--</div>').join('<em>:</em>')+'</div>'
 }
 function tickClock(){
+ if(page===0||page===4)updatePM57()
  if(window.serverMillis&&now().slice(0,10)!==today&&!dlg.open&&!document.body.inert&&!document.hidden&&!window.dirtyLocal){location.reload();return}
  const host=$('#colClock')
  if(!host)return

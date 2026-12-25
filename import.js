@@ -114,6 +114,7 @@ async function reviewXlsx(input){
  ${map(entries,r=>`<details><summary>${r.d} · ${period[r.i]} · ${esc(r.who)} ${r.items.some(v=>v&&outside(v))?'⚠':''}</summary>${map(r.items.filter(Boolean),v=>`<p>${esc(v.name)} · ${v.raw} → ${v.value} ${v.unit} (factor ${v.factor}) ${outside(v)?'⚠':''}</p>`)}</details>`)}
  ${entries.length?'<button class=primary>Confirmar importación</button>':''}`
  if(entries.length)box.querySelector('button').onclick=()=>{
+ if(entries.some(r=>r.d===today&&r.i===1)&&!allowed57(1))return
  if(warnings.length&&!confirm('Hay lecturas fuera de rango. ¿Confirmas la importación?'))return
  if(entries.some(r=>r.d===today&&(micro?Object.values(microDrafts[r.i]).some(Boolean):obs[r.i]||Object.values(drafts[r.i]||{}).some(Boolean))))return alert('Hay un borrador de hoy. Termínalo antes de importar esa jornada.')
  for(const {d,i,who,items} of entries){
