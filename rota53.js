@@ -441,15 +441,11 @@ function tasks53(day,micro,time=now()){
  const r=records[day+'_m'+i+'_'+k]
  if(state48(a,day)==='fs'||r?.marks?.every(x=>x==='FS')){if(!off.includes(a.name))off.push(a.name);continue}
  if(!left)continue
- const specific=slots.filter(({s})=>!s.cover53&&s.assets.includes(i))
- const pool=specific.length?specific:slots.filter(({s})=>s.cover53&&(micro?s.assets.includes(i):true))
- // Reserve based on the full schedule. Only the notice waits for the start.
- if(!(pool.length?pool:slots).some(x=>started54(day,x.s,time))&&slots.length)continue
- const candidates=[...new Set(pool.map(x=>x.p))]
- const owner=candidates.length===1?candidates[0]:-1
+ const match=owner55(slots,day,micro,i,time)
+ if(!match)continue
+ const {owner,candidates}=match
  if(!groups.has(owner))groups.set(owner,[])
- const pending=(r?.steps||j.steps).filter((_,n)=>!r?.who?.trim()||!['FS','NC','X'].includes(markAt(r,n)))
- groups.get(owner).push({day,i,k,pending,candidates})
+ groups.get(owner).push({day,i,k,candidates})
  }
  return {groups,off,scheduled:slots.length>0}
 }
@@ -487,18 +483,13 @@ function alerts53(micro=false,compact=false){
  const time=now(),live=time.slice(0,10)
  const day=compact||workDate()===today?live:workDate()
  const {groups,off,scheduled}=queue54(micro,day,time)
+ if(!compact)periodic55(groups,day,micro,time)
  if(!groups.size&&(!off.length||compact))return ''
  return `<div class="alerts53 ${compact?'compact53':''}" aria-live="polite">${map([...groups],([p,tasks])=>{
  const carried=tasks.some(t=>t.day<live)
  const name=p<0?(scheduled?'Asignación pendiente de definir':'Sin cuadro de trabajo vigente'):person50(p)
  if(compact)return `<button class="person53 ${p<0?'unassigned53':''}" onclick="openAssigned53(${micro})">${ic('wrench')}<span><b>${esc(name)}</b>${p<0?' · '+tasks.length+' rutina(s) por asignar':', tienes mantenimientos por hacer'+(carried?' · Hay pendientes anteriores':'')}</span>${ic('chevron-right')}</button>`
- return `<article class="detail53 ${p<0?'unassigned53':''}"><b>${esc(name)}</b>${p<0?'':', '+(tasks.every(t=>t.day===live)?'hoy ':'')+'tienes que hacer el mantenimiento diario de'}
- ${map(tasks,({day,i,k,pending,candidates})=>{
- const a=db.modules.assets[i]
- return `<div class=task53>${day!==live?'<small>'+esc(day)+(day>live?' · Registro disponible desde esa fecha':' · Pendiente anterior')+'</small>':''}<button ${day>live?'disabled':''} onclick="openTask53(${i},${k},'${day}')">${esc(a.name)} · ${esc(a.jobs[k].name)} ${ic('chevron-right')}</button>
- ${candidates.length>1?'<small>Coinciden '+esc(candidates.map(person50).join(' y '))+'. Revisa el cuadro o los equipos vinculados.</small>':''}
- <details><summary>${pending.length} punto(s) pendiente(s)</summary><ul>${map(pending,v=>'<li>'+esc(v)+'</li>')}</ul></details></div>`
- })}</article>`
+ return detail55(p,name,tasks,live)
  })}${!compact&&off.length?'<small>⊘ Fuera de servicio · '+esc(off.join(' · '))+'</small>':''}</div>`
 }
 function variant53(h){
@@ -531,11 +522,77 @@ function refresh54(){
  if(!host)return
  const html=alerts53(page>=4,page===0||page===1||page===4)
  if(host._snapshot54===html&&host._child54===host.firstChild)return
- const opened=[...host.querySelectorAll('details[open]')].map(el=>el.parentElement.querySelector('button').getAttribute('onclick'))
  host.innerHTML=html
  host._snapshot54=html;host._child54=host.firstChild
- for(const detail of host.querySelectorAll('details'))if(opened.includes(detail.parentElement.querySelector('button').getAttribute('onclick')))detail.open=true
  icons()
 }
 setInterval(refresh54,1000)
 document.addEventListener('visibilitychange',refresh54)
+function owner55(slots,day,micro,i,time){
+ const specific=slots.filter(({s})=>!s.cover53&&s.assets.includes(i))
+ const pool=specific.length?specific:slots.filter(({s})=>s.cover53&&(!micro||s.assets.includes(i)))
+ if(slots.length&&!(pool.length?pool:slots).some(x=>started54(day,x.s,time)))return null
+ const candidates=[...new Set(pool.map(x=>x.p))]
+ return {owner:candidates.length===1?candidates[0]:-1,candidates}
+}
+function cutoff55(range){
+ const weekday=date(range.to).getDay()
+ const last=shiftDay54(range.to,weekday===0?-2:weekday===6?-1:0)
+ return last<range.from?range.from:last
+}
+function periodic55(groups,day,micro,time){
+ const slots=operational53(day),records=effective48(db.extra,micro),keys=Object.keys(records).sort()
+ db.modules.assets.forEach((a,i)=>{
+ if(a.micro!==micro||paused48(a,day))return
+ const match=owner55(slots,day,micro,i,time)
+ if(!match)return
+ const {owner,candidates}=match
+ const daily=owner>=0&&groups.get(owner)?.some(x=>x.day===day&&!x.kind)
+ a.jobs.forEach((j,k)=>{
+ if(j.removed||j.days===1||j.frequency==='De ser necesario')return
+ const range=periods29(day,j).find(v=>v.from<=day&&day<=v.to)
+ if(!range)return
+ const due=day>=cutoff55(range)
+ if(!due&&!daily)return
+ const key=keys.findLast(id=>id.endsWith('_m'+i+'_'+k)&&id.slice(0,10)>=range.from&&id.slice(0,10)<=day)
+ const r=records[key]
+ if(r?.who?.trim()&&!pending38(r))return
+ if(!groups.has(owner))groups.set(owner,[])
+ groups.get(owner).push({i,k,day,candidates,kind:due?'due':'optional'})
+ })
+ })
+}
+function line55(items,kind,live){
+ if(kind){
+ const byUnit=new Map()
+ for(const x of items){
+ if(!byUnit.has(x.i))byUnit.set(x.i,[])
+ byUnit.get(x.i).push(x)
+ }
+ return map([...byUnit],([i,rows],pos)=>{
+ const a=db.modules.assets[i]
+ rows.sort((x,y)=>a.jobs[x.k].days-a.jobs[y.k].days)
+ return (pos?' · ':'')+esc(a.name)+' '+map(rows,({k,day},n)=>(n?', ':'')+`<button type=button title="${esc(a.jobs[k].name)}" onclick="openTask53(${i},${k},'${day}')">${esc(a.jobs[k].frequency.toLowerCase())}</button>`)
+ })
+ }
+ const sets=new Map()
+ for(const x of items){
+ const label=x.day===live?'':x.day
+ if(!sets.has(label))sets.set(label,new Map())
+ const units=sets.get(label)
+ if(!units.has(x.i))units.set(x.i,[])
+ units.get(x.i).push(x)
+ }
+ return map([...sets],([label,units],n)=>(n?' · ':'')+(label?esc(label)+' ':'')+map([...units],([i,rows],pos)=>{
+ const {k,day,candidates}=rows[0],a=db.modules.assets[i]
+ const onclick=rows.length===1?"openTask53("+i+","+k+",'"+day+"')":"show30("+i+")"
+ const hint=candidates.length>1?'Coinciden '+candidates.map(person50).join(' y '):a.jobs[k].name
+ return (pos?(pos===units.size-1?' y ':', '):'')+`<button type=button title="${esc(hint)}" ${day>live?'disabled':''} onclick="${onclick}">${esc(a.name)}</button>`
+ }))
+}
+function detail55(p,name,tasks,live){
+ const daily=tasks.filter(t=>!t.kind),due=tasks.filter(t=>t.kind==='due'),optional=tasks.filter(t=>t.kind==='optional')
+ return `<article class="detail53 short55 ${p<0?'unassigned53':''}"><b>${esc(name)}</b>${daily.length?` · Mantenimiento diario de <span class=task53>${line55(daily,'',live)}</span>`:''}
+ ${due.length?`<div class=due55><b>Obligatorio</b> · ${line55(due,'due',live)}</div>`:''}
+ ${optional.length?`<div class=optional55><b>Opcional</b> · ${line55(optional,'optional',live)}</div>`:''}</article>`
+}
