@@ -19,20 +19,46 @@ function slots50(d){
  return h&&Number.isInteger(v)?[{p,t,v,s:{...s,...h}}]:[]
  }).sort((a,b)=>a.s.start.localeCompare(b.s.start)||person50(a.p).localeCompare(person50(b.p)))
 }
-function switch50(on){rosterView50=on;render()}
+function switch50(on){if(on&&!rosterView50)month=today.slice(0,7);rosterView50=on;render()}
 function calendarTabs50(){
  return '<div class="areaTabs view50">'+btn('Registros','calendar-days','switch50(false)',rosterView50?'':'active')+btn('Cuadro de turnos','user-round','switch50(true)',rosterView50?'active':'')+'</div>'
 }
 function schedule50(){
  const start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
+ const weeks=[],current=month===today.slice(0,7)
+ const expanded=new Set(Array.from(document.querySelectorAll('.block60[open]'),el=>el.dataset.start))
+ for(let first=1;first<=count;){
+ const key=month+'-'+pad(first),offset=(date(key).getDay()+6)%7
+ const end=Math.min(count,first+6-offset)
+ const active=current&&key<=today&&today<=month+'-'+pad(end)
+ const label=first===end?String(first):first+' – '+end
+ const content=week60(offset,Array.from({length:end-first+1},(_,i)=>first+i))
+ const heading=`<span>Semana ${weeks.length+1}</span><b>${label} ${format(key,{month:'short'})}</b>`
+ if(active)weeks.push(`<section class="block60 current60"><div class=bar60>${heading}<strong>Esta semana</strong></div>${content}</section>`)
+ else weeks.push(`<details class=block60 data-start="${key}" ${expanded.has(key)||(!current&&first===1)?'open':''} ontoggle="label60()"><summary class=bar60>${heading}${ic('chevron-down')}</summary>${content}</details>`)
+ first=end+1
+ }
  return `<div class="row monthBar">${labArt()}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,true)')}${btn('','chevron-right','move(1,true)')}</div></div>
  <div class="row guide50"><span>${Object.keys(roster50().days).some(d=>d.startsWith(month)&&slots50(d).some(x=>working53(x.s)))?'Selecciona un día para ver horarios y equipos.':'Sin turnos asignados para este mes.'}</span>${btn('Programar','settings-2',"day50('"+(month===today.slice(0,7)?today:start)+"')",'soft')}</div>
- <div class="week big grid50">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],n=>'<b>'+n+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}
- ${map(Array.from({length:count},(_,i)=>i+1),n=>{
+ <div class=tools60><span>Semanas del mes</span><button type=button class=link id=all60 onclick="toggle60()">Ver todo el mes</button></div>
+ ${weeks.join('')}`
+}
+function label60(){
+ const button=$('#all60')
+ if(button)button.textContent=$('details.block60:not([open])')?'Ver todo el mes':'Contraer semanas'
+}
+function toggle60(){
+ const open=!!$('details.block60:not([open])')
+ document.querySelectorAll('details.block60').forEach((el,i)=>el.open=open||(!$('.current60')&&i===0))
+ label60()
+}
+function week60(offset,numbers){
+ return ` <div class="week big grid50">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],n=>'<b>'+n+'</b>')}${'<div></div>'.repeat(offset)}
+ ${map(numbers,n=>{
  const d=month+'-'+pad(n),list=slots50(d).filter(x=>working53(x.s))
  return `<button class="day ${d===today?'today':''}" onclick="day50('${d}')">${n}${map(list,({s,p,t})=>`<small class="tone50 c${t%4}"><b>${esc(person50(p))}</b>${esc(s.name)}<span>${esc(hours50(s))}</span></small>`)}${list.length?'<span class=number50>'+list.length+' '+(list.length===1?'turno':'turnos')+'</span>':''}</button>`
  })}</div>
- <div class=agenda50>${map(Array.from({length:count},(_,i)=>month+'-'+pad(i+1)),d=>{
+ <div class=agenda50>${map(numbers.map(n=>month+'-'+pad(n)),d=>{
  const list=slots50(d).filter(x=>working53(x.s))
  return list.length?`<h4>${cap(format(d,{weekday:'long',day:'numeric'}))}</h4>${map(list,({s,p,t})=>`<button class="tone50 c${t%4}" onclick="day50('${d}')"><b>${esc(person50(p))} · ${esc(s.name)}</b>${esc(hours50(s))}</button>`)}`:''
  })}</div>`

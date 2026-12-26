@@ -566,3 +566,16 @@ dialog[open]{padding-top:0;scroll-padding-top:78px}
 .quick59 .type50{white-space:normal;overflow-wrap:anywhere;text-align:left;margin:6px 0}
 .quick59 .type50 small{font-size:14px}
 .quick59 label{margin:12px 0}
+.tools60,.bar60{display:flex;align-items:center;gap:10px;font-size:14px;color:#405675;font-weight:600}
+.tools60{justify-content:space-between;flex-wrap:wrap}
+.tools60 button{padding:8px}
+.block60{margin:7px 0;scroll-margin-top:12px}
+.bar60{padding:11px 14px;border-radius:13px;background:#f1f5fa;list-style:none}
+.bar60::-webkit-details-marker{display:none}
+.bar60 svg,.bar60 strong{margin-left:auto}
+.bar60 svg{width:18px;height:18px}
+.block60[open] .bar60 svg{transform:rotate(180deg)}
+.current60 .bar60{background:#e3eeff;color:#144cac}
+.bar60 strong{background:#205bc1;color:white;border-radius:20px;font-size:12px;padding:5px 10px}
+.block60 .grid50{margin:4px 0 14px}
+@media(max-width:480px){.bar60,.tools60,.tools60 button{font-size:13px;gap:6px}.bar60{padding:9px}.bar60 strong{font-size:11px;padding:4px 7px}}
