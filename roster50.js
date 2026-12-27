@@ -17,7 +17,7 @@ function slots50(d){
  return (r.days[d]||[]).filter(([p,t])=>Number.isInteger(p)&&Number.isInteger(t)).flatMap(([p,t,v=0])=>{
  const s=r.types[t],h=s&&variants51(s,t)[v]
  return h&&Number.isInteger(v)?[{p,t,v,s:{...s,...h}}]:[]
- }).sort((a,b)=>a.s.start.localeCompare(b.s.start)||person50(a.p).localeCompare(person50(b.p)))
+ }).sort((a,b)=>String(a.s.start??'').localeCompare(String(b.s.start??''))||person50(a.p).localeCompare(person50(b.p)))
 }
 function switch50(on){if(on&&!rosterView50)month=today.slice(0,7);rosterView50=on;render()}
 function calendarTabs50(){
