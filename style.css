@@ -579,3 +579,49 @@ dialog[open]{padding-top:0;scroll-padding-top:78px}
 .bar60 strong{background:#205bc1;color:white;border-radius:20px;font-size:12px;padding:5px 10px}
 .block60 .grid50{margin:4px 0 14px}
 @media(max-width:480px){.bar60,.tools60,.tools60 button{font-size:13px;gap:6px}.bar60{padding:9px}.bar60 strong{font-size:11px;padding:4px 7px}}
+.home61{max-width:1200px;margin:26px auto;color:#1d3358}
+.top61,.controls61,.shell61,.rail61,.time61{display:flex;align-items:center;gap:8px}
+.top61{margin:0 2% 20px 8%;flex-wrap:wrap}
+.top61 h1{margin:0 clamp(12px,4vw,70px) 0 0;color:#153d8a;font-size:clamp(27px,3.2vw,42px);font-weight:850;letter-spacing:-1.6px}
+.top61 h1 span{color:#326be0}
+.controls61{margin-left:auto}
+.top61 button,.top61 select{border-radius:30px;background:#e6edf8;padding:0 14px;height:36px;font-size:13px;width:auto;color:#2a4975}
+.top61 button[title]{padding:0;width:36px}
+.home61 svg{width:17px;height:17px}
+.shell61{gap:2%;align-items:flex-start}
+.rail61{position:sticky;top:20px;margin-top:8%;padding:9px;flex-direction:column;background:#fff;box-shadow:0 8px 30px #213e8312;border-radius:24px}
+.rail61 button{width:43px;height:43px;border-radius:15px;padding:0;color:#334e77}
+.rail61 button[aria-pressed=true]{background:#dce8fc;color:#164caa}
+.rail61 svg{height:20px;width:20px}
+.panel61{background:linear-gradient(115deg,#ffffffbd,#e9f0fb99);border-radius:32px;flex:1;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:3%;padding:2.5%;box-shadow:0 8px 34px #153c8209}
+.dates61{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-self:start;gap:8px 4px;text-align:center}
+.dates61 b{font-size:11px;text-transform:uppercase;color:#617596;padding:10px 0;font-weight:600}
+.dates61 button{aspect-ratio:1/1.13;font-size:clamp(15px,1.5vw,21px);font-weight:500;padding:0;background:transparent;border-radius:16px;border:2px solid transparent}
+.dates61 .off61{color:#aab8ce}
+.dates61 .now61{color:#2056bb;font-weight:800}
+.dates61 button:hover{background:#e8effc}
+.dates61 button[aria-pressed=true]{border-color:#275ec1;background:#edf3fe;color:#133a82}
+.feed61{min-width:0}
+.heading61{font-size:12px;letter-spacing:1px;text-transform:uppercase;font-weight:750;color:#4c658e;padding:8px 0}
+.scroll61{position:relative;overflow:auto;height:clamp(370px,36vw,480px);scrollbar-width:thin;scrollbar-color:#cfdbee transparent;padding-right:6px}
+.group61{padding-bottom:10px}
+.label61,.event61{width:100%;justify-content:space-between;text-align:left}
+.label61{padding:9px 1px;background:transparent;font-size:14px}
+.event61{border-radius:17px;min-height:56px;padding:13px 15px 13px 28px;margin-bottom:6px;position:relative;font-weight:600;flex-wrap:wrap;gap:5px;overflow-wrap:anywhere}
+.event61 small{font-size:12px;font-weight:500;color:#52698a}
+.event61:before{content:'';position:absolute;left:13px;width:5px;top:14px;bottom:14px;border-radius:8px;background:var(--stripe,#c4d0e4)}
+.color0{--stripe:#719af0}.color1{--stripe:#46b99d}.color2{--stripe:#a283e0}.color3{--stripe:#eda464}.color4{color:#657893;font-weight:500}
+.time61{justify-content:flex-end;margin:15px}
+.panel61.compare61{display:block}
+.week61 .panel61:not(.compare61){grid-template-columns:1fr;gap:14px}
+.week61 .dates61 button{aspect-ratio:auto;height:45px}
+@media(max-width:760px){
+.home61{margin:15px auto}.top61{margin:0 0 12px;gap:4px}.top61 h1{font-size:24px;margin-right:auto}
+.controls61{gap:4px}.top61 button,.top61 select{height:31px;padding:0 8px;font-size:12px}.top61 button[title]{width:31px}
+.panel61{grid-template-columns:1fr;gap:12px;padding:10px;border-radius:20px}
+.rail61{padding:4px;gap:4px;border-radius:16px}.rail61 button{width:32px;height:36px;border-radius:12px}.rail61 svg{width:17px}
+.dates61{gap:2px}.dates61 b{font-size:9px}.dates61 button{max-height:48px;border-radius:10px;font-size:14px}
+.scroll61{height:390px;padding:0}.event61{flex-direction:column;align-items:flex-start;justify-content:center;font-size:13px}.label61{font-size:13px}
+.panel61.compare61{padding:5px}.compare61 .tools60{gap:1px}.compare61 .tools60 button{font-size:11px}
+}
+@media(max-width:405px){.top61 h1{font-size:21px}.top61 button[title]{width:27px;height:27px}.controls61{gap:2px}.top61 select{padding:0 2px}.top61{gap:2px}}

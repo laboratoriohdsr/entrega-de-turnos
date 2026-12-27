@@ -69,15 +69,20 @@ function calendar(big=false){
  })}</div>${shiftsOnly?shiftLegend:only?workLegend32():legend}${!big&&[0,1,4].includes(page)?progress35(page===4):''}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b&&page===2)render();else if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
-function openMainCalendar(){if(page>=4)month=today.slice(0,7);go(2)}
+function openMainCalendar(){reset61();if(page===2)render();else go(2)}
 function expand(){modal(maintenanceOnly()?(page===5?'Mantenimiento · Microbiología':'Mantenimiento · Laboratorio'):page>=4?'Calendario de Microbiología':'Calendario de actividad',calendar(true),true)}
 function detail(d){
+ if(page===2&&mode61===1){
+ modal(cap(format(d,{dateStyle:'full'})),workHistory(d,false)+workHistory(d,true)||'<p>Sin registros de mantenimiento.</p>')
+ dlg.classList.add('dayDetail')
+ return
+ }
  if(maintenanceOnly()){
  modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+(d<=today?btn('Seleccionar fecha','calendar-days',"dlg.close();pickWork('"+d+"')",'soft'):'')+(workHistory(d)||'<p>Sin registros de mantenimiento.</p>'))
  return
  }
  modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left',page===2?'dlg.close()':'expand()','link')+'<h3>Temperaturas</h3><div class=dayTemps>'+map(period,(p,i)=>{
- let r=areaReadings(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div>'+(page===2?workHistory(d,false)+workHistory(d,true):'')+(page>=4?'':'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>')))
+ let r=areaReadings(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div>'+(page===2&&mode61===3?workHistory(d,false)+workHistory(d,true):'')+(page>=4||page===2&&mode61===2?'':'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>')))
  dlg.classList.add('dayDetail')
 }
 const outside=v=>v.value<v.min||v.value>v.max
@@ -694,7 +699,8 @@ function render(){
  $('nav').innerHTML=map([2,1,0,3,4],i=>btn(['Temperaturas','Turnos','Calendario','Mantenimientos','Microbiología'][i],['thermometer','clipboard-check','calendar-days','wrench','microscope'][i],i===2?'openMainCalendar()':'go('+i+')',i===page||i===4&&page===5?'active':''))+btn('','settings-2','settings()')
  $('nav button:last-child').ariaLabel='Configuración'
  if(page===2){
- $('main').innerHTML=`<div class=title><div><h1>Calendario</h1>${clockFace()}</div>${btn('Hoy','calendar-days','month=today.slice(0,7);render()','soft')}</div>${calendarTabs50()}<article id=calendarPage>${rosterView50?schedule50():calendar(true)}</article>`
+ $('main').innerHTML=board61()
+ position61()
  tickClock();icons();return
  }
  if(page>=3){
