@@ -86,27 +86,51 @@ function step61(n){
  const m=a.getFullYear()+'-'+pad(a.getMonth()+1)
  select61(m===today.slice(0,7)?today:m+'-01')
 }
+function tone66(d,state){
+ if(d>today)return ''
+ if(state===6)return 'absent66'
+ if(state===3)return 'complete66'
+ if(d<today)return 'miss66'
+ return ['','morning66','evening66','','','partial66'][state]||''
+}
+function shade66(d,lab,micro){
+ if(d>today||![1,2].includes(mode61)||!weekly61&&!d.startsWith(month))return ''
+ if(mode61===2)return tone66(d,dayState(d,status(d)))
+ const left=tone66(d,lab(d)),right=tone66(d,micro(d))
+ return left===right?left:'split66 '+left+' right-'+right
+}
+function summary66(d,lab,micro){
+ const shifts=slots50(d).filter(x=>working53(x.s)),ts=turns.filter(t=>t.day===d)
+ const missed=db.missed.filter(t=>t.day===d).length
+ const received=ts.filter(t=>t.by).length
+ const notes=ts.filter(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple')).length
+ const readings=status(d),temp=period.filter((_,i)=>readings[i]).join(' y ')
+ const card=(icon,label,value,sub,action="detail('"+d+"')")=>`<button onclick="${action}"><span>${ic(icon)}${label}</span><b>${esc(value)}</b><small>${esc(sub)}</small></button>`
+ const work=s=>workLabel32(s)||'Fecha futura'
+ return `<div class=overview66><div class=heading61>Resumen del día</div><h2>${cap(format(d,{weekday:'long',day:'numeric',month:'long'}))}</h2>
+ <div class=tiles66>
+ ${card('calendar-days','Turnos',shifts.length?shifts.length+' programado'+(shifts.length===1?'':'s'):'Sin turnos',[...new Set(shifts.map(x=>person50(x.p)))].join(', ')||'Ver programación',"manage61('"+d+"')")}
+ ${card('clipboard-check','Entregas',ts.length?received+' de '+ts.length+' recibidas':'Sin entregas',missed||notes?missed+' sin recepción · '+notes+' con novedades':'Sin novedades')}
+ ${card('wrench','Mantenimientos','Lab. · '+work(lab(d)),'Microbiología · '+work(micro(d)))}
+ ${card('thermometer','Temperaturas','Lab. · '+(temp||(d>today?'Fecha futura':'Sin registro')),(absent65(d)?'Microbiología sin asistencia':'Microbiología: '+(period.filter((_,i)=>db.extra[d+'_t'+i]).join(' y ')||'Sin registro')))}
+ </div>${btn('Ver detalle del día','chevron-right',"detail('"+d+"')",'link')}</div>`
+}
 function agenda61(d,lab,micro){
  const list=slots50(d).filter(x=>working53(x.s))
  const item=(name,info,c,action)=>`<button class="event61 color${c}" onclick="${action}"><span>${esc(name)}</span><small>${esc(info)}</small></button>`
  const manage="manage61('"+d+"')",more="detail('"+d+"')"
  let html=''
- if(mode61===0||mode61===3){
+ if(mode61===0){
  html+=map(list,({p,s,t})=>item(person50(p),s.name+' · '+hours50(s),t%4,manage))||item('Sin turnos','',4,manage)
  }
- if(mode61===1||mode61===3){
+ if(mode61===1){
  for(const [title,state] of [['Laboratorio',lab(d)],['Microbiología',micro(d)]]){
- html+=item('Mant. · '+title,workLabel32(state)||'Fecha futura',state===3?1:state===5?3:4,more)
+ html+=item('Mantenimiento · '+title,workLabel32(state)||'Fecha futura','4 '+tone66(d,state),more)
  }
  }
- if(mode61===2||mode61===3){
+ if(mode61===2){
  const r=areaReadings(d)
- html+=map(period,(p,i)=>item('Temperaturas '+p,r[i]?r[i].who+' · '+r[i].time:d>today?'Fecha futura':'Sin registro',r[i]?1:4,more))
- }
- if(mode61===3){
- const ts=turns.filter(t=>t.day===d)
- html+=map(ts,t=>item('Entrega · '+t.shift,t.who+' · '+(t.by?'Recibió '+t.by:'Sin recepción')+(t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple')?' · Novedad':''),2,more))
- html+=map(db.missed.filter(m=>m.day===d),m=>item('Sin recepción',m.who,3,more))
+ html+=map(period,(p,i)=>item('Temperaturas '+p,r[i]?r[i].who+' · '+r[i].time:d>today?'Fecha futura':'Sin registro','4 '+(r[i]?'complete66':tone66(d,0)),more))
  }
  return `<div id="date${d}" class="group61"><button class="label61" onclick="${mode61===0?manage:more}">${cap(format(d,{weekday:'long',day:'numeric',month:'long'}))}${ic('chevron-right')}</button>${html}</div>`
 }
@@ -122,17 +146,17 @@ function board61(){
  const icon=(key,label,action)=>`<button title="${label}" aria-label="${label}" onclick="${action}">${ic(key)}</button>`
  const rail=map(modes61,(name,i)=>`<button aria-pressed="${mode61===i}" title="${name}" aria-label="${name}" onclick="mode61=${i};render()">${ic(['calendar-days','wrench','thermometer','layers'][i])}</button>`)
  const weekdays=weekly61?['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
- const matrix=`<div class=dates61>${map(weekdays,w=>'<b>'+w+'</b>')}${map(dates,d=>`<button ${attr63(d)} aria-pressed="${focus61===d}" class="${d===today?'now61':d.startsWith(month)?'':'off61'}" onclick="select61('${d}')">${number63(d)}</button>`)}</div>`
+ const matrix=`<div class=dates61>${map(weekdays,w=>'<b>'+w+'</b>')}${map(dates,d=>`<button ${attr63(d)} aria-pressed="${focus61===d}" class="${shade66(d,lab,micro)} ${d===today?'now61':d.startsWith(month)?'':'off61'}" onclick="select61('${d}')">${number63(d)}</button>`)}</div>`
  const compare=weekly61&&mode61===0
  return `<div class="home61 ${weekly61?'week61':''}">
  <div class=top61><h1>${format(start,{month:'long'}).slice(0,3).toUpperCase()} <span>${month.slice(0,4)}</span></h1>
  ${icon('chevron-left','Anterior','step61(-1)')}${icon('chevron-right','Siguiente','step61(1)')}
  <div class=controls61><button onclick="select61(today)">Hoy</button>
- <select title="Cambiar vista" aria-label="Cambiar vista" onchange="weekly61=this.value==='week';render()"><option hidden disabled selected value=choose>${innerWidth>760?'Cambiar vista':weekly61?'Semana':'Mes'}</option><option value=month>Mes</option><option value=week>Semana</option></select>
+ <div class=picker66><select aria-label="Vista del calendario" onchange="weekly61=this.value==='week';render()"><option value=month ${weekly61?'':'selected'}>Mes</option><option value=week ${weekly61?'selected':''}>Semana</option></select>${ic('chevron-down')}</div>
  ${icon('settings','Importar cuadro de turnos','settings(true)')}${icon('plus','Programar turno',"day50('"+focus61+"')")}</div></div>
  <div class=shell61><div class=rail61>${rail}</div>
  <div class="panel61 ${compare?'compare61':''}">
- ${compare?weeklyBoard61():matrix+`<div class=feed61><div class=heading61>${modes61[mode61]}</div><div class=scroll61>${map(days,d=>agenda61(d,lab,micro))}</div></div>`}
+ ${compare?weeklyBoard61():'<div>'+matrix+(mode61===1?'<div class=key66>Izquierda · Laboratorio &nbsp; / &nbsp; Derecha · Microbiología</div>':'')+([1,2].includes(mode61)?'<div class=key66><span class=complete66>Completo</span><span class=miss66>Incompleto</span>'+(mode61===1?'<span class=partial66>Parcial hoy</span><span class=absent66>Sin asistencia</span>':'<span class=morning66>Solo AM hoy</span><span class=evening66>Solo PM hoy</span>')+'</div>':'')+'</div>'+(mode61===3?summary66(focus61,lab,micro):`<div class=feed61><div class=heading61>${modes61[mode61]}</div><div class=scroll61>${map(days,d=>agenda61(d,lab,micro))}</div></div>`)}
  </div></div><div class=time61>${clockFace()}</div></div>`
 }
 function weeklyBoard61(){
@@ -214,6 +238,13 @@ function detail(d){
  }
  modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left',page===2?'dlg.close()':'expand()','link')+'<h3>Temperaturas</h3><div class=dayTemps>'+map(period,(p,i)=>{
  let r=areaReadings(d)[i];return '<div class=hint>'+p+' · '+(r?esc(r.who)+' · '+esc(r.time)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+v.raw+' → '+v.value+' '+v.unit+(outside(v)?' ⚠ Fuera de rango':'')+'</p>')+esc(r.obs):'Sin registro')+'</div>'})+'</div>'+(page===2&&mode61===3?workHistory(d,false)+workHistory(d,true):'')+(page>=4||page===2&&mode61===2?'':'<h3>Turnos</h3>'+(map(db.missed.filter(m=>m.day===d),missingNotice)+map(turns.filter(t=>t.day===d),summary)||'<p>Sin entregas.</p>')))
+ if(page===2&&mode61===3&&!absent65(d)){
+ const microRows=map(period,(p,i)=>{
+ const r=db.extra[d+'_t'+i]
+ return r?'<div class=hint>'+p+' · '+esc(r.who)+map(r.items.filter(Boolean),v=>'<p>'+esc(v.name)+' · '+esc(v.value)+' '+esc(v.unit)+'</p>')+'</div>':''
+ })
+ if(microRows)dlg.insertAdjacentHTML('beforeend','<h3>Temperaturas · Microbiología</h3>'+microRows)
+ }
  dlg.classList.add('dayDetail')
 }
 const outside=v=>v.value<v.min||v.value>v.max

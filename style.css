@@ -634,3 +634,28 @@ nav button:last-child svg.lucide-settings,.controls61 svg.lucide-settings{stroke
 .coverage65{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;line-height:1.55}
 .coverage65 button{background:white;color:#264979}
 .dot.s6{background:#8b79bd}
+.picker66{position:relative}
+.home61 .picker66 select{appearance:none;-webkit-appearance:none;border-radius:99px;padding:0 29px 0 13px;cursor:pointer;font-weight:600}
+.picker66 svg{position:absolute;right:10px;top:50%;transform:translateY(-50%);pointer-events:none;width:14px}
+.complete66{--fill66:#d9f5e9;--ink66:#116747;--stripe:#31ac80}
+.miss66{--fill66:#ffe4e6;--ink66:#a72c41;--stripe:#dc5265}
+.partial66,.evening66{--fill66:#ffead1;--ink66:#934709;--stripe:#ee9239}
+.morning66{--fill66:#daeaff;--ink66:#1f55a9}
+.absent66{--fill66:#ece6fa;--ink66:#6c4897;--stripe:#9973cc}
+.right-complete66{--other66:#d9f5e9}.right-miss66{--other66:#ffe4e6}.right-absent66{--other66:#ece6fa}.right-partial66{--other66:#ffead1}
+.home61 .dates61 button:not(.off61,.now61),.home61 .dates61 button.now61:is(.complete66,.morning66,.partial66,.evening66,.absent66),.home61.week61 .dates61 button,.key66 span{background-color:var(--fill66,transparent);color:var(--ink66,inherit)}
+.home61 .dates61 .split66{background-image:linear-gradient(90deg,var(--fill66,#f3f6fc) 50%,var(--other66,#f3f6fc) 50%);color:#243653!important}
+.home61 .event61:is(.miss66,.complete66,.partial66,.absent66){background:var(--fill66);color:var(--ink66)}
+.event61 small{color:inherit}
+.key66{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;font-size:11px;margin-top:13px;color:#526688}
+.key66 span{padding:5px 8px;border-radius:14px}
+.overview66 h2{font-size:19px;margin:6px 0 16px}
+.tiles66{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tiles66 button{border-radius:20px;flex-direction:column;align-items:start;text-align:left;justify-content:start;min-height:140px;padding:16px;overflow-wrap:anywhere}
+.tiles66 span{display:flex;gap:6px;align-items:center;font-size:13px;color:#345f9e}
+.tiles66 b{font-size:18px}
+.tiles66 small{font-size:12px;color:#536885;font-weight:500}
+.overview66 .link{background:transparent;margin:10px auto}
+@media(max-width:990px){.tiles66 button{padding:10px}.tiles66 span{font-size:11px;flex-wrap:wrap}.tiles66 b{font-size:14px}}
+@media(max-width:405px){.home61 .picker66 select{padding:0 18px 0 7px;font-size:11px}.picker66 svg{right:4px;width:12px}.tiles66{gap:6px}.tiles66 button{padding:8px}.tiles66 span{display:block}.tiles66 svg{display:block;margin-bottom:5px}}
+.home61 .controls61 .picker66 select{font-size:13px!important}@media(max-width:405px){.home61 .controls61 .picker66 select{font-size:11px!important}}

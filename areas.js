@@ -405,6 +405,7 @@ function microValue(el,i,j){
 function saveMicro(f,i,d=today,admin=false){
  if(!allowed57(i,admin))return
  if(absent65(d))return alert('Reabre la fecha en Microbiología antes de registrar.')
+ if(!admin&&d===today&&!previousDay66())return
  if(!admin&&!canRead65(d)){
  const missing=workTotals35(d,db.extra,true).missing
  modal('Mantenimientos pendientes',`<p>Para guardar las temperaturas, completa los mantenimientos obligatorios de Microbiología de esta fecha.</p>${map(missing,x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.jobs.join(' · '))+'</p>')}${btn('Ver rutinas','wrench','dlg.close();routines36()','primary')}`)
@@ -591,8 +592,23 @@ function coverage65(d){
  const action=closed?'Reabrir día':!names.length&&!hasMicro65(d)?'No asistió nadie':''
  return `<div class="hint coverage65"><div><b>${esc(cap(format(d,{dateStyle:'full'})))}</b><div>${esc(text)}</div></div>${action?btn(action,closed?'history':'user-round',"visit65('"+d+"')",'soft'):''}</div>`
 }
-function visit65(d){
- if(d>today||d!==(page===4?today:workDate())||page<4)return
+function unresolved66(d){
+ return !absent65(d)&&!hasMicro65(d)&&!assigned65(d).length
+}
+function previousDay66(){
+ const d=shiftDay54(today,-1)
+ if(!unresolved66(d))return true
+ modal('Falta confirmar la asistencia de ayer',`<p>El ${esc(format(d,{dateStyle:'full'}))} no había personal programado en Microbiología y no hay registros.</p>
+ <p>Antes de guardar las temperaturas de hoy, confirma que ayer no asistió nadie o registra la cobertura si alguien fue.</p>
+ <p class=hint>Conservaremos las lecturas de hoy en esta pantalla. Después de confirmar, vuelve a pulsar Guardar.</p>
+ ${btn('Ayer no asistió nadie','user-round',"visit65('"+d+"',true)",'primary')}
+ ${btn('Revisar mantenimientos de ayer','wrench',"dlg.close();go(5);pickWork('"+d+"')",'link')}`)
+ return false
+}
+function visit65(d,previous=false){
+ if(previous){
+ if(page!==4||d!==shiftDay54(today,-1)||!unresolved66(d))return
+ }else if(d>today||d!==(page===4?today:workDate())||page<4)return
  const closed=absent65(d)
  if(!closed&&(assigned65(d).length||hasMicro65(d)))return alert('Ya hay personal asignado o registros de Microbiología para esa fecha.')
  if(!confirm((closed?'¿Reabrir Microbiología para registrar la cobertura del ':'¿Confirmas que no asistió nadie a Microbiología el ')+d+'?'+(closed?'':' Las temperaturas y los mantenimientos quedarán en blanco. No se marcarán como realizados.')))return
