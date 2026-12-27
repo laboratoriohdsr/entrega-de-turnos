@@ -47,6 +47,7 @@ function routines36(){
  dlg.scrollTop=0
 }
 function progress35(micro=false){
+ if(micro&&absent65(today))return "<p>No asistió nadie a Microbiología.</p>"
  const {points:total,answered:filled,closing}=workTotals35(today,db.extra,micro)
  const percent=total?filled===total?100:Math.min(99,Math.round(100*filled/total)):0
  return `<div class="progress35 ${total&&filled===total?'all35':''}">
@@ -60,13 +61,13 @@ function calendar(big=false){
  const only=maintenanceOnly(),work=only||page===2?monthWork32(page>=4):null,micro=big&&page===2?monthWork32(true):null
  let start=month+'-01',a=date(start),count=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  return `<div class="row ${big?'monthBar':''}">${big?labArt():''}<h3>${cap(format(start,{month:'long',year:'numeric'}))}</h3><div class="flex mini">${btn('','chevron-left','move(-1,'+big+')')}${btn('','chevron-right','move(1,'+big+')')}</div></div><div class="week ${big?'big':''}">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],x=>'<b>'+x+'</b>')}${'<div></div>'.repeat((a.getDay()+6)%7)}${map(Array.from({length:count},(_,i)=>i+1),n=>{
- let d=month+'-'+pad(n),r=areaReadings(d),s=only?work(d):dayState(d,r),ts=only||page>=4?[]:turns.filter(t=>t.day===d),label=only?workLabel32(s):['Sin registro','Solo AM','Solo PM','Completo',''][s]
+ let d=month+'-'+pad(n),r=areaReadings(d),s=only?work(d):dayState(d,r),ts=only||page>=4?[]:turns.filter(t=>t.day===d),label=s===6?'No asistió nadie':only?workLabel32(s):['Sin registro','Solo AM','Solo PM','Completo',''][s]
  if(shiftsOnly){
  s=d>today?4:ts.length?3:0
  label=s===4?'Fecha futura':s===3?'Con entrega':'Sin entrega'
  }
  return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`${only?workBadge32(s,'Mant.'):'<small>'+label+'</small>'}${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${page===2?workBadge32(work(d),'Mant. lab')+workBadge32(micro(d),'Mant. micro'):''}${!only&&page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
- })}</div>${shiftsOnly?shiftLegend:only?workLegend32():legend}${!big&&[0,1,4].includes(page)?progress35(page===4):''}`
+ })}</div>${shiftsOnly?shiftLegend:only?workLegend32():legend}${page>=4?'<div class=legend><span>'+dot(6)+'No asistió nadie</span></div>':''}${!big&&[0,1,4].includes(page)?progress35(page===4):''}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b&&page===2)render();else if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
 // Calendario principal. Se carga junto con la navegación.
@@ -198,6 +199,10 @@ function attr63(d){
 function openMainCalendar(){reset61();if(page===2)render();else go(2)}
 function expand(){modal(maintenanceOnly()?(page===5?'Mantenimiento · Microbiología':'Mantenimiento · Laboratorio'):page>=4?'Calendario de Microbiología':'Calendario de actividad',calendar(true),true)}
 function detail(d){
+ if(page>=4&&absent65(d)){
+ modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+'<p class=hint>Microbiología · No asistió nadie. Sin temperaturas ni mantenimientos.</p>')
+ return
+ }
  if(page===2&&mode61===1){
  modal(cap(format(d,{dateStyle:'full'})),workHistory(d,false)+workHistory(d,true)||'<p>Sin registros de mantenimiento.</p>')
  dlg.classList.add('dayDetail')

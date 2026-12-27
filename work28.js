@@ -66,7 +66,12 @@ function book28(forms,rows,m){
  for(const h of model.months){data['D'+h]=m;data['E'+h]='NOMBRE DEL EQUIPO: '+unit.name}
  data['B'+(model.end-9)]='NOMBRE DEL EQUIPO: '+unit.name
  }
- for(const {key,r,job,j} of rows){
+ for(const {key,r,job,j,absent} of rows){
+ if(absent){
+ obs.push(key+' · No asistió nadie')
+ detail.push([key,'Microbiología','','','Sin registro','','No asistió nadie','','','',''])
+ continue
+ }
  const d=key.slice(0,10),col=gridCol(4+Number(d.slice(-2))),spec=model?.jobs[j]
  if(spec){
  data[col+spec.resp]=r.who
@@ -117,12 +122,20 @@ async function monthlyWork(view){
  if(!groups.has(key))groups.set(key,[])
  groups.get(key).push(row)
  }
+ if(view===5)for(const d of visitDays65(start,end)){
+ db.modules.assets.forEach((unit,i)=>{
+ if(!unit.micro||hidden48(unit,d))return
+ const key=d.slice(0,7)+'_'+i
+ if(!groups.has(key))groups.set(key,[])
+ groups.get(key).push({unit,key:d,absent:true})
+ })
+ }
  if(!groups.size)return alert('No hay mantenimientos para esas fechas.')
  try{
  const forms=await (await fetch('forms28.json')).json()
  for(const [key,rows] of groups){
  const title=rows[0].unit.name.replace(/[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ -]/g,'_')
- files[title+'-'+key+'.xlsx']=book28(forms,rows,key.slice(0,7))
+ files[title+'-'+key+'.xlsx']=book28(forms,rows.sort((a,b)=>a.key.localeCompare(b.key)),key.slice(0,7))
  }
  const names=Object.keys(files)
  if(names.length===1)download(files[names[0]],names[0])

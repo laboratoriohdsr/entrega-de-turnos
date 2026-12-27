@@ -95,6 +95,7 @@ async function reviewXlsx(input){
  const key=d+' '+period[i]
  if(seen.has(key))throw Error(key+' está repetida.')
  seen.add(key)
+ if(micro&&absent65(d))throw Error(d+' · Reabre el día sin asistencia en Microbiología antes de importar.')
  if(micro?db.extra[d+'_t'+i]:status(d)[i]){skipped++;continue}
  const p=/^\d+$/.test(id)?db.people[+id-1]:db.people.find(p=>p.name.toLowerCase()===id.toLowerCase())
  if(!eligible(p))throw Error(key+' · Revisa el responsable en la hoja Guía.')
@@ -149,6 +150,7 @@ function reviewWork32(header,rows,box){
  if(!row.slice(1).some(Boolean))continue
  const d=importDate32(row[0]),key=d+'_m'+id
  if(d>today||d<'1900-01-01'||row.slice(cols.length).some(Boolean))throw Error('Revisa la fila de '+d)
+ if(unit.micro&&absent65(d))throw Error(d+' · Reabre el día sin asistencia en Microbiología antes de importar.')
  if(paused48(unit,d)||db.extra[key]){skipped++;continue}
  if(entries.has(key))throw Error('Fecha repetida · '+d)
  const who=row[1]||'',p=/^\d+$/.test(who)?db.people[+who-1]:db.people.find(p=>p.name.toLowerCase()===who.toLowerCase())

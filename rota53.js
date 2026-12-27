@@ -434,6 +434,7 @@ function started54(day,s,time){
 function shiftDay54(d,n){return new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10)}
 function tasks53(day,micro,time=now()){
  const slots=operational53(day),groups=new Map(),off=[]
+ if(micro&&absent65(day))return {groups,off,scheduled:false}
  const records=effective48(db.extra,micro,day)
  for(const {i,k,left} of workTotals35(day,db.extra,micro).list){
  const a=db.modules.assets[i],j=a.jobs[k]
@@ -482,12 +483,13 @@ function queue54(micro,day,time){
 function alerts53(micro=false,compact=false){
  const time=now(),live=time.slice(0,10)
  const day=compact||workDate()===today?live:workDate()
+ if(micro&&absent65(day))return ""
  const {groups,off,scheduled}=queue54(micro,day,time)
  if(!compact)periodic55(groups,day,micro,time)
  if(!groups.size&&(!off.length||compact))return ''
  return `<div class="alerts53 ${compact?'compact53':''}" aria-live="polite">${map([...groups],([p,tasks])=>{
  const carried=tasks.some(t=>t.day<live)
- const name=p<0?(scheduled?'Asignación pendiente de definir':'Sin cuadro de trabajo vigente'):person50(p)
+ const name=p<0&&micro&&!assigned65(day).length?'Sin personal programado en Microbiología':p<0?(scheduled?'Asignación pendiente de definir':'Sin cuadro de trabajo vigente'):person50(p)
  if(compact)return `<button class="person53 ${p<0?'unassigned53':''}" onclick="openAssigned53(${micro})">${ic('wrench')}<span><b>${esc(name)}</b>${p<0?' · '+tasks.length+' rutina(s) por asignar':', tienes mantenimientos por hacer'+(carried?' · Hay pendientes anteriores':'')}</span>${ic('chevron-right')}</button>`
  return detail55(p,name,tasks,live)
  })}${!compact&&off.length?'<small>⊘ Fuera de servicio · '+esc(off.join(' · '))+'</small>':''}</div>`
@@ -530,7 +532,7 @@ setInterval(refresh54,1000)
 document.addEventListener('visibilitychange',refresh54)
 function owner55(slots,day,micro,i,time){
  const specific=slots.filter(({s})=>!s.cover53&&s.assets.includes(i))
- const pool=specific.length?specific:slots.filter(({s})=>s.cover53&&(!micro||s.assets.includes(i)))
+ const pool=specific.length?specific:slots.filter(({s})=>micro?microSlot65(s)||s.cover53&&s.assets.includes(i):s.cover53)
  if(slots.length&&!(pool.length?pool:slots).some(x=>started54(day,x.s,time)))return null
  const candidates=[...new Set(pool.map(x=>x.p))]
  return {owner:candidates.length===1?candidates[0]:-1,candidates}

@@ -631,3 +631,6 @@ dialog[open]{padding-top:0;scroll-padding-top:78px}
 @media(max-width:480px){.dot63{width:3px;height:3px;top:calc(100% + 1px)}}
 nav button:last-child svg.lucide-settings,.controls61 svg.lucide-settings{stroke-width:1.75;width:20px;height:20px;transition:transform .3s ease}
 @media(hover:hover) and (prefers-reduced-motion:no-preference){button:hover svg.lucide-settings{transform:rotate(35deg)}}
+.coverage65{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 14px;line-height:1.55}
+.coverage65 button{background:white;color:#264979}
+.dot.s6{background:#8b79bd}

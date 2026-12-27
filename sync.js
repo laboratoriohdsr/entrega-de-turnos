@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab64'
+ script.src='main.js?v=lab65'
  script.onload=()=>window.retryRemote47?.()
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
@@ -332,6 +332,13 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  if(!config||!same(normalize(config),normalize(base))||!same(normalize(parts.config),normalize(base)))throw Error('conflict')
  }
  const result={...original},writes={}
+ // A concurrent visit may have been recorded while the absence was being confirmed.
+ for(const d of Object.keys(data.modules.noVisit65||{})){
+ if(config?.modules?.noVisit65?.[d])continue
+ const key=d.slice(0,7)
+ const current=(await tx.get(doc(records,key))).data()?.content
+ if(current&&window.hasMicro65(d,parseRecord(key,current).extra||{}))throw Error('conflict')
+ }
  const keys=Object.keys(parts).filter(k=>k!=='config'&&JSON.stringify(parts[k])!==original[k])
  const snapshots=await Promise.all(keys.map(k=>tx.get(doc(records,k))))
  for(const [i,key] of keys.entries()){

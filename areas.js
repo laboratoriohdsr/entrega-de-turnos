@@ -6,6 +6,7 @@ function areaReadings(d){
  return page<4?status(d):period.map((_,i)=>db.extra[d+'_t'+i])
 }
 function dayState(d,r){
+ if(page>=4&&absent65(d))return 6
  if(d>today)return 4
  const mask=Number(!!r[0])+2*!!r[1]
  if(page<4)return mask
@@ -22,6 +23,7 @@ function workRows(micro,d=''){
 }
 function workCount(d){return workRows(page>=4,d).length}
 function workHistory(d,micro=page>=4){
+ if(micro&&absent65(d))return '<p class=hint>Microbiología · No asistió nadie. Sin registros de mantenimiento.</p>'
  const rows=workRows(micro,d)
  return rows.length?'<h3>Mantenimientos · '+(micro?'Microbiología':'Laboratorio')+'</h3>'+map(rows,({r,unit,job})=>`<article class=workLog><b>${esc(unit.name)} · ${esc(job.name)}</b><small>${esc(r.time)} · ${esc(r.who)} · ${esc(job.frequency)}</small>${items38(r)}${esc(r.note)} ${esc([r.issue,r.plan,r.finish,r.progress].filter(Boolean).join(' · '))}</article>`):''
 }
@@ -29,7 +31,7 @@ function renderArea(){
  const micro=page>=4,temp=page===4
  const tabs=micro?`<div class="areaTabs">${btn('Temperaturas','thermometer','go(4)',temp?'active':'')}${btn('Mantenimiento','wrench','go(5)',temp?'':'active')}</div>`:''
  $('main').innerHTML=`<div class=title><div><h1>${micro?'Microbiología':'Mantenimiento'}</h1>${clockFace()}</div>${btn('Exportar','download','areaExport()','primary')}</div>${tabs}
- <div class=layout><div class=areaBody>${temp?'<div id=host53>'+alerts53(true,true)+'</div>'+microTemps():'<div id=host53>'+alerts53(micro)+'</div>'+maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
+ <div class=layout><div class=areaBody>${micro?coverage65(temp?today:workDate()):""}${temp?'<div id=host53>'+alerts53(true,true)+'</div>'+microTemps():'<div id=host53>'+alerts53(micro)+'</div>'+maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
  ${temp&&db.modules.sensors.length?'<div id=trend>'+trend()+'</div>':''}<footer>${micro?'Microbiología':'Laboratorio clínico'} · ${remote?'Sincronizado con Firebase':'Guardado local'}</footer>`
  if(page===3&&draftOwner34)showReturn34()
  tickClock();icons()
@@ -120,6 +122,7 @@ function area56(a){
 function maintenance(micro){
  let detail=""
  const d=workDate()
+ if(micro&&absent65(d))return `<article class=workHead><label>Fecha del mantenimiento<input type=date id=workDay min="1900-01-01" max="${today}" value="${d}" onchange="pickWork(this.value)"></label>${btn('Hoy','calendar-days','pickWork(today)','soft')}</article>`
  const history=workRows(micro)
  let count=0,due=0
  const cards=map(db.modules.assets,(a,i)=>{
@@ -243,6 +246,7 @@ function logWork(i,k,key='',quick=false,initial=quick?today:workDate()){
  e.preventDefault()
  if(!old)selected=f.workDay32.value
  const id=key||selected+'_m'+i+'_'+k
+ if(a.micro&&absent65(id.slice(0,10)))return alert('No asistió nadie. Reabre esa fecha en Microbiología antes de registrar.')
  if(!admin&&paused48(a,selected))return alert('Equipo inactivo en esa fecha.')
  if(!old&&db.extra[id])return alert('Esta rutina ya se registró en esa fecha.')
  const marks=steps.map((_,n)=>quick&&old&&markAt(old,n)||f.elements['m'+n].value)
@@ -376,6 +380,7 @@ function sensorEdit(i=db.modules.sensors.length){
 }
 const microDrafts=[{},{}]
 function microTemps(){
+ if(absent65(today))return ""
  const {sensors,shifts}=db.modules,readings=areaReadings(today)
  const columns=fn=>map(period,(p,i)=>`<div class="${shifts[i]?'':'sleep'}">${fn(p,i,readings[i],shifts[i]?'':'disabled')}</div>`)
  const available=sensors.some(s=>!paused48(s)),people=db.people.some(p=>p.micro&&p.role!==3&&!p.removed)
@@ -399,6 +404,12 @@ function microValue(el,i,j){
 }
 function saveMicro(f,i,d=today,admin=false){
  if(!allowed57(i,admin))return
+ if(absent65(d))return alert('Reabre la fecha en Microbiología antes de registrar.')
+ if(!admin&&!canRead65(d)){
+ const missing=workTotals35(d,db.extra,true).missing
+ modal('Mantenimientos pendientes',`<p>Para guardar las temperaturas, completa los mantenimientos obligatorios de Microbiología de esta fecha.</p>${map(missing,x=>'<p><b>'+esc(x.name)+'</b><br>'+esc(x.jobs.join(' · '))+'</p>')}${btn('Ver rutinas','wrench','dlg.close();routines36()','primary')}`)
+ return
+ }
  const id=d+'_t'+i,old=db.extra[id]
  if(!db.modules.shifts[i]&&!admin)return
  const items=(old?.items||db.modules.sensors).map((s,j)=>{
@@ -444,7 +455,7 @@ function eraseExtra(id){
 }
 function areaExport(){
  const view=page,exportMonth=view===4?month:workDate().slice(0,7)
- modal('Exportar · '+(view===4?'Temperaturas de Microbiología':'Mantenimiento'),`<form><div class=pair><label>Desde<input type=date name=start required value="${exportMonth}-01"></label><label>Hasta<input type=date name=end required value="${exportMonth}-${new Date(+exportMonth.slice(0,4),+exportMonth.slice(5),0).getDate()}"></label></div>${view!==4?btn('Descargar Excel mensual','download','monthlyWork('+view+')','primary'):''}<button class=soft>Descargar CSV</button></form>`)
+ modal('Exportar · '+(view===4?'Temperaturas de Microbiología':'Mantenimiento'),`<form><div class=pair><label>Desde<input type=date name=start required value="${exportMonth}-01"></label><label>Hasta<input type=date name=end required value="${exportMonth}-${new Date(+exportMonth.slice(0,4),+exportMonth.slice(5),0).getDate()}"></label></div>${view!==4?btn('Descargar Excel mensual','download','monthlyWork('+view+')','primary'):'<button class=primary value=xlsx>Descargar Excel</button>'}<button class=soft>Descargar CSV</button></form>`)
  $('dialog form').onsubmit=e=>{
  e.preventDefault()
  const f=e.target,start=f.start.value,end=f.end.value,inside=k=>k.slice(0,10)>=start&&k.slice(0,10)<=end
@@ -453,7 +464,24 @@ function areaExport(){
  if(view===4){
  for(const [id,r] of Object.entries(db.extra))if(id.includes('_t')&&inside(id))for(const v of r.items)if(v)rows.push([r.time,period[+id.slice(-1)],v.name,v.unit,v.raw,v.factor,v.value,r.who,r.obs])
  }else for(const {key,r,unit,job} of workRows(view===5))if(inside(key))rows.push([r.time,unit.micro?'Microbiología':'Laboratorio',unit.name,job.name,job.frequency,r.steps.map((_,n)=>workText(r,n)).join(' / '),r.who,r.note])
+ if(view>=4){
+ for(const d of visitDays65(start,end)){
+ const row=Array(rows[0].length).fill('')
+ row[0]=d;row[row.length-1]='No asistió nadie'
+ if(view===5)row[1]='Microbiología'
+ rows.push(row)
+ }
+ const header=rows.shift()
+ rows.sort((a,b)=>a[0].localeCompare(b[0]))
+ rows.unshift(header)
+ }
  if(rows.length===1)return alert('No hay registros para estas fechas.')
+ if(view===4&&e.submitter?.value==='xlsx'){
+ const {sheet,files}=book51(false)
+ sheet(1,rows,[27,14,36,12,16,14,16,30,54])
+ sheet(2,[['Microbiología','Registro de temperaturas'],['No asistió nadie','Ausencia confirmada. Sin lecturas ni mantenimientos.']],[28,60])
+ return download(fflate.zipSync(files),'Temperaturas-Microbiologia-'+start+'-'+end+'.xlsx')
+ }
  download('\ufeff'+rows.map(row=>row.map(v=>typeof v==='number'?String(v).replace('.',','):'"'+String(v??'').replace(/^\s*[=+@-]/,"'$&").replaceAll('"','""')+'"').join(';')).join('\r\n'),(view===4?'Temperaturas-Microbiologia':view===5?'Mantenimiento-Microbiologia':'Mantenimiento')+'-'+start+'-'+end+'.csv')
  }
 }
@@ -473,6 +501,7 @@ function monthWork32(micro){
  dates.add(d)
  }
  return d=>{
+ if(micro&&absent65(d))return 6
  if(d>today)return 4
  let total=0,ok=0
  db.modules.assets.forEach((a,i)=>{
@@ -489,7 +518,7 @@ function monthWork32(micro){
  return total&&ok===total?3:dates.has(d)||ok?5:0
  }
 }
-function workLabel32(n){return n===3?'Completo':n===5?'Parcial':n===0?'Sin registro':''}
+function workLabel32(n){return n===6?'No asistió nadie':n===3?'Completo':n===5?'Parcial':n===0?'Sin registro':''}
 function workBadge32(s,name){return s===4?'':'<small class="m32s'+s+'">'+name+' · '+workLabel32(s)+'</small>'}
 function workLegend32(){return '<div class=legend>'+map([3,5,0],s=>'<span>'+dot(s)+workLabel32(s)+'</span>')+'</div>'}
 
@@ -520,6 +549,7 @@ function effective48(records,micro,only=''){
  const end=only||today
  for(let d=only||p.from;d<=end&&d<=today&&(!p.until||d<p.until);d=new Date(Date.parse(d)+86400000).toISOString().slice(0,10)){
  if(d<p.from)break
+ if(micro&&absent65(d))continue
  p.jobs.forEach((j,k)=>{
  if(!j||j.frequency==='De ser necesario'||!a.jobs[k])return
  const suffix='_m'+i+'_'+k,key=d+suffix
@@ -541,4 +571,43 @@ function effective48(records,micro,only=''){
  }
  })
  return out
+}
+
+// Una ausencia es una constancia por fecha, nunca una lectura ni una rutina.
+function absent65(d){return !!db.modules.noVisit65?.[d]}
+function microSlot65(s){
+ return s.code==='MIC'||/\bmicro(biolog[ií]a)?\b/i.test(s.name)
+}
+function assigned65(d){
+ return [...new Set(operational53(d).filter(({s})=>microSlot65(s)||s.assets?.some(i=>db.modules.assets[i]?.micro&&!hidden48(db.modules.assets[i],d))).map(x=>x.p))]
+}
+function hasMicro65(d,records=db.extra){
+ return Object.keys(records).some(key=>key.startsWith(d+'_')&&(key.includes('_t')||db.modules.assets[Number(key.split('_m')[1]?.split('_')[0])]?.micro))
+}
+function coverage65(d){
+ const names=assigned65(d).map(person50)
+ const closed=absent65(d)
+ const text=closed?'No asistió nadie · Sin temperaturas ni mantenimientos':names.length?'En Microbiología · '+names.join(', '):hasMicro65(d)?'Cobertura registrada sin turno programado':'Sin personal programado · Puedes registrar una cobertura o confirmar la ausencia.'
+ const action=closed?'Reabrir día':!names.length&&!hasMicro65(d)?'No asistió nadie':''
+ return `<div class="hint coverage65"><div><b>${esc(cap(format(d,{dateStyle:'full'})))}</b><div>${esc(text)}</div></div>${action?btn(action,closed?'history':'user-round',"visit65('"+d+"')",'soft'):''}</div>`
+}
+function visit65(d){
+ if(d>today||d!==(page===4?today:workDate())||page<4)return
+ const closed=absent65(d)
+ if(!closed&&(assigned65(d).length||hasMicro65(d)))return alert('Ya hay personal asignado o registros de Microbiología para esa fecha.')
+ if(!confirm((closed?'¿Reabrir Microbiología para registrar la cobertura del ':'¿Confirmas que no asistió nadie a Microbiología el ')+d+'?'+(closed?'':' Las temperaturas y los mantenimientos quedarán en blanco. No se marcarán como realizados.')))return
+ const visits=db.modules.noVisit65??={}
+ if(closed)delete visits[d]
+ else visits[d]=stamp()
+ db.audit.push({time:stamp(),day:d,action:closed?'Reabrir Microbiología':'Microbiología · No asistió nadie'})
+ if(d===today){microDrafts[0]={};microDrafts[1]={}}
+ persist()
+}
+function canRead65(d,records=db.extra){
+ if(absent65(d))return false
+ const totals=workTotals35(d,records,true)
+ return totals.filled===totals.total
+}
+function visitDays65(start,end){
+ return Object.keys(db.modules.noVisit65||{}).filter(d=>d>=start&&d<=end).sort()
 }
