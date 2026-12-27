@@ -56,7 +56,7 @@ function week60(offset,numbers){
  return ` <div class="week big grid50">${map(['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],n=>'<b>'+n+'</b>')}${'<div></div>'.repeat(offset)}
  ${map(numbers,n=>{
  const d=month+'-'+pad(n),list=slots50(d).filter(x=>working53(x.s))
- return `<button class="day ${d===today?'today':''}" onclick="day50('${d}')">${n}${map(list,({s,p,t})=>`<small class="tone50 c${t%4}"><b>${esc(person50(p))}</b>${esc(s.name)}<span>${esc(hours50(s))}</span></small>`)}${list.length?'<span class=number50>'+list.length+' '+(list.length===1?'turno':'turnos')+'</span>':''}</button>`
+ return `<button ${attr63(d)} class="day ${d===today?'today':''}" onclick="day50('${d}')">${number63(d)}${map(list,({s,p,t})=>`<small class="tone50 c${t%4}"><b>${esc(person50(p))}</b>${esc(s.name)}<span>${esc(hours50(s))}</span></small>`)}${list.length?'<span class=number50>'+list.length+' '+(list.length===1?'turno':'turnos')+'</span>':''}</button>`
  })}</div>
  <div class=agenda50>${map(numbers.map(n=>month+'-'+pad(n)),d=>{
  const list=slots50(d).filter(x=>working53(x.s))

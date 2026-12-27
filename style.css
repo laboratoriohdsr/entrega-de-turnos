@@ -625,3 +625,9 @@ dialog[open]{padding-top:0;scroll-padding-top:78px}
 .panel61.compare61{padding:5px}.compare61 .tools60{gap:1px}.compare61 .tools60 button{font-size:11px}
 }
 @media(max-width:405px){.top61 h1{font-size:21px}.top61 button[title]{width:27px;height:27px}.controls61{gap:2px}.top61 select{padding:0 2px}.top61{gap:2px}}
+.num63{position:relative;display:inline-block;line-height:1.1}
+.dot63{position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:#e43b49}
+.grid50 .num63{margin-bottom:6px}
+@media(max-width:480px){.dot63{width:3px;height:3px;top:calc(100% + 1px)}}
+nav button:last-child svg.lucide-settings,.controls61 svg.lucide-settings{stroke-width:1.75;width:20px;height:20px;transition:transform .3s ease}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){button:hover svg.lucide-settings{transform:rotate(35deg)}}
