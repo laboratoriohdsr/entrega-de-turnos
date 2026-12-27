@@ -659,3 +659,25 @@ nav button:last-child svg.lucide-settings,.controls61 svg.lucide-settings{stroke
 @media(max-width:990px){.tiles66 button{padding:10px}.tiles66 span{font-size:11px;flex-wrap:wrap}.tiles66 b{font-size:14px}}
 @media(max-width:405px){.home61 .picker66 select{padding:0 18px 0 7px;font-size:11px}.picker66 svg{right:4px;width:12px}.tiles66{gap:6px}.tiles66 button{padding:8px}.tiles66 span{display:block}.tiles66 svg{display:block;margin-bottom:5px}}
 .home61 .controls61 .picker66 select{font-size:13px!important}@media(max-width:405px){.home61 .controls61 .picker66 select{font-size:11px!important}}
+dialog.card69{background:#f4f7fc;width:min(1130px,97vw);padding-inline:20px}
+.card69 .sticky57{background:#f4f7fc}
+.card69 .sticky57 h2{font-size:17px}
+.float69{margin:8px auto}
+.float69 .top61{margin:0 0 14px}
+.float69 .panel61{background:linear-gradient(115deg,#fff,#eaf1fc);padding:2%}
+.float69 .scroll61{height:clamp(305px,51dvh,465px);overscroll-behavior:contain}
+.float69 .dates61 button{font-size:clamp(14px,1.5vw,18px)}
+.float69 .label61{font-size:14px}
+.float69 .event61{white-space:normal}
+@media(max-width:760px){
+ dialog.card69{padding-inline:10px}
+ .card69 .sticky57 h2{font-size:14px}
+ .float69 .top61 h1{font-size:21px}
+ .float69 .shell61{flex-direction:column;align-items:stretch;gap:8px}
+ .float69 .rail61{position:static;flex-direction:row;margin:0;padding:3px;border-radius:20px}
+ .float69 .rail61 button{width:50%;height:32px;gap:4px;font-size:11px}
+ .float69 .rail61 button:after{content:attr(aria-label)}
+ .float69 .panel61{flex:auto;padding:9px}
+ .float69 .scroll61{height:300px;overscroll-behavior:auto}
+ .float69 .key66{margin-top:8px;font-size:10px}
+}

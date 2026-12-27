@@ -66,7 +66,7 @@ function calendar(big=false){
  s=d>today?4:ts.length?3:0
  label=s===4?'Fecha futura':s===3?'Con entrega':'Sin entrega'
  }
- return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":'expand()'}">${n}${dot(s)}${big?`${only?workBadge32(s,'Mant.'):'<small>'+label+'</small>'}${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${page===2?workBadge32(work(d),'Mant. lab')+workBadge32(micro(d),'Mant. micro'):''}${!only&&page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
+ return `<button class="day ${d===today?'today':d>today?'muted':''}" title="${d} · ${label}" onclick="${big?"detail('"+d+"')":"expand('"+d+"')"}">${n}${dot(s)}${big?`${only?workBadge32(s,'Mant.'):'<small>'+label+'</small>'}${ts.length?'<small>'+ts.length+' entregado(s) · '+ts.filter(t=>t.by).length+' recibido(s)</small>':''}${page===2?workBadge32(work(d),'Mant. lab')+workBadge32(micro(d),'Mant. micro'):''}${!only&&page<4&&db.missed.some(m=>m.day===d)?'<small class=missed>Sin recepción</small>':''}${ts.some(t=>t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple'))?'<small>● Novedad</small>':''}`:''}</button>`
  })}</div>${shiftsOnly?shiftLegend:only?workLegend32():legend}${page>=4?'<div class=legend><span>'+dot(6)+'No asistió nadie</span></div>':''}${!big&&[0,1,4].includes(page)?progress35(page===4):''}`
 }
 function move(n,b){let a=date(month+'-01');a.setMonth(a.getMonth()+n);month=a.getFullYear()+'-'+pad(a.getMonth()+1);if(b&&page===2)render();else if(b)expand();else{$('#mini').innerHTML=calendar();icons()}}
@@ -134,25 +134,33 @@ function agenda61(d,lab,micro){
  }
  return `<div id="date${d}" class="group61"><button class="label61" onclick="${mode61===0?manage:more}">${cap(format(d,{weekday:'long',day:'numeric',month:'long'}))}${ic('chevron-right')}</button>${html}</div>`
 }
-function board61(){
- if(!focus61)reset61()
- if(!focus61.startsWith(month))focus61=month===today.slice(0,7)?today:month+'-01'
- rosterView50=mode61===0
+function grid69(focus61,weekly61,shade,action){
+ const month=focus61.slice(0,7)
  const start=month+'-01',a=date(start),length=new Date(a.getFullYear(),a.getMonth()+1,0).getDate()
  const base=weekly61?shiftDay54(focus61,-((date(focus61).getDay()+6)%7)):shiftDay54(start,-a.getDay())
  const dates=Array.from({length:weekly61?7:Math.ceil((length+a.getDay())/7)*7},(_,i)=>shiftDay54(base,i))
  const days=weekly61?dates:dates.filter(d=>d.startsWith(month))
+ const weekdays=weekly61?['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
+ const matrix=`<div class=dates61>${map(weekdays,w=>'<b>'+w+'</b>')}${map(dates,d=>`<button ${attr63(d)} aria-pressed="${focus61===d}" class="${shade(d)} ${d===today?'now61':weekly61||d.startsWith(month)?'':'off61'}" onclick="${action}('${d}')">${number63(d)}</button>`)}</div>`
+ return {matrix,days,start}
+}
+function picker69(weekly61,action){
+ return ` <div class=picker66><select aria-label="Vista del calendario" onchange="${action}"><option value=month ${weekly61?'':'selected'}>Mes</option><option value=week ${weekly61?'selected':''}>Semana</option></select>${ic('chevron-down')}</div>`
+}
+function board61(){
+ if(!focus61)reset61()
+ if(!focus61.startsWith(month))focus61=month===today.slice(0,7)?today:month+'-01'
+ rosterView50=mode61===0
  const lab=mode61%2&&monthWork32(false),micro=mode61%2&&monthWork32(true)
+ const {matrix,days,start}=grid69(focus61,weekly61,d=>shade66(d,lab,micro),'select61')
  const icon=(key,label,action)=>`<button title="${label}" aria-label="${label}" onclick="${action}">${ic(key)}</button>`
  const rail=map(modes61,(name,i)=>`<button aria-pressed="${mode61===i}" title="${name}" aria-label="${name}" onclick="mode61=${i};render()">${ic(['calendar-days','wrench','thermometer','layers'][i])}</button>`)
- const weekdays=weekly61?['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
- const matrix=`<div class=dates61>${map(weekdays,w=>'<b>'+w+'</b>')}${map(dates,d=>`<button ${attr63(d)} aria-pressed="${focus61===d}" class="${shade66(d,lab,micro)} ${d===today?'now61':d.startsWith(month)?'':'off61'}" onclick="select61('${d}')">${number63(d)}</button>`)}</div>`
  const compare=weekly61&&mode61===0
  return `<div class="home61 ${weekly61?'week61':''}">
  <div class=top61><h1>${format(start,{month:'long'}).slice(0,3).toUpperCase()} <span>${month.slice(0,4)}</span></h1>
  ${icon('chevron-left','Anterior','step61(-1)')}${icon('chevron-right','Siguiente','step61(1)')}
  <div class=controls61><button onclick="select61(today)">Hoy</button>
- <div class=picker66><select aria-label="Vista del calendario" onchange="weekly61=this.value==='week';render()"><option value=month ${weekly61?'':'selected'}>Mes</option><option value=week ${weekly61?'selected':''}>Semana</option></select>${ic('chevron-down')}</div>
+ ${picker69(weekly61,"weekly61=this.value==='week';render()")}
  ${icon('settings','Importar cuadro de turnos','settings(true)')}${icon('plus','Programar turno',"day50('"+focus61+"')")}</div></div>
  <div class=shell61><div class=rail61>${rail}</div>
  <div class="panel61 ${compare?'compare61':''}">
@@ -170,8 +178,8 @@ function weeklyBoard61(){
  }
  return tmp.innerHTML
 }
-function position61(){
- const scroll=$('.scroll61'),target=$('#date'+focus61)
+function position61(selected=focus61){
+ const scroll=$('.scroll61'),target=$('#date'+selected)
  if(scroll&&target){
  scroll.lastElementChild.style.minHeight=scroll.clientHeight+'px'
  scroll.scrollTop=target.offsetTop
@@ -221,7 +229,56 @@ function attr63(d){
 }
 
 function openMainCalendar(){reset61();if(page===2)render();else go(2)}
-function expand(){modal(maintenanceOnly()?(page===5?'Mantenimiento · Microbiología':'Mantenimiento · Laboratorio'):page>=4?'Calendario de Microbiología':'Calendario de actividad',calendar(true),true)}
+let cardDay69='',cardWeek69=false,cardMode69=0
+function expand(d){
+ if(d||!dlg.open||!cardDay69){
+ cardDay69=d||(month===today.slice(0,7)?today:month+'-01')
+ cardWeek69=false
+ cardMode69=page
+ }
+ drawCard69(cardDay69)
+}
+function step69(n){
+ if(cardWeek69)return drawCard69(shiftDay54(cardDay69,n*7))
+ const a=date(cardDay69.slice(0,7)+'-01')
+ a.setMonth(a.getMonth()+n)
+ const m=a.getFullYear()+'-'+pad(a.getMonth()+1)
+ drawCard69(m===today.slice(0,7)?today:m+'-01')
+}
+function drawCard69(selected){
+ cardDay69=selected
+ const work=maintenanceOnly(),micro=page>=4,delivery=cardMode69===1
+ const workState=work&&monthWork32(micro)
+ const state=d=>d>today?4:work?workState(d):delivery?(turns.some(t=>t.day===d)?3:0):dayState(d,areaReadings(d))
+ const m=selected.slice(0,7),name=work?'Mantenimientos':delivery?'Entregas de turno':'Temperaturas'
+ const {matrix,days}=grid69(selected,cardWeek69,d=>tone66(d,state(d)),'drawCard69')
+ const key='<div class=key66><span class=complete66>'+(delivery?'Con entrega':'Completo')+'</span><span class=miss66>'+(delivery?'Sin entrega':'Incompleto')+'</span>'+(work?'<span class=partial66>Parcial hoy</span>':delivery?'':'<span class=morning66>Solo AM hoy</span><span class=evening66>Solo PM hoy</span>')+(micro?'<span class=absent66>Sin asistencia</span>':'')+'</div>'
+ const rail=work||micro?'':`<div class=rail61>${map(['Temperaturas','Entregas de turno'].reverse(),(label,i)=>`<button aria-label="${label}" title="${label}" aria-pressed="${cardMode69===1-i}" onclick="cardMode69=${1-i};drawCard69(cardDay69)">${ic(i?'thermometer':'clipboard-check')}</button>`)}</div>`
+ function group(d){
+ const action="cardDay69='"+d+"';detail(cardDay69)"
+ const item=(label,info,tone='')=>`<button class="event61 ${tone}" onclick="${action}"><span>${esc(label)}</span><small>${esc(info)}</small></button>`
+ let rows=''
+ if(state(d)===6)rows=item('No asistió nadie','Microbiología','absent66')
+ else if(work)rows=item('Mantenimiento · '+(micro?'Microbiología':'Laboratorio'),workLabel32(state(d))||'Fecha futura',tone66(d,state(d)))
+ else if(delivery){
+ rows=map(turns.filter(t=>t.day===d),t=>item(t.shift+' · '+t.who,(t.by?'Recibió '+t.by:'Sin recepción')+(t.note||t.notes.length||t.changes.length||t.checks.includes('No cumple')?' · Novedad':''),'complete66'))
+ rows+=map(db.missed.filter(x=>x.day===d),x=>item('Sin recepción',x.who,'miss66'))
+ if(!rows)rows=item(d>today?'Fecha futura':'Sin entregas','',tone66(d,0))
+ }else{
+ const r=areaReadings(d)
+ rows=map(period,(p,i)=>item('Temperaturas '+p,r[i]?r[i].who+' · '+r[i].time:micro&&!db.modules.shifts[i]?'Inactiva':d>today?'Fecha futura':'Sin registro',r[i]?'complete66':micro&&!db.modules.shifts[i]?'':tone66(d,0)))
+ }
+ return `<div id="date${d}" class=group61><button class=label61 onclick="${action}">${cap(format(d,{weekday:'long',day:'numeric',month:'long'}))}${ic('chevron-right')}</button>${rows}</div>`
+ }
+ modal(micro?'Calendario · Microbiología':'Calendario · Laboratorio',`<div class="home61 float69 ${cardWeek69?'week61':''}">
+ <div class=top61><h1>${format(selected,{month:'long'}).slice(0,3).toUpperCase()} <span>${m.slice(0,4)}</span></h1>
+ <button title="Anterior" aria-label="Anterior" onclick="step69(-1)">${ic('chevron-left')}</button><button title="Siguiente" aria-label="Siguiente" onclick="step69(1)">${ic('chevron-right')}</button>
+ <div class=controls61><button onclick="drawCard69(today)">Hoy</button>
+ ${picker69(cardWeek69,"cardWeek69=this.value==='week';drawCard69(cardDay69)")}</div></div>
+ <div class=shell61>${rail}<div class=panel61><div>${matrix}${key}</div><div class=feed61><div class=heading61>${name}</div><div class=scroll61>${map(days,group)}</div></div></div></div></div>`,true)
+ dlg.classList.add('card69')
+ position61(selected)
+}
 function detail(d){
  if(page>=4&&absent65(d)){
  modal(cap(format(d,{dateStyle:'full'})),btn('Volver al calendario','arrow-left','expand()','link')+'<p class=hint>Microbiología · No asistió nadie. Sin temperaturas ni mantenimientos.</p>')
