@@ -750,10 +750,14 @@ function checkDelivery34(f){
  ${btn('Volver al borrador','arrow-left','dlg.close()','soft')}`)
  return false
 }
-function showReturn34(){
+function showReturn34(fields=Object.fromEntries(turnDraft)){
+ if(fields.pending!=='Sí'||!bulletList(fields.note)){
+ $('#return34')?.remove()
+ return
+ }
  const head=page===0?$('main .layout'):$('.workHead')
  if(head&&!$('#return34')){
- head.insertAdjacentHTML(page===0?'beforebegin':'afterbegin','<div class="row hint" id=return34><b>Borrador de entrega guardado</b>'+btn('Volver a Turnos','arrow-left','go(1)','soft')+'</div>')
+ head.insertAdjacentHTML(page===0?'beforebegin':'afterbegin','<div class="row hint" id=return34><b>Borrador de entrega guardado</b>'+btn('Volver a la entrega','arrow-left','go(1)','soft')+'</div>')
  icons()
  }
 }
@@ -797,12 +801,16 @@ window.isDelivery44=()=>delivering34
 window.resetPending44=()=>{
  if(delivering34)return
  if(draftOwner34)clearDelivery34()
+ $('#return34')?.remove()
  if(page===1&&$('.handover form')?.shift){
  dirty=false;window.dirtyLocal=false
  if(dlg.open&&dlg.querySelector('.gate34'))dlg.close()
  }
 }
 window.drawPending44=(text,conflict,status,state)=>{
+ if((page===3||page===0)&&draftOwner34&&!conflict){
+ showReturn34({pending:text?'Sí':'',note:text})
+ }
  const f=$('main .handover form')
  if(!f?.shift)return
  const label=$('#pendingStatus44')
