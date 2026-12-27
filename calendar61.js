@@ -55,8 +55,8 @@ function board61(){
  <div class=top61><h1>${format(start,{month:'long'}).slice(0,3).toUpperCase()} <span>${month.slice(0,4)}</span></h1>
  ${icon('chevron-left','Anterior','step61(-1)')}${icon('chevron-right','Siguiente','step61(1)')}
  <div class=controls61><button onclick="select61(today)">Hoy</button>
- <select aria-label="Vista" onchange="weekly61=this.value==='week';render()"><option value=month>Mes</option><option value=week ${weekly61?'selected':''}>Semana</option></select>
- ${icon('settings-2','Configuración','settings()')}${icon('plus','Programar turno',"day50('"+focus61+"')")}</div></div>
+ <select title="Cambiar vista" aria-label="Cambiar vista" onchange="weekly61=this.value==='week';render()"><option hidden disabled selected value=choose>${innerWidth>760?'Cambiar vista':weekly61?'Semana':'Mes'}</option><option value=month>Mes</option><option value=week>Semana</option></select>
+ ${icon('settings-2','Importar cuadro de turnos','settings(true)')}${icon('plus','Programar turno',"day50('"+focus61+"')")}</div></div>
  <div class=shell61><div class=rail61>${rail}</div>
  <div class="panel61 ${compare?'compare61':''}">
  ${compare?weeklyBoard61():matrix+`<div class=feed61><div class=heading61>${modes61[mode61]}</div><div class=scroll61>${map(days,d=>agenda61(d,lab,micro))}</div></div>`}

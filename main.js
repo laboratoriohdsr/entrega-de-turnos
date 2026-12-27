@@ -192,7 +192,8 @@ function settings(rosterDate){
  const ok=await digest(form.elements[0].value)===(db.passHash||await digest('LAB123'))
  if(!dlg.open||!form.isConnected)return
  if(!ok)return alert('Contraseña incorrecta')
- if(typeof rosterDate==='string')rosterSettings50(rosterDate)
+ if(rosterDate===true)import51(month)
+ else if(typeof rosterDate==='string')rosterSettings50(rosterDate)
  else if(page===2&&rosterView50)rosterSettings50(month===today.slice(0,7)?today:month+'-01')
  else if(page===4)microSettings()
  else if(page>=3)assetSettings(page===5)
