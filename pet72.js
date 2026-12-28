@@ -121,10 +121,80 @@
  if(!el||reduce.matches)return
  animations.push(el.animate(frames,{iterations:Infinity,direction:'alternate',easing:'ease-in-out',...options}))
  }
+ // Dos personajes con el mismo esqueleto para conservar las rutinas y los viajes.
+ const bug=svg.querySelector('.bug71')
+ const cup=bug.querySelector('.cup71').outerHTML
+ const expressions=['cross72','tired72','closed71','yawn71','sad71'].map(k=>bug.querySelector('.'+k).outerHTML).join('')
+ const gradients={
+ mint:['#deffef','#66e0b5','#19977f'],blue:['#ecfaff','#91c9ff','#4371b2'],
+ ivory:['#fffceb','#ffe9b3','#e0ac72'],eye:['#47505a','#231f28','#100e19'],
+ iris:['#38516a','#123241','#4cd1d7'],pink:['#ffb6c6','#ff7899','#d53668']
+ }
+ svg.querySelector('defs').innerHTML+=Object.entries(gradients).map(([k,v])=>
+ '<radialGradient id="pet74'+k+'" cx=".32" cy=".2" r=".85">'+v.map((c,i)=>'<stop offset="'+[0,.59,1][i]+'" stop-color="'+c+'"/>').join('')+'</radialGradient>').join('')
+ const paint=k=>'url(#pet74'+k+')'
+ function model(blue){
+ const skin=paint(blue?'blue':'mint'),shade=blue?'#487ebb':'#239e88'
+ const ball=(x,y,r)=>dot(x,y,r,skin)
+ const oval=(x,y,w,h,c,cls='')=>'<ellipse class="'+cls+'" cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+c+'"/>'
+ const antenna=(x,y,a,b)=>line('M'+x+' '+y+'Q'+x+' '+(b-4)+' '+a+' '+b,shade,2.6)+ball(a,b,3.6)
+ const crown=blue?antenna(25,16,17,6)+antenna(35,14,44,5):
+ [[30,13,30,6],[18,19,12,12],[42,19,48,12],[14,32,6,32],[46,32,54,32],[19,43,13,48],[41,43,47,48]].map(p=>line('M'+p.join(' '),shade,3)+ball(p[2],p[3],3.4)).join('')
+ const tail=blue?'<g class="tail74" style="transform-origin:42px 42px">'+line('M42 42C66 64 69 14 55 22Q49 27 56 29','#679fe0',3)+'</g>':''
+ const body=blue?path('M16 24C17 4 49 5 46 24C43 36 49 50 32 51Q11 52 16 24',skin,'none')+dot(21,40,2.3,'#619dd8')+dot(26,45,1.6,'#619dd8'):
+ ball(30,31,20)+oval(30,44,10,6.6,paint('ivory'))
+ const eyes=blue?oval(30,25,11,10.8,'#fafcff')+dot(30,25,8.6,paint('iris'))+dot(27,21,2.7,white)+dot(34,27,1,white):
+ [22,38].map(x=>oval(x,26,3.6,4.8,paint('eye'))+dot(x-1,24,1.25,white)).join('')
+ const mouth=blue?'<path class="smile71" d="M27 38q3 4 6 0"/>':'<g class="smile71" stroke="none">'+path('M25 31Q30 33 35 31C35 40 25 40 25 31','#5e242a','none')+oval(30,35.6,3,1.6,'#ff8c81')+'</g>'
+ const features=blue?expressions.replace('M19 24l8 8m0-8-8 8m14-8 8 8m0-8-8 8','M24 20l12 12m0-12-12 12').replace('M20 29q3 3 6 0m8 0q3 3 6 0','M23 26q7 6 14 0').replace('M19 28h8m6 0h8m-20 4h4m10 0h4','M23 26h14m-10 4h6'):expressions
+ const face='<g class="face71" stroke="#252738" stroke-width="2"><g stroke="none"><g class="eyes71">'+eyes+'</g>'+[18,42].map(x=>dot(x,blue?34:31,2.6,'#ffac99')).join('')+'</g>'+features+mouth+'</g>'
+ return '<g stroke="none">'+tail+oval(22,50,6.4,6.8,skin,'foot71')+oval(38,50,6.4,6.8,skin,'foot71 other71')+
+ '<g class="body71">'+crown+body+face+
+ '<g class="arm71">'+path('M18 33C11 16 2 24 8 34Q18 44 18 33',skin,'none')+'</g>'+
+ '<g class="right71">'+path('M42 33C49 16 58 24 52 34Q42 44 42 33',skin,'none')+'</g>'+cup.replace('#7df1c6',skin)+'</g></g>'
+ }
+ const models=[model(false),model(true)]
+ let lead=Math.random()<.5?0:1,scene=0,meeting=Math.floor(Math.random()*6)
+ const duos=['highFive','passBall','shareHeart','relay','danceTogether','stargaze']
+ const pair=document.createElementNS(svg.namespaceURI,'g')
+ svg.append(pair)
+ function cast(name){
+ const both=duos.includes(name)
+ bug.style.visibility=both?'hidden':''
+ pet.dataset.cast=both?'both':lead?'bacilo':'coco'
+ pair.replaceChildren()
+ if(!both){
+ bug.innerHTML=models[lead]
+ if(lead&&name!=='rest'&&name!=='sleep')animate(bug.querySelector('.tail74'),[{transform:'rotate(-10deg)'},{transform:'rotate(13deg)'}],{duration:850})
+ return
+ }
+ // El segundo personaje aparece a la derecha del icono, dentro de la franja superior.
+ const art={passBall:dot(65,30,6,paint('pink')),shareHeart:heart,relay:props.sample,stargaze:star}
+ pair.innerHTML=models.map((m,i)=>'<g transform="translate('+(i?69:3)+' 6) scale(.87)"><g class="friend74" style="transform-origin:30px 54px">'+m+'</g></g>').join('')+'<g class="shared74">'+(art[name]||'')+'</g>'
+ const dance=name==='danceTogether',high=name==='highFive'
+ pair.querySelectorAll('.friend74').forEach((g,i)=>{
+ const sign=i?-1:1
+ const move=dance?'translateY(-8px) rotate('+sign*13+'deg)':high?'translate('+sign*15+'px,-5px)':'rotate('+sign*8+'deg)'
+ animate(g,[{transform:'none'},{transform:move}],{duration:dance?450:920,delay:i&&!high?320:0})
+ animate(g.querySelector(i?'.arm71':'.right71'),[{transform:'none'},{transform:'rotate('+sign*(high?-22:30)+'deg)'}],{duration:920})
+ })
+ const frames={
+ passBall:['translate(-17px,0)','translate(0,-21px)','translate(17px,0)'],
+ relay:['translate(-9px,0)','translate(23px,-5px)'],
+ shareHeart:['translate(9px,18px)','translate(9px,-7px)'],
+ stargaze:['translate(-13px,0)','translate(29px,-6px)']
+ }
+ if(art[name])animate(pair.lastChild,frames[name].map(transform=>({transform})),{duration:1500})
+ }
+
  function act(name){
- if(name===active)return
+ if(name===active&&(pet.dataset.cast==='both'||pet.dataset.cast===(lead?'bacilo':'coco')))return
  active=name
  animations.forEach(a=>a.cancel());animations=[]
+ cast(name)
+ if(duos.includes(name)){
+ pet.dataset.mood=name;pet.dataset.face='happy';layer.replaceChildren();return
+ }
  const [pose,motionName,face,extra]=acts.get(name)
  pet.dataset.mood=name;pet.dataset.face=face
  layer.innerHTML='<g class="prop72">'+(props[name]||'')+'</g><g class="effect72">'+(effects[name]||'')+'</g>'
@@ -143,7 +213,7 @@
  animate(target('.right71'),[{transform:'rotate(45deg)'},{transform:'rotate(-40deg)'}],{duration})
  }
  if(name==='spin')animate(target('.body71'),[{transform:'rotateY(0)'},{transform:'rotateY(360deg)'}],{duration:1700})
- if(name==='wink'||name==='look73')animate(target('.eyes71 ellipse'),[{transform:'scaleY(1)'},{transform:'scaleY(.08)'}],{duration:550})
+ if(name==='wink'||name==='look73')animate(target(lead?'.eyes71':'.eyes71 ellipse'),[{transform:'scaleY(1)'},{transform:'scaleY(.08)'}],{duration:550})
  if(name==='wake')animate(target('.body71'),[{transform:'translateY(5px) rotate(9deg)'},{transform:'rotate(-6deg)'},{transform:'none'}],{duration:2200,iterations:1})
  }
  const common=routines.slice(0,routines.findIndex(x=>x.startsWith('coffee '))).map(x=>x.split(' ')[0])
@@ -329,10 +399,17 @@
  }
  accessory('');place(h)
  const period=hour<10?'morning':hour<17?'day':'evening'
- if(!asleep&&(t>=moodEnd||phase!==period||lastScene!=='banner')){
+ if(!night&&(t>=moodEnd||phase!==period||lastScene!=='banner')){
+ scene++
+ const together=!reduce.matches&&scene%8===5
+ if(together){
+ lastAction=duos[meeting++%duos.length];moodEnd=t+6500
+ }else{
+ if(scene%8===6)lead=1-lead
  lastAction=nextAction(period);moodEnd=t+10500+Math.random()*7500
  }
- lastScene=asleep?'sleep':'banner'
+ }
+ lastScene=night?'sleep':'banner'
  act(net.dataset.state==='saving'?'run':asleep?'sleep':night&&t-wakeAt<4800?'wake':t<waveUntil?'wave':night?'bedtime':lastAction||'wave')
  }
  new ResizeObserver(()=>{
