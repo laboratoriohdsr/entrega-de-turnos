@@ -81,7 +81,6 @@
  love:heart,cheer:star,rain:line('M7 10l-2 6m10-9-2 6m48 14-2 6',sky),
  juggle:dot(6,17,5,red)+dot(30,3,4,gold)+dot(55,15,5,violet),
  rocket:path('M45 21l8-15 9 14-9-2Z',red)+line('M53 21v7',gold),
- point:path('M42 32q9-4 10 2l-1 11q-3 4-5 0v-6l-5-2Z','#91ffce','#106363'),
  surprise:line('M55 6v10m0 5v1',red,4)
  }
  const moves={
@@ -113,7 +112,7 @@
  'coffee sway lift smile','toast tilt sip happy','comb nod slide focus','brush tilt slide smile',
  'sun stretch lift wink','jog hop lift happy','chef nod lift happy','lunch sway lift happy slide',
  'tea tilt sip closed float','bedtime nod lift tired','light sway shake focus','sleep rest lift closed',
- 'wake stretch lift tired','point sway lift focus','rest rest lift sad','climb sway lift focus','glide rest lift happy','nod73 nod lift closed','wait73 tilt lift tired','look73 sway lift wink'
+ 'wake stretch lift tired','greet78 sway lift smile','rest rest lift sad','climb sway lift focus','glide rest lift happy','nod73 nod lift closed','wait73 tilt lift tired','look73 sway lift wink'
  ]
  const acts=new Map(routines.map(row=>{const [name,...rest]=row.split(' ');return [name,rest]}))
  let active='',animations=[],moodEnd=0,bag=[],phase='',lastAction='',stop=0
@@ -211,7 +210,7 @@
  bug.innerHTML='<g class="form76" style="transform-origin:31px 52px"><g class="body71">'+art+'</g></g>'+cup.replace('#7df1c6','#cb8de2')
  finish(bug.querySelector('.cup71'))
  if(walking)bug.querySelectorAll('.leg76').forEach((leg,i)=>animate(leg,[{transform:'rotate(-20deg)'},{transform:'rotate(20deg)'}],{duration:270,direction:i?'alternate':'alternate-reverse'}))
- if(['wave','cheer','dance','stretch','juggle','fly','wake','evening','climb','point'].includes(name))
+ if(['wave','cheer','dance','stretch','juggle','fly','wake','evening','climb','greet78'].includes(name))
  bug.querySelectorAll('.hand76').forEach((hand,i)=>animate(hand,[{transform:'rotate(-20deg)'},{transform:'rotate(25deg)'}],{duration:name==='wave'?330:650,direction:i?'alternate':'alternate-reverse'}))
  }
  const extraProps='.cup71,.book72,.lens72,.bubble71,.bed72,.zzz71,.pop71'
@@ -241,7 +240,6 @@
  const [pose,motionName,face,extra]=acts.get(name)
  pet.dataset.mood=name;pet.dataset.face=face
  layer.innerHTML='<g class="prop72">'+(props[name]||'')+'</g><g class="effect72">'+(effects[name]||'')+'</g>'
- if(name==='point')layer.querySelector('path').setAttribute('fill','#ca8adf')
  if(['sun','scan','goggles'].includes(name))layer.setAttribute('transform','translate(0 5)')
  else layer.removeAttribute('transform')
  finish(layer)
@@ -257,7 +255,7 @@
  const duration=fast?330:1050
  if(name!=='wave')animate(target('.bug71'),[{transform:'none'},{transform:moves[pose]}],{duration})
  if(props[name])animate(target('.prop72'),[{transform:'none'},{transform:motion[motionName]||moves.sway}],{duration:['brush','comb'].includes(name)?350:1300})
- if(effects[name]&&name!=='point')animate(target('.effect72'),[{transform:'none',opacity:1},{transform:motion[extra],opacity:extra==='spin'?1:.22}],{duration:900})
+ if(effects[name])animate(target('.effect72'),[{transform:'none',opacity:1},{transform:motion[extra],opacity:extra==='spin'?1:.22}],{duration:900})
  if(name==='spin')animate(target('.body71'),[{transform:'rotateY(0)'},{transform:'rotateY(360deg)'}],{duration:1700})
  if(name==='wake')animate(target('.body71'),[{transform:'translateY(5px) rotate(9deg)'},{transform:'rotate(-6deg)'},{transform:'none'}],{duration:2200,iterations:1})
  }
@@ -393,6 +391,12 @@
  if(!visible(target,host))target=first?.firstElementChild
  if(!visible(target,host))target=Array.from(host.querySelectorAll('.dates61 button,.label61')).find(x=>visible(x,host))
  if(!target)return null
+ // El marco pertenece al botón, no al span del número. Los pies están en y=58 del SVG.
+ if(target.matches('.dates61 button[aria-pressed=true]')){
+ const r=box(target)
+ const size=clamp(Math.round(r.height*.55),21,34)
+ return {x:r.left+r.width*.5+size*3/68,y:r.top+1-size*26/68,size,id:target.dataset.day||target.getAttribute('aria-label')}
+ }
  const b=box(target.querySelector('.num63')||target)
  const label=target.classList.contains('label61')
  const size=innerWidth<600?27:34
@@ -484,7 +488,7 @@
  const wait=(t-arrived)%23000
  const idle=wait>12500&&wait<16700
  accessory(idle?'thinking':'',idle?waitDots:'')
- act(idle?'wait73':wait>19500?'look73':'point')
+ act(idle?'wait73':wait<1600?'greet78':wait>6800&&wait<7900||wait>20900?'look73':'nod73')
  lastScene='calendar'
  return
  }
