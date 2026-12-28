@@ -684,19 +684,6 @@ dialog.card69{background:#f4f7fc;width:min(1130px,97vw);padding-inline:20px}
 header{z-index:4}
 .signal70{display:inline-block;position:relative;width:39px;height:40px;margin-left:6px}
 #net{width:40px;height:40px;padding:0;background:transparent;box-shadow:none;color:#0aa486;display:grid;place-items:center}
-#net svg{width:40px;height:38px}
-#net .badge70{color:#07856f}
-#net :is(.no70,.wait70){display:none}
-#net .swim70{transform-origin:22px 21px}
-#net[data-state=live] .swim70,#net[data-state=saving] .swim70{animation:swim70 3s ease-in-out infinite}
-#net[data-state=saving] .swim70{animation-duration:.85s}
-#net:is([data-state=off],[data-state=error]){color:#8593a7}
-#net:is([data-state=off],[data-state=error]) .swim70{transform:rotate(42deg) translateY(2px)}
-#net:is([data-state=off],[data-state=error]) .badge70{color:#cc4659}
-#net:is([data-state=off],[data-state=error]) .no70,#net:is([data-state=wait],[data-state=saving]) .wait70{display:block}
-#net:not([data-state=live]) .yes70{display:none}
-#net:is([data-state=wait],[data-state=saving]) .badge70{color:#c57a15}
-#net[data-state=wait]{color:#919fb5}
 #tip70{position:absolute;z-index:5;top:45px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(235px,74vw);padding:9px 13px;background:#172945;color:white;letter-spacing:0;line-height:1.45;font-size:12px;font-weight:550;border-radius:13px;opacity:0;pointer-events:none}
 #net:is(:focus-visible,.show70)+#tip70{opacity:1}
 @media(hover:hover){#net:hover+#tip70{opacity:1}}
@@ -708,40 +695,36 @@ header{z-index:4}
 @media(max-width:355px){header .bar>img{width:32vw}header strong{font-size:17px}.flask{margin-right:6px}}
 .signal70{border-radius:50%;background:white;box-shadow:0 0 5px 2px white}
 #net.float70{z-index:1}
-.bar .signal70{width:55px;height:52px;margin-left:7px}
-#net,#net svg{width:55px;height:52px}
-#net.float70,#net.float70 svg{width:45px;height:43px}
-#tip70{top:55px}
-#net :is(.closed71,.zzz71,.cup71,.yawn71,.sad71,.pop71,.bubble71){display:none}
-#net .bug71,#net .body71{transform-origin:30px 48px}
-#net .eyes71{transform-origin:30px 28px}
-#net .arm71{transform-origin:15px 34px}
-#net .right71{transform-origin:45px 34px}
-#net .foot71{transform-origin:30px 45px}
-#net .bug71{animation:bob71 3s ease-in-out infinite}
-#net .eyes71{animation:blink71 4.7s infinite}
-#net .face71{transform:translate(var(--lookX,0),var(--lookY,0));transition:transform .2s}
-#net .arm71{transform:rotate(-63deg)}
-#net .right71{transform:rotate(48deg)}
-#net[data-mood=coffee] .cup71{display:block;animation:sip71 6s ease-in-out infinite}
-#net .steam71{animation:steam71 1.7s ease-out infinite}
-#net[data-mood=coffee] .eyes71{animation:blink71 3s infinite;animation-duration:2.6s}
-#net[data-mood=coffee] .right71,#net[data-mood=sleep] :is(.eyes71,.smile71),#net[data-mood=rest] .smile71{display:none}
-#net[data-mood=sleep] :is(.zzz71,.closed71,.yawn71),#net[data-mood=rest] .sad71,#net[data-mood=wave] .pop71{display:block}
-#net[data-mood=sleep] .body71{transform:rotate(13deg) scaleY(.85)}
-#net[data-mood=sleep] .bug71{animation:breathe71 3.2s ease-in-out infinite}
-#net[data-mood=sleep] .zzz71{animation:dream71 3.2s infinite}
-#net[data-mood=wave] .arm71{animation:wave71 .45s ease-in-out infinite}
-#net[data-mood=wave] .bug71{animation:jump71 .55s ease-in-out 2}
-#net[data-mood=play] .bubble71{display:block;animation:toss71 3s ease-in-out infinite}
-#net[data-mood=play] .right71{animation:reach71 3s ease-in-out infinite}
-#net[data-mood=evening] .arm71{animation:greet71 8s infinite}
-#net[data-mood=run] .bug71{animation:bob71 .45s infinite}
-#net[data-mood=run] .foot71{animation:run71 .38s alternate infinite}
-#net[data-mood=run] .other71{animation-direction:alternate-reverse}
-#net[data-mood=rest] .bug71{filter:grayscale(1);opacity:.72}
-#net[data-mood=rest] .bug71,#net[data-mood=rest] .eyes71{animation:none}
-#net:is([data-mood=rest],[data-mood=sleep]) .face71{transform:none}
+#pet72 :is(.closed71,.zzz71,.cup71,.yawn71,.sad71,.pop71,.bubble71){display:none}
+#pet72 .bug71,#pet72 .body71{transform-origin:30px 48px}
+#pet72 .eyes71{transform-origin:30px 28px}
+#pet72 .arm71{transform-origin:15px 34px}
+#pet72 .right71{transform-origin:45px 34px}
+#pet72 .foot71{transform-origin:30px 45px}
+#pet72 .bug71{animation:bob71 3s ease-in-out infinite}
+#pet72 .eyes71{animation:blink71 4.7s infinite}
+#pet72 .face71{transform:translate(var(--lookX,0),var(--lookY,0));transition:transform .2s}
+#pet72 .arm71{transform:rotate(-63deg)}
+#pet72 .right71{transform:rotate(48deg)}
+#pet72[data-mood=coffee] .cup71{display:block;animation:sip71 6s ease-in-out infinite}
+#pet72 .steam71{animation:steam71 1.7s ease-out infinite}
+#pet72[data-mood=coffee] .eyes71{animation:blink71 3s infinite;animation-duration:2.6s}
+#pet72[data-mood=coffee] .right71,#pet72[data-mood=sleep] :is(.eyes71,.smile71),#pet72[data-mood=rest] .smile71{display:none}
+#pet72[data-mood=sleep] :is(.zzz71,.closed71,.yawn71),#pet72[data-mood=rest] .sad71,#pet72[data-mood=wave] .pop71{display:block}
+#pet72[data-mood=sleep] .body71{transform:rotate(13deg) scaleY(.85)}
+#pet72[data-mood=sleep] .bug71{animation:breathe71 3.2s ease-in-out infinite}
+#pet72[data-mood=sleep] .zzz71{animation:dream71 3.2s infinite}
+#pet72[data-mood=wave] .arm71{animation:wave71 .45s ease-in-out infinite}
+#pet72[data-mood=wave] .bug71{animation:jump71 .55s ease-in-out 2}
+#pet72[data-mood=play] .bubble71{display:block;animation:toss71 3s ease-in-out infinite}
+#pet72[data-mood=play] .right71{animation:reach71 3s ease-in-out infinite}
+#pet72[data-mood=evening] .arm71{animation:greet71 8s infinite}
+#pet72[data-mood=run] .bug71{animation:bob71 .45s infinite}
+#pet72[data-mood=run] .foot71{animation:run71 .38s alternate infinite}
+#pet72[data-mood=run] .other71{animation-direction:alternate-reverse}
+#pet72[data-mood=rest] .bug71{filter:grayscale(1);opacity:.72}
+#pet72[data-mood=rest] .bug71,#pet72[data-mood=rest] .eyes71{animation:none}
+#pet72:is([data-mood=rest],[data-mood=sleep]) .face71{transform:none}
 @keyframes bob71{50%{transform:translateY(-2px) rotate(-3deg)}}
 @keyframes blink71{0%,45%,51%,100%{transform:scaleY(1)}48%{transform:scaleY(.08)}}
 @keyframes sip71{30%,62%{transform:translate(-9px,-5px) rotate(7deg);transform-origin:40px 40px}}
@@ -754,6 +737,50 @@ header{z-index:4}
 @keyframes reach71{0%,100%{transform:rotate(15deg)}50%{transform:rotate(-24deg)}}
 @keyframes greet71{0%,70%,100%{transform:rotate(-63deg)}76%,88%{transform:rotate(18deg)}82%,94%{transform:rotate(-14deg)}}
 @keyframes run71{from{transform:rotate(-25deg)}to{transform:rotate(25deg)}}
-@media(max-width:450px){.bar .signal70{margin-left:1px}.bar .signal70,#net,#net svg{width:45px;height:43px}.bar>img{width:35vw}}
-@media(max-width:355px){.bar .signal70,#net,#net svg{width:38px;height:37px}header .bar>img{width:31vw}}
-@media(prefers-reduced-motion:reduce){#net svg *{animation:none!important;transition:none!important}}
+
+/* El indicador de conexión y la mascota funcionan por separado. */
+header{padding:28px 0 24px}
+.bar .signal70{width:26px;height:30px;margin-left:3px;background:none;box-shadow:none}
+#net,#net.float70{width:26px;height:30px;display:grid;place-items:center;padding:0;border-radius:100px;--light:#14b780}
+#net:before,#net:after{content:"";grid-area:1/1;border-radius:50%;background:var(--light);width:8px;height:8px}
+#net:after{animation:pulse72 2.2s ease-out infinite}
+#net:is([data-state=wait],[data-state=saving]){--light:#e79a23}
+#net:is([data-state=wait],[data-state=saving]):after{animation-duration:1s}
+#net:is([data-state=off],[data-state=error]){--light:#d34055}
+#net:is([data-state=off],[data-state=error]):after{animation:none}
+#tip70{top:34px}
+@keyframes pulse72{0%{opacity:.65;transform:scale(1)}80%,100%{opacity:0;transform:scale(2.8)}}
+#pet72{position:fixed;left:0;top:0;width:40px;height:40px;pointer-events:none;z-index:7;user-select:none;will-change:transform}
+#pet72 svg{width:100%;height:100%;display:block;overflow:visible}
+body:has(.loading) #pet72,#pet72:not([data-mood]){visibility:hidden}
+#pet72 :is(.cross72,.bed72,.lens72,.book72,.tired72){display:none}
+#pet72 :is(.effect72,.prop72){transform-box:fill-box;transform-origin:center}
+#pet72[data-mood=rest] .cross72,#pet72[data-mood=sleep] .bed72,#pet72[data-mood=lens] .lens72,#pet72[data-mood=book] .book72{display:block}
+#pet72[data-mood=rest] .eyes71,#pet72[data-face=tired] .eyes71,#pet72[data-face=closed] .eyes71,#pet72[data-face=surprise] .smile71{display:none}
+#pet72[data-face=tired] :is(.tired72,.yawn71),#pet72[data-face=closed] .closed71,#pet72[data-face=surprise] .yawn71{display:block}
+#pet72[data-face=tired] .smile71{display:none}
+#pet72[data-face=wink] .eyes71{transform:scaleY(.65)}
+#pet72[data-face=happy] .smile71{fill:#dc5475}
+#pet72[data-face=focus] .face71{transform:translate(2px,2px)}
+#pet72[data-mood=point] .face71{transform:translate(-2px,2px)}
+#pet72[data-mood=point] .effect72{transform:translate(-35px,2px)}
+#pet72[data-mood=point] .arm71{transform:rotate(-40deg)}
+#pet72[data-mood=sleep] .body71{transform:translate(-6px,0) rotate(-20deg) scale(.82)}
+#pet72[data-mood=sleep] .bed72{animation:bed72 .55s ease-out}
+@keyframes bed72{from{transform:translateY(10px);opacity:0}}
+@media(max-width:600px){header{padding:24px 0 20px}.bar>img{width:38vw}.dates61{row-gap:7px}}
+@media(max-width:355px){header .bar>img{width:33vw}}
+@media(prefers-reduced-motion:reduce){#pet72 svg *,#net:after{animation:none!important;transition:none!important}}
+#pet72 .puppy72{animation:puppy72 .6s ease-in-out infinite}
+#pet72 .paw72{transform-origin:80px 46px;animation:paws72 .3s ease-in-out alternate infinite}
+#pet72 .back72{animation-direction:alternate-reverse}
+#pet72 .sniff72{transform-origin:90px 39px;animation:sniff72 6s ease-in-out infinite}
+@keyframes puppy72{50%{transform:translateY(-2px)}}
+@keyframes paws72{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+@keyframes sniff72{65%,95%{transform:rotate(0)}72%,87%{transform:rotate(45deg)}79%{transform:rotate(32deg)}}
+#pet72 .eyes71 ellipse{transform-box:fill-box;transform-origin:center}
+#pet72[data-mood=dog] .right71{transform:rotate(35deg)}
+#pet72[data-mood=point] .arm71{opacity:0}
+#pet72[data-mood=wake] .tired72{animation:tired72 1.5s ease-in-out infinite}
+@keyframes tired72{50%{transform:translateY(2px)}}
+@media(prefers-reduced-motion:reduce){#net:after{opacity:.2}}

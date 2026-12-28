@@ -141,7 +141,7 @@ function grid69(focus61,weekly61,shade,action){
  const dates=Array.from({length:weekly61?7:Math.ceil((length+a.getDay())/7)*7},(_,i)=>shiftDay54(base,i))
  const days=weekly61?dates:dates.filter(d=>d.startsWith(month))
  const weekdays=weekly61?['Lun','Mar','Mié','Jue','Vie','Sáb','Dom']:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb']
- const matrix=`<div class=dates61>${map(weekdays,w=>'<b>'+w+'</b>')}${map(dates,d=>`<button ${attr63(d)} aria-pressed="${focus61===d}" class="${shade(d)} ${d===today?'now61':weekly61||d.startsWith(month)?'':'off61'}" onclick="${action}('${d}')">${number63(d)}</button>`)}</div>`
+ const matrix=`<div class=dates61>${map(weekdays,w=>'<b>'+w+'</b>')}${map(dates,d=>`<button data-day="${d}" ${attr63(d)} aria-pressed="${focus61===d}" class="${shade(d)} ${d===today?'now61':weekly61||d.startsWith(month)?'':'off61'}" onclick="${action}('${d}')">${number63(d)}</button>`)}</div>`
  return {matrix,days,start}
 }
 function picker69(weekly61,action){
