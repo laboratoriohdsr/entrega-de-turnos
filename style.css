@@ -821,3 +821,4 @@ header .bar nav button:not(.active){background:#f2f4f7}
 }
 #pet72[data-mood=sleep] .bed72{display:none}
 #pet72[data-mood=sleep] .body71{transform:none}
+main.wrap .home61{width:100%;max-width:none}

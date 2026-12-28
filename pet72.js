@@ -121,59 +121,42 @@
  if(!el||reduce.matches)return
  animations.push(el.animate(frames,{iterations:Infinity,direction:'alternate',easing:'ease-in-out',...options}))
  }
- // Dos personajes con el mismo esqueleto para conservar las rutinas y los viajes.
  const bug=svg.querySelector('.bug71')
+ bug.setAttribute('stroke','none')
  const cup=bug.querySelector('.cup71').outerHTML
- // La textura procede de la lámina elegida. Cada pieza pivota en su articulación.
- const atlas=document.createElementNS(svg.namespaceURI,'image')
- atlas.id='arcilla76'
- atlas.setAttribute('width',1536);atlas.setAttribute('height',1024)
- atlas.setAttribute('href','arcilla76.png')
- svg.querySelector('defs').append(atlas)
- const piece=(d,cls='',pivot='0 0')=>'<g class="'+cls+'" style="transform-origin:'+pivot.split(' ').join('px ')+'px"><use href="#arcilla76" style="clip-path:path(\''+d+'\')"/></g>'
- const rig=(cx,foot,scale,parts)=>'<g transform="translate(31 57) scale('+scale+') translate(-'+cx+' -'+foot+')">'+parts+'</g>'
- const front=[
- rig(356,341,.163,
- piece('M264 301H335Q338 347 278 340Q247 337 264 301Z','leg76','314 311')+
- piece('M376 301H445Q471 344 411 341Q370 341 376 301Z','leg76','401 312')+
- piece('M229 212Q184 227 188 270Q196 303 232 272Z','hand76','232 220')+
- piece('M480 182C498 115 588 155 486 231Z','hand76','481 210')+
- piece('M224 217C224 155 264 85 351 79Q355 57 369 45A28 26 0 1 1 378 60L371 80Q473 91 486 225Q487 320 356 318Q224 321 224 217Z')),
- rig(351,682,.166,
- piece('M321 610L316 662Q289 656 288 679Q330 686 331 675L330 615Z','leg76','325 615')+
- piece('M366 612L368 676Q410 688 411 676Q411 658 382 662L376 612Z','leg76','372 615')+
- piece('M306 520Q270 527 255 572A14 14 0 1 0 265 575Q272 546 305 532Z','hand76','303 526')+
- piece('M395 519Q422 517 440 484A15 15 0 1 1 450 488Q432 526 396 529Z','hand76','398 522')+
- piece('M300 563L304 462Q305 409 333 397Q316 355 335 366L340 394Q348 348 368 357L355 393Q381 362 389 376L370 397Q399 412 399 463L400 574C400 648 291 650 300 563Z'))
- ]
- const strides=[
- rig(779,345,.161,
- piece('M814 312Q856 248 900 291Q914 318 863 341Q829 354 814 312Z','leg76','803 312')+
- piece('M695 288Q663 339 717 340Q750 340 755 305Z','leg76','720 310')+
- piece('M661 211Q668 101 770 76L789 44A27 25 0 1 1 796 56L791 74Q901 75 919 206Q961 201 957 235Q950 257 908 247Q888 317 774 318Q694 318 671 269Q632 282 634 245Q638 224 661 211Z')),
- rig(794,684,.16,
- piece('M777 605Q808 642 817 677Q828 690 860 654Q861 626 825 655L789 596Z','leg76','786 610')+
- piece('M736 615Q722 637 690 634Q669 642 702 675Q741 685 710 648Q734 644 748 620Z','leg76','742 617')+
- piece('M717 574L742 510Q704 507 682 549A15 15 0 1 0 692 554Q707 519 739 521L755 440Q760 409 779 397Q740 386 744 395L787 395Q767 369 755 370Q759 357 797 392Q813 384 790 361Q808 351 812 392Q841 397 847 427Q872 424 862 461L853 467L836 532Q855 554 875 530A15 15 0 1 1 885 537Q852 567 831 543Q811 620 757 622Q716 619 717 574Z'))
- ]
- const naps=[
- rig(1250,346,.167,piece('M1094 277Q1103 151 1252 130L1277 103A29 27 0 1 1 1281 119L1270 132Q1401 152 1408 275Q1412 332 1364 337Q1310 352 1281 340L1227 341Q1157 355 1141 337Q1091 333 1094 277Z')),
- rig(1252,683,.16,piece('M1114 629Q1127 564 1231 560Q1284 556 1309 542Q1285 520 1281 523Q1296 510 1322 540Q1328 520 1308 505Q1312 489 1337 540Q1351 539 1345 505Q1368 514 1350 549Q1396 586 1380 639Q1419 681 1349 675Q1328 681 1305 675Q1240 692 1225 674Q1106 687 1114 629Z'))
- ]
- const duos=['highFive','passBall','shareHeart','relay','danceTogether','stargaze']
- let lead=Math.random()<.5?0:1,meeting=Math.floor(Math.random()*6)
- const pair=document.createElementNS(svg.namespaceURI,'g')
- svg.append(pair)
- const models=front
- function morph(old,inflate){
- const ghost=document.createElementNS(svg.namespaceURI,'g')
- ghost.innerHTML=old;svg.insertBefore(ghost,bug)
- const shape=inflate?'scale(1.4,.87)':'scale(.68,1.12)'
- const opt={fill:"forwards",duration:760,easing:'ease-in-out'}
- ghost.style.transformOrigin='31px 52px'
- const out=ghost.animate([{opacity:1,transform:'none'},{opacity:.95,transform:shape,offset:.38},{opacity:0,transform:shape,offset:.67},{opacity:0}],opt)
- out.onfinish=()=>ghost.remove()
- bug.querySelector('.form76').animate([{opacity:0,transform:shape},{opacity:0,transform:shape,offset:.33},{opacity:1,transform:'scale(1.05,.95)',offset:.74},{opacity:1,transform:'none'}],opt)
+ // Piezas vectoriales a escala del icono, con luz suave de arriba a la izquierda.
+ const palette={
+ clay:['#f5d7ff','#da9af2','#c179d9','#925199','#aa68b5'],
+ limbs:['#f6dbff','#db9df3','#b976ce','#874590','#a963ac'],
+ face:['#fffdf6','#fff2e4','#fbe3d0','#e8bca7','#f3cfb7'],
+ eyes:['#554449','#312529','#1d1419','#100c12','#312027']
+ }
+ svg.querySelector('defs').insertAdjacentHTML('beforeend',Object.entries(palette).map(([id,colors])=>
+ '<radialGradient id="round77'+id+'" cx=".44" cy=".12" r=".91">'+colors.map((c,i)=>'<stop offset="'+[0,.45,.72,.96,1][i]+'" stop-color="'+c+'"/>').join('')+'</radialGradient>').join(''))
+ const fill77=k=>'url(#round77'+k+')'
+ const oval77=(x,y,w,h,k)=>'<ellipse cx="'+x+'" cy="'+y+'" rx="'+w+'" ry="'+h+'" fill="'+fill77(k)+'"/>'
+ function limb77(cls,x,y,d){
+ return '<g class="'+cls+'" style="transform-origin:'+x+'px '+y+'px">'+path(d,fill77('limbs'),'none')+'</g>'
+ }
+ function round77(name,walking){
+ const sleep=name==='sleep'
+ const stalk=path('M30 17Q30 11 34 7L37 9Q34 13 34 17Z',fill77('limbs'),'none')+oval77(37,7,5,4.7,'limbs')
+ const feet=walking?limb77('leg76',21,49,'M18 46Q10 50 16 56Q25 60 28 50Z')+
+ limb77('leg76',39,50,'M37 52C46 38 61 48 48 56Q39 61 37 52Z'):
+ [21,41].map(x=>limb77('leg76',x,51,'M'+(x-6)+' 50q-4 9 6 8t6-8Z')).join('')
+ const hands=walking?limb77('hand76',51,35,'M50 32C66 30 63 44 49 39Z'):
+ limb77('hand76',11,38,'M12 35C0 39 2 56 13 46Z')+
+ limb77('hand76',51,35,'M50 34C56 16 70 29 51 41Z')
+ const shell=path('M9 38C9 5 53 6 53 38C53 60 9 60 9 38Z',fill77('clay'),'#a458af',.45)
+ const face=path('M14 35C14 15 47 15 47 35C47 50 14 50 14 35Z',fill77('face'),'#be769e',.55)
+ const eyes=[23,38].map((x,i)=>{
+ if(name==='rest')return line('M'+(x-3)+' 29l6 6m0-6-6 6','#372443',2)
+ if(sleep||name==='meditate'||(i&&['wink','look73'].includes(name)))return line('M'+(x-3)+' 32q3 5 6 0','#30202b',1.65)
+ return oval77(x,32,2.75,4,'eyes')+dot(x+.6,30.4,.95,white)
+ }).join('')
+ const panel='<g transform="'+(walking?'translate(15 -2) scale(.78 1)':'translate(.5 0)')+'">'+face+eyes+'</g>'
+ if(sleep)return '<g transform="translate(-4 23) scale(1.13 .64)">'+stalk+shell+panel+'</g>'+oval77(20,54,8,4,'limbs')+oval77(43,54,8,4,'limbs')
+ return feet+hands+stalk+shell+panel+(walking?limb77('hand76',17,38,'M18 36C15 31 -2 43 8 47Q19 47 18 36Z'):'')
  }
  // Luz superior izquierda y bordes de color para los accesorios, incluidos los del calendario.
  const materials=new Map()
@@ -221,77 +204,16 @@
  }
  for(const item of svg.querySelectorAll('.bed72,.book72,.lens72,.bubble71'))finish(item)
  function cast(name){
- const both=duos.includes(name)
- bug.style.visibility=both?'hidden':''
- const prev=pet.dataset.cast
- pet.dataset.cast=both?'both':lead?'bacilo':'coco'
- if(prev==='both'&&!both&&!reduce.matches){
- const merge=pair.cloneNode(true)
- svg.insertBefore(merge,bug)
- merge.firstChild.remove()
- merge.lastChild.remove()
- const shift=pair.getAttribute('transform')==='translate(0 0)'?-66:66
- for(const [i,part] of [...merge.children].entries()){
- part.animate([{translate:'0 0',opacity:1},{translate:((shift<0?i:1-i)*shift)+'px 0',opacity:0}],{duration:450,fill:'forwards',easing:'ease-in'})
- }
- setTimeout(()=>merge.remove(),470)
- bug.animate([{opacity:0},{opacity:1}],{duration:450})
- }
- pair.replaceChildren()
- if(!both){
+ pet.dataset.cast='coco'
  const walking=['walk','jog','run','skip'].includes(name)
- let art=(walking?strides:name==='sleep'?naps:front)[lead]
- const eyeX=lead?[28,34]:[24,38],eyeY=lead?18.5:32
+ let art=round77(name,walking)
  if(walking&&stroll&&stops()[station]?.x<stroll.from.x)art='<g transform="translate(62 0) scale(-1 1)">'+art+'</g>'
- if(['wink','look73','meditate','tired'].includes(name)){
- for(const x of eyeX.slice(name==='meditate'?0:1)){
- art+='<g class="lid76">'+dot(x,eyeY,lead?3.6:4.2,lead?'#d996e3':'#f8dcc6')+line('M'+(x-2.5)+' '+eyeY+'q2.5 3 5 0','#382236',1.4)+'</g>'
- }
- }
- const crosses=name==='rest'?eyeX.map(x=>line('M'+(x-3)+' '+(eyeY-3)+'l6 6m0-6-6 6','#372443',2)).join(''):''
- bug.innerHTML='<g class="form76" style="transform-origin:31px 52px"><g class="body71">'+art+crosses+'</g></g>'+cup.replace('#7df1c6','#cb8de2')
+ bug.innerHTML='<g class="form76" style="transform-origin:31px 52px"><g class="body71">'+art+'</g></g>'+cup.replace('#7df1c6','#cb8de2')
  finish(bug.querySelector('.cup71'))
- if(!reduce.matches&&prev&&prev!=='both'&&prev!==pet.dataset.cast)morph((walking?strides:front)[1-lead],!lead)
- if(name!=='meditate')bug.querySelectorAll('.lid76').forEach(lid=>animate(lid,[{opacity:0},{opacity:1},{opacity:1}],{duration:630}))
  if(walking)bug.querySelectorAll('.leg76').forEach((leg,i)=>animate(leg,[{transform:'rotate(-20deg)'},{transform:'rotate(20deg)'}],{duration:270,direction:i?'alternate':'alternate-reverse'}))
  if(['wave','cheer','dance','stretch','juggle','fly','wake','evening','climb','point'].includes(name))
  bug.querySelectorAll('.hand76').forEach((hand,i)=>animate(hand,[{transform:'rotate(-20deg)'},{transform:'rotate(25deg)'}],{duration:name==='wave'?330:650,direction:i?'alternate':'alternate-reverse'}))
- return
  }
- // El segundo personaje aparece a la derecha del icono, dentro de la franja superior.
- const art={passBall:dot(65,30,6,red),shareHeart:heart,relay:props.sample,stargaze:star}
- pair.innerHTML=models.map((m,i)=>'<g transform="translate('+(i?69:3)+' 6) scale(.87)"><g class="friend74" style="transform-origin:30px 54px">'+m+'</g></g>').join('')+'<g class="shared74">'+(art[name]||'')+'</g>'
- finish(pair.lastChild)
- const left=position?.x>innerWidth-75
- pair.setAttribute('transform',left?'translate(-64 0)':'translate(0 0)')
- const bridge=document.createElementNS(svg.namespaceURI,'path')
- bridge.setAttribute('d','M29 25Q63 39 96 25V43Q63 31 29 43Z')
- bridge.setAttribute('fill','#ce8bdf')
- bridge.style.transformOrigin='63px 34px'
- pair.prepend(bridge)
- pair.querySelectorAll('.friend74').forEach((actor,i)=>{
- const start=(left?1-i:-i)*66
- actor.parentNode.style.transformOrigin=(i?96:30)+'px 36px'
- actor.parentNode.animate([{translate:start+'px 0',opacity:i===lead?1:0,scale:'1 1'},{translate:start+'px 0',opacity:i===lead?1:0,scale:'1.14 .96',offset:.22},{translate:start*.5+'px 0',opacity:1,scale:'.86 1.06',offset:.61},{translate:'0 0',opacity:1,scale:'1 1'}],{duration:1250,easing:'ease-in-out'})
- })
- bridge.animate([{opacity:0},{opacity:0,offset:.32},{opacity:1,offset:.52},{opacity:0,transform:'scaleY(.06)'}],{duration:1150,fill:'forwards'})
- pair.lastChild.animate([{opacity:0},{opacity:0,offset:.75},{opacity:1}],{duration:1550})
- const dance=name==='danceTogether',high=name==='highFive'
- pair.querySelectorAll('.friend74').forEach((g,i)=>{
- const sign=i?-1:1
- const move=dance?'translateY(-8px) rotate('+sign*13+'deg)':high?'translate('+sign*15+'px,-5px)':'rotate('+sign*8+'deg)'
- animate(g,[{transform:'none'},{transform:move}],{duration:dance?450:920,delay:i&&!high?320:0})
- animate(g.querySelector('.hand76'),[{transform:'none'},{transform:'rotate('+sign*(high?-22:30)+'deg)'}],{duration:920})
- })
- const frames={
- passBall:['translate(-17px,0)','translate(0,-21px)','translate(17px,0)'],
- relay:['translate(-9px,0)','translate(23px,-5px)'],
- shareHeart:['translate(9px,18px)','translate(9px,-7px)'],
- stargaze:['translate(-13px,0)','translate(29px,-6px)']
- }
- if(art[name])animate(pair.lastChild,frames[name].map(transform=>({transform})),{duration:1500})
- }
-
  const extraProps='.cup71,.book72,.lens72,.bubble71,.bed72,.zzz71,.pop71'
  function soften(){
  if(!active||reduce.matches)return
@@ -311,17 +233,16 @@
  fade.onfinish=()=>old.remove()
  }
  function act(name){
- if(name===active&&pet.dataset.cast===(duos.includes(name)?'both':lead?'bacilo':'coco'))return
+ if(name===active)return
  soften()
  active=name
  animations.forEach(a=>a.cancel());animations=[]
  cast(name)
- if(duos.includes(name)){pet.dataset.mood=name;pet.dataset.face='happy';layer.replaceChildren();return}
  const [pose,motionName,face,extra]=acts.get(name)
  pet.dataset.mood=name;pet.dataset.face=face
  layer.innerHTML='<g class="prop72">'+(props[name]||'')+'</g><g class="effect72">'+(effects[name]||'')+'</g>'
  if(name==='point')layer.querySelector('path').setAttribute('fill','#ca8adf')
- if(['sun','scan','goggles'].includes(name))layer.setAttribute('transform',lead?'translate(7 -1) scale(.8)':'translate(0 5)')
+ if(['sun','scan','goggles'].includes(name))layer.setAttribute('transform','translate(0 5)')
  else layer.removeAttribute('transform')
  finish(layer)
  if(!reduce.matches){
@@ -388,9 +309,9 @@
  }
  function place(p,angle=0){
  position=p
- const s=p.size
+ const s=Math.round(p.size)
  pet.style.width=s+'px';pet.style.height=s+'px'
- pet.style.transform='translate3d('+(p.x-s/2).toFixed(2)+'px,'+(p.y-s/2).toFixed(2)+'px,0) rotate('+angle+'deg)'
+ pet.style.transform='translate3d('+Math.round(p.x-s/2)+'px,'+Math.round(p.y-s/2)+'px,0) rotate('+angle+'deg)'
  }
  function startTrip(type,to,t){
  const choices=type==='enter'?flying:launchers
@@ -522,25 +443,6 @@
  p.y-=Math.min(3,Math.max(0,p.y-p.size*.49))*Math.abs(Math.sin(u*Math.PI*Math.round(stroll.duration/290)))
  place(p);queue();return true
  }
- // Parejas de intervalos de 24 s en orden aleatorio. Pausa fuera del banner.
- let balance=[1-lead],elapsed=0,lastTick=null,slots=0,duet=''
- function turn(t,eligible){
- if(!eligible){lastTick=null;return ''}
- if(lastTick!==null)elapsed+=Math.min(600,t-lastTick)
- lastTick=t
- if(stroll&&!duet&&elapsed>=24000&&slots%4===3)return ''
- if(elapsed>=(duet?6500:24000)){
- elapsed-=duet?6500:24000
- if(!duet&&++slots%4===0&&!reduce.matches){
- duet=duos[meeting++%duos.length];stroll=null
- }else{
- duet=''
- if(!balance.length){const first=Math.random()<.5?1:0;balance=[1-first,first]}
- lead=balance.pop()
- }
- }
- return duet
- }
  function update(instant=false){
  if(document.hidden)return
  const t=performance.now(),ms=window.serverMillis?.()
@@ -553,7 +455,6 @@
  if(pet.parentNode!==container)container.append(pet)
  const down=!['live','saving'].includes(net.dataset.state)
  const h=home()
- const meetingNow=turn(t,!down&&!host&&!journey&&!asleep&&net.dataset.state==='live')
  if(down||host){stroll=null;station=0;nextWalk=0}
  if(down){
  cancelTrip();inCalendar=false;place(h);act('rest');return
@@ -588,9 +489,6 @@
  return
  }
  accessory('')
- if(meetingNow&&!asleep&&net.dataset.state==='live'&&!reduce.matches){
- nextWalk=t+1800;place(position||h);act(meetingNow);return
- }
  const walking=roam(t,h,!asleep)
  if(walking){act(net.dataset.state==='saving'?'run':'walk');lastScene='walking';return}
  const period=hour<10?'morning':hour<17?'day':'evening'
