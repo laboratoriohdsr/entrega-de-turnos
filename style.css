@@ -813,3 +813,11 @@ main .rail61{top:calc(var(--bar73,110px) + 10px)}
  header .bar nav button{font-size:10px;width:auto;padding:4px}
  header .bar>img{width:110px}
 }
+
+header .bar nav button{transition:background-color .18s,color .18s}
+header .bar nav button:not(.active){background:#f2f4f7}
+@media(hover:hover){
+ header .bar nav button:not(.active):hover{background:#e5e9ef}
+}
+#pet72[data-mood=sleep] .bed72{display:none}
+#pet72[data-mood=sleep] .body71{transform:none}
