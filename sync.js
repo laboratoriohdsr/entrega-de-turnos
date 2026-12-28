@@ -21,7 +21,7 @@ window.addEventListener('online',syncTime)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab69'
+ script.src='main.js?v=lab70'
  script.onload=()=>window.retryRemote47?.()
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)
@@ -103,6 +103,7 @@ function draftFrom(content){
 }
 let baseDraft,localText,conflict,request,timer,offline=false,cacheOK=true,firstEdit=0
 function paintDraft(){
+ paint70()
  window.drawPending44?.(localText,conflict,offline?(cacheOK?'Guardado en este equipo · Reintentando':'Sin sincronizar · No cierres la pestaña'):request||localText!==baseDraft.text?'Sincronizando pendientes…':localText?'Pendientes sincronizados':'',conflict||offline?'warning':request||localText!==baseDraft.text?'saving':localText?'saved':'')
 }
 function backupDraft(){
@@ -166,13 +167,14 @@ function sendFields(){
  incomingDraft(content)
  cacheFields()
  }).catch(()=>{retry=true}).finally(()=>{
- writing=null
+ failedFields=retry
+ writing=null;paint70()
  if(Object.keys(edits).length)queueFields(retry?4000:50)
  })
  return writing
 }
 window.editField49=(key,value)=>{
- edits[key]=value
+ edits[key]=value;paint70()
  cacheFields();queueFields()
 }
 addEventListener('pagehide',sendFields)
@@ -266,9 +268,31 @@ addEventListener('pagehide',()=>{pushDraft()})
 addEventListener('online',()=>{pushDraft()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pushDraft()})
 const main=document.querySelector('main')
-const bar=document.querySelector('#net')
-function status(message,color='#236342'){if(info.isConnected&&color==='#aa3131')info.textContent=message;bar.textContent=message;bar.style.color=color}
-status('Conectando con el laboratorio…')
+const bar=document.querySelector('#net'),tip=document.querySelector('#tip70')
+let signal='wait',message70='',failedFields=false
+function paint70(){
+ let state=signal,text=message70
+ if(signal!=='error'){
+ if(!navigator.onLine){state='off';text='Sin conexión. Espera a que vuelva antes de guardar.'}
+ else if(conflict||offline||failedFields){state='off';text=conflict?'Revisa el conflicto en los pendientes de la entrega.':'Hay cambios sin sincronizar. Mantén la aplicación abierta.'}
+ else if(signal==='live'&&(request||writing||Object.keys(edits).length||baseDraft&&localText!==baseDraft.text)){state='saving';text='Sincronizando cambios…'}
+ }
+ bar.dataset.state=state
+ bar.setAttribute('aria-label',text)
+ if(tip.textContent!==text)tip.textContent=text
+}
+function status(message,color='#236342',state='live'){
+ signal=color==='#aa3131'?'error':color==='#a55a00'?'off':state
+ message70=message
+ if(info.isConnected&&signal!=='live')info.textContent=message
+ paint70()
+}
+addEventListener('offline',()=>status('Sin conexión. Espera a que vuelva antes de guardar.','#a55a00'))
+addEventListener('online',()=>{if(signal==='off'){status('Reconectando con el laboratorio…','#236342','wait');unsubscribe();unsubscribe=listen()}})
+new IntersectionObserver(([entry])=>bar.classList.toggle('float70',entry.boundingClientRect.bottom<=0)).observe(bar.parentElement)
+bar.onclick=()=>bar.classList.toggle('show70')
+bar.onblur=()=>bar.classList.remove('show70')
+status('Conectando con el laboratorio…','#236342','wait')
 const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebase… Comprueba internet.','#a55a00')},10000)
  let loaded=false,busy=false,revision='',original={},pending=null
  let deferred=null
@@ -279,9 +303,9 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  }
  document.addEventListener('close',window.retryRemote47,true)
  async function update(snap){
- if(snap.metadata.hasPendingWrites)return
+ if(snap.metadata.hasPendingWrites)return status('Sincronizando cambios…','#236342','saving')
  if(snap.metadata.fromCache){status('Reconectando… No guardes hasta recuperar la conexión.','#a55a00');return}
- status('● Sincronizado · Laboratorio')
+ status('Sincronizado con el laboratorio')
  if(busy){pending=snap;return}
  deferred=null
  const incoming=Object.fromEntries(snap.docs.map(item=>[item.id,item.data().content]))
@@ -310,7 +334,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  window.saveRemote=async(data,day)=>{
  if(busy)return
  if(day!==new Date(window.serverMillis()-18000000).toISOString().slice(0,10))return location.reload()
- busy=true;status("Guardando…")
+ busy=true;status('Guardando…','#236342','saving')
  document.body.inert=true
  const delivery=window.isDelivery44?.()?{...baseDraft,seq}:null
  const parts={config:{eq:data.eq,audit:data.audit,people:data.people,passHash:data.passHash,modules:data.modules}}
@@ -369,7 +393,7 @@ const timeout=setTimeout(()=>{if(!loaded)status('Esperando conexión con Firebas
  window.applyRemote(unpack(original),true)
  document.body.inert=false
  busy=false
- status('● Guardado y sincronizado');window.afterSave()
+ status('Guardado y sincronizado');window.afterSave()
  // Reconnect after a race to discard snapshots queued before our commit.
  if(pending){pending=null;unsubscribe();unsubscribe=listen()}
  return

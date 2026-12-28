@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><title>LabTurno · San Rafael</title><link rel=icon href="icon-192.png?v=68" type="image/png" sizes="192x192"><link rel=stylesheet href=style.css?v=lab69>
+<!doctype html><html lang="es"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,interactive-widget=resizes-content"><meta name="referrer" content="no-referrer"><title>LabTurno · San Rafael</title><link rel=icon href="icon-192.png?v=68" type="image/png" sizes="192x192"><link rel=stylesheet href=style.css?v=lab70>
 <link rel="manifest" href="app.webmanifest?v=68">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png?v=68">
 <meta name="theme-color" content="#2361db">
@@ -28,14 +28,26 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catc
 <svg class="micro" viewBox="0 0 48 24" style="left:78%;top:25%;width:47px;--tilt:33deg;animation-delay:-21s"><use href="#rod"/></svg>
 <svg class="micro" viewBox="0 0 48 24" style="left:84%;top:77%;width:28px;--tilt:12deg;animation-delay:-24s"><use href="#rod"/></svg>
 <svg class="micro" viewBox="0 0 48 24" style="left:96%;top:21%;width:39px;--tilt:-20deg;animation-delay:-27s"><use href="#cocci"/></svg>
-</div><div class="wrap bar"><strong><span class=flask aria-hidden=true><img src="icon-192.png?v=68" style="border-radius:29%" width=43 height=43 alt=""><i></i><i></i><i></i></span>Lab<span>Turno</span></strong><nav></nav><img width=182 src=logo.jpg alt="Hospital Departamental San Rafael de Zarzal"></div></header>
+</div><div class="wrap bar"><strong><span class=flask aria-hidden=true><img src="icon-192.png?v=68" style="border-radius:29%" width=43 height=43 alt=""><i></i><i></i><i></i></span>Lab<span>Turno</span><span class="signal70"><button id="net" type="button" data-state="wait" aria-label="Conectando" aria-describedby="tip70">
+<svg viewBox="0 0 48 44" width="44" height="41" fill="none" aria-hidden="true">
+<g class="swim70"><g transform="rotate(-32 22 21)" stroke="currentColor" stroke-linecap="round">
+<path stroke-width="1.8" d="M12 14l-2-3m7 1V8m7 4 1-4m6 6 3-3m2 9 4-1m-6 6 3 2m-9 2 1 4m-8-4v4m-7-5-2 3M9 24l-4 1"/>
+<path class="tail70" stroke-width="2" d="M10 18C3 19 7 12 1 13"/>
+<rect x="9" y="12" width="27" height="17" rx="8.5" fill="currentColor" stroke-width="1.5"/>
+<path d="M13 19q1-4 6-4h6" opacity=".45" stroke="white" stroke-width="1.8"/>
+<g fill="#fff" stroke="none"><circle cx="17" cy="21" r="1.8"/><circle cx="23" cy="24" r="1.2"/><circle cx="29" cy="19" r="2"/></g>
+</g></g>
+<g class="badge70"><circle cx="36" cy="33" r="9" stroke="white" stroke-width="2" fill="currentColor"/>
+<g stroke="white" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path class="yes70" d="m32 33 3 3 5-6"/><path class="no70" d="m33 30 6 6m0-6-6 6"/><path class="wait70" d="M36 29v4l3 2"/></g></g>
+</svg></button><span id="tip70" role="status"></span></span>
+</strong><nav></nav><img width=182 src=logo.jpg alt="Hospital Departamental San Rafael de Zarzal"></div></header>
 
-<div class=wrap id=net role=status style="margin-top:16px;font-weight:600"></div>
+
 <main class=wrap><div class=loading role=status aria-label="Cargando"><div class=spinner></div><p id=info></p><noscript>Activa JavaScript para abrir LabTurno.</noscript></div></main><dialog></dialog>
 <script>
 if(location.hash.startsWith('#lab='))history.replaceState(null,'',location.pathname)
 try{localStorage.removeItem('labturno.access.v2')}catch{}
 setTimeout(()=>{const el=document.getElementById('info');if(el&&!el.textContent)el.textContent='La carga está tardando. Comprueba internet y recarga la página.'},12000)
 </script>
-<script src="catalog.js?v=lab38"></script><script src="work28.js?v=lab66"></script><script src="areas.js?v=lab66"></script><script src="roster50.js?v=lab66"></script><script src="rota53.js?v=lab66"></script><script src="icons.js"></script><script src="zip.js"></script><script src="import.js?v=lab66"></script><script src="export.js?v=lab18"></script>
-<script type=module src="sync-bundle.js?v=lab69"></script></html>
+<script src="catalog.js?v=lab38"></script><script src="work28.js?v=lab66"></script><script src="areas.js?v=lab70"></script><script src="roster50.js?v=lab66"></script><script src="rota53.js?v=lab66"></script><script src="icons.js"></script><script src="zip.js"></script><script src="import.js?v=lab66"></script><script src="export.js?v=lab18"></script>
+<script type=module src="sync-bundle.js?v=lab70"></script></html>

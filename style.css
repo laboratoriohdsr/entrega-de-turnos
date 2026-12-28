@@ -681,3 +681,30 @@ dialog.card69{background:#f4f7fc;width:min(1130px,97vw);padding-inline:20px}
  .float69 .scroll61{height:300px;overscroll-behavior:auto}
  .float69 .key66{margin-top:8px;font-size:10px}
 }
+header{z-index:4}
+.signal70{display:inline-block;position:relative;width:39px;height:40px;margin-left:6px}
+#net{width:40px;height:40px;padding:0;background:transparent;box-shadow:none;color:#0aa486;display:grid;place-items:center}
+#net svg{width:40px;height:38px}
+#net .badge70{color:#07856f}
+#net :is(.no70,.wait70){display:none}
+#net .swim70{transform-origin:22px 21px}
+#net[data-state=live] .swim70,#net[data-state=saving] .swim70{animation:swim70 3s ease-in-out infinite}
+#net[data-state=saving] .swim70{animation-duration:.85s}
+#net:is([data-state=off],[data-state=error]){color:#8593a7}
+#net:is([data-state=off],[data-state=error]) .swim70{transform:rotate(42deg) translateY(2px)}
+#net:is([data-state=off],[data-state=error]) .badge70{color:#cc4659}
+#net:is([data-state=off],[data-state=error]) .no70,#net:is([data-state=wait],[data-state=saving]) .wait70{display:block}
+#net:not([data-state=live]) .yes70{display:none}
+#net:is([data-state=wait],[data-state=saving]) .badge70{color:#c57a15}
+#net[data-state=wait]{color:#919fb5}
+#tip70{position:absolute;z-index:5;top:45px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(235px,74vw);padding:9px 13px;background:#172945;color:white;letter-spacing:0;line-height:1.45;font-size:12px;font-weight:550;border-radius:13px;opacity:0;pointer-events:none}
+#net:is(:focus-visible,.show70)+#tip70{opacity:1}
+@media(hover:hover){#net:hover+#tip70{opacity:1}}
+#net.float70{position:fixed;right:10px;top:max(8px,env(safe-area-inset-top));border-radius:50%;background:white;box-shadow:0 3px 16px #17395224}
+#net.float70+#tip70{position:fixed;left:auto;right:10px;top:calc(max(8px,env(safe-area-inset-top)) + 45px);transform:none}
+@keyframes swim70{0%,100%{transform:translate(-1px,1px) rotate(-5deg)}50%{transform:translate(2px,-2px) rotate(9deg)}}
+@media(prefers-reduced-motion:reduce){#net .swim70{animation:none!important}}
+@media(max-width:410px){.bar>img{width:37vw}.signal70{margin-left:2px;width:35px}#net svg{width:35px}}
+@media(max-width:355px){header .bar>img{width:32vw}header strong{font-size:17px}.flask{margin-right:6px}}
+.signal70{border-radius:50%;background:white;box-shadow:0 0 5px 2px white}
+#net.float70{z-index:1}

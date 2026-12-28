@@ -32,7 +32,7 @@ function renderArea(){
  const tabs=micro?`<div class="areaTabs">${btn('Temperaturas','thermometer','go(4)',temp?'active':'')}${btn('Mantenimiento','wrench','go(5)',temp?'':'active')}</div>`:''
  $('main').innerHTML=`<div class=title><div><h1>${micro?'Microbiología':'Mantenimiento'}</h1>${clockFace()}</div>${btn('Exportar','download','areaExport()','primary')}</div>${tabs}
  <div class=layout><div class=areaBody>${micro?coverage65(temp?today:workDate()):""}${temp?'<div id=host53>'+alerts53(true,true)+'</div>'+microTemps():'<div id=host53>'+alerts53(micro)+'</div>'+maintenance(micro)}</div><aside><article id=mini>${calendar()}</article></aside></div>
- ${temp&&db.modules.sensors.length?'<div id=trend>'+trend()+'</div>':''}<footer>${micro?'Microbiología':'Laboratorio clínico'} · ${remote?'Sincronizado con Firebase':'Guardado local'}</footer>`
+ ${temp&&db.modules.sensors.length?'<div id=trend>'+trend()+'</div>':''}<footer>${micro?'Microbiología':'Laboratorio clínico'}${remote?'':' · Guardado local'}</footer>`
  if(page===3&&draftOwner34)showReturn34()
  tickClock();icons()
 }
