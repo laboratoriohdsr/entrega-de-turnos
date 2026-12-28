@@ -9,7 +9,7 @@
  const navy='#183b61',gold='#ffca49',red='#fa6281',sky='#73dfff',white='#fff',violet='#ae96ff',green='#80e585'
  const line=(d,c=navy,w=2.5)=>path(d,'none',c,w)
  const star=path('M53 5l3 7 8 1-6 5 2 8-7-4-7 4 2-8-6-5 8-1Z',gold,'#b6750e',1.5)
- const heart=path('M54 24C31 9 50 1 54 11C58 1 77 9 54 24',red,'#ad3859',1.6)
+ const heart=path('M54 24C31 9 50 1 54 11C58 1 77 9 54 24',red,'#ad3859',1.6)+line('M46 12q0-3 3-3','#ffffffac',1.6)
  const drop=path('M54 21Q42 35 54 35Q66 35 54 21',sky)
  const lens=dot(52,40,10,'#c5eeff',navy)
  const handle=line('M44 35l9 5','#106363',4)
@@ -21,14 +21,14 @@
  const ear=line('M10 28V18C10-4 50-4 50 18v10',navy,4)+dot(11,29,6,violet,navy)+dot(49,29,6,violet,navy)
  const note=path('M52 17V5l11-3v11', 'none',navy,3)+dot(49,18,4,navy)+dot(60,14,4,navy)
  const glasses=line('M17 25h26')+dot(21,28,7,'#cdf5ff77',navy)+dot(39,28,7,'#cdf5ff77',navy)
- const tube=path('M47 24h11v23a5.5 5.5 0 0 1-11 0Z',white)+path('M49 37h7v10a3.5 3.5 0 0 1-7 0Z',red,'none')+line('M45 24h15',violet,5)
+ const tube=path('M47 24h11v23a5.5 5.5 0 0 1-11 0Z',white)+path('M49 37h7v10a3.5 3.5 0 0 1-7 0Z',red,'none')+line('M45 24h15',violet,5)+line('M49 28v14','#ffffffbb',1.6)+line('M55 30h2m-2 4h2','#839ac9',1)
  const watch=dot(52,40,11,white,navy)+line('M49 26h6',navy,4)
  const wings=path('M0 34Q13 37 19 50Q3 53 0 34M60 34Q47 37 41 50Q57 53 60 34',white)
  const leaf=path('M52 24Q31 19 38 6Q53 7 52 24Q52 7 65 5Q68 19 52 24',green)
  const shades=path('M12 24H48Q49 36 39 35Q32 35 30 28Q28 35 21 35Q12 35 12 24',navy)+line('M17 29l4-3m15 3 4-3',white,2)
  const props={
- microscope:line('M47 31C66 28 66 49 52 49M51 49v5M40 55h23',navy,5)+path('M46 20l8 4-8 15-8-4Z',sky)+line('M36 42h16')+dot(55,36,4,gold,navy),
- flask:handle+path('M47 25h9v10l9 16H37l10-16Z',white)+path('M44 43q6 4 14 0l3 6H42Z','#26c9ac','none')+line('M45 25h13'),
+ microscope:line('M47 31C66 28 66 49 52 49M51 49v5M40 55h23',navy,5)+path('M46 20l8 4-8 15-8-4Z',sky)+line('M36 42h16')+dot(55,36,4,gold,navy)+line('M44 19l11 5',navy,4)+line('M41 33l5 2',white,1.5),
+ flask:handle+path('M47 25h9v10l9 16H37l10-16Z',white)+path('M43 42q8 4 17 0l4 8H39Z','#26c9ac','none')+line('M45 25h13','#5691be',3)+line('M49 35l-6 12',white,1.8),
  pipette:path('M49 30l9-22 6 3-13 21Z',violet)+line('M50 31l-2 5')+path('M39 48h23v5H39Z',sky),
  tubes:tube+'<g transform="translate(-13 2)">'+tube+'</g>'+path('M31 41h31v12H31Z',gold),
  petri:lens+dot(48,38,3,red)+dot(55,44,2,green)+dot(56,36,2,violet),
@@ -53,17 +53,17 @@
  garden:path('M44 32h18l-4 18H48Z','#f59b65')+line('M52 34V20')+leaf,
  jog:line('M13 22h34',red,5)+line('M45 22l11-5m-11 5 10 2',red),
  rain:path('M19 19Q35-9 62 18Z',gold)+line('M40 17l8 24'), 
- camera:path('M14 33h32v19H14Z','#536180')+dot(30,42,8,sky,navy)+dot(41,37,2,white),
+ camera:path('M14 33h32v19H14Z','#536180')+dot(30,42,8,sky,navy)+dot(30,42,5,navy)+dot(28,40,1.8,white)+dot(41,37,2,white),
  sketch:paper+line('M40 47q4-15 8-5l5-3',violet),
  mail:path('M14 34h32v19H14Z',white)+line('M14 34l16 12 16-12','#4584d6'),
- balloon:line('M51 37Q62 33 54 23')+dot(54,14,10,red,navy),
+ balloon:line('M51 37Q62 33 54 23')+dot(54,14,10,red,navy)+line('M48 12q1-4 4-5',white,1.6),
  kite:line('M47 37q16-8 7-14')+path('M53 2l11 9-9 14-9-12Z',gold)+line('M53 2l2 23',red),
  puzzle:path('M42 29h6q4-11 8 0h6v7q-9 3 0 6v8H42Z',violet),
  basket:ball+line('M45 32h18m-9-9v18m-6-15q10 6 0 12',navy,1.5),
  weight:line('M5 16h51',navy,4)+line('M7 9v14M54 9v14',violet,7),
  map:path('M11 34l13 4 12-4 13 4v16l-13-4-12 4-13-4Z','#fef0b6')+line('M17 43l12 3 9-5 6 4','#219f85'),
  fly:wings, magic:line('M45 40l8-18',violet,4)+star,
- gift:path('M13 34h34v20H13Z',red)+line('M30 33v20m-17-13h34',gold,4),
+ gift:path('M13 34h34v20H13Z',red)+line('M30 33v20m-17-13h34',gold,4)+path('M30 34Q12 32 21 26Q26 24 30 34Q34 24 39 26Q48 32 30 34Z',gold,'none'),
  bedtime:cap, light:line('M42 39l14-6',navy,6)+path('M52 31l11-10 4 14-12 1',gold,'none'),
  comb:line('M44 15l15 9m-17-6 3-4m2 7 3-4m2 7 3-4',violet,3),
  brush:line('M29 36h24',red,4)+line('M28 33h10',white,5),
@@ -153,6 +153,51 @@
  '<g class="arm71">'+path('M18 33C11 16 2 24 8 34Q18 44 18 33',skin,'none')+'</g>'+
  '<g class="right71">'+path('M42 33C49 16 58 24 52 34Q42 44 42 33',skin,'none')+'</g>'+cup.replace('#7df1c6',skin)+'</g></g>'
  }
+ // Luz superior izquierda y bordes de color para los accesorios, incluidos los del calendario.
+ const materials=new Map()
+ const defs=svg.querySelector('defs')
+ function material(color){
+ if(materials.has(color))return materials.get(color)
+ const id='mat75'+materials.size
+ const tint=(target,k)=>'rgb('+target.map((end,i)=>{
+ const start=parseInt(color.slice(1+2*i,3+2*i),16)
+ return Math.round(start+(end-start)*k)
+ }).join(',')+')'
+ const light=k=>tint([255,255,255],k),shade=k=>tint([12,36,69],k)
+ const stops=[light(.78),light(.31),color,shade(.33),shade(.18)]
+ defs.insertAdjacentHTML('beforeend','<radialGradient id="'+id+'" cx=".32" cy=".21" r=".86">'+stops.map((c,i)=>'<stop offset="'+[0,.22,.5,.89,1][i]+'" stop-color="'+c+'"/>').join('')+'</radialGradient>')
+ const result={fill:'url(#'+id+')',edge:shade(.46)}
+ materials.set(color,result)
+ return result
+ }
+ function finish(group){
+ if(!group)return
+ for(const el of group.querySelectorAll('path,circle,rect,ellipse')){
+ const attr=k=>el.getAttribute(k)??el.parentElement.getAttribute(k)
+ const raw=attr('fill')
+ const fill=raw==='white'||raw==='#fff'?'#f2faff':raw
+ const stroke=attr('stroke'),w=Number(attr('stroke-width')||1)
+ if(/^#[0-9a-f]{6}$/i.test(fill)){
+ const mat=material(fill)
+ el.setAttribute('fill',mat.fill)
+ if(stroke&&stroke!=='none'){
+ el.setAttribute('stroke',mat.edge)
+ el.setAttribute('stroke-width',Math.min(1.15,w*.51))
+ }
+ }else if((!fill||fill==='none')&&stroke&&stroke!=='none'&&w>=3){
+ // Un trazo fino descentrado da relieve incluso a las barras verticales.
+ const glint=el.cloneNode(false)
+ glint.removeAttribute('class')
+ glint.setAttribute('fill','none')
+ glint.setAttribute('stroke','white')
+ glint.setAttribute('stroke-width',w*.27)
+ glint.setAttribute('opacity','.42')
+ glint.setAttribute('transform','translate('+(-w*.16)+' '+(-w*.16)+')')
+ el.after(glint)
+ }
+ }
+ }
+ for(const item of svg.querySelectorAll('.bed72,.book72,.lens72,.bubble71'))finish(item)
  const models=[model(false),model(true)]
  let lead=Math.random()<.5?0:1,scene=0,meeting=Math.floor(Math.random()*6)
  const duos=['highFive','passBall','shareHeart','relay','danceTogether','stargaze']
@@ -165,12 +210,14 @@
  pair.replaceChildren()
  if(!both){
  bug.innerHTML=models[lead]
+ finish(bug.querySelector(".cup71"))
  if(lead&&name!=='rest'&&name!=='sleep')animate(bug.querySelector('.tail74'),[{transform:'rotate(-10deg)'},{transform:'rotate(13deg)'}],{duration:850})
  return
  }
  // El segundo personaje aparece a la derecha del icono, dentro de la franja superior.
  const art={passBall:dot(65,30,6,paint('pink')),shareHeart:heart,relay:props.sample,stargaze:star}
  pair.innerHTML=models.map((m,i)=>'<g transform="translate('+(i?69:3)+' 6) scale(.87)"><g class="friend74" style="transform-origin:30px 54px">'+m+'</g></g>').join('')+'<g class="shared74">'+(art[name]||'')+'</g>'
+ finish(pair.lastChild)
  const dance=name==='danceTogether',high=name==='highFive'
  pair.querySelectorAll('.friend74').forEach((g,i)=>{
  const sign=i?-1:1
@@ -198,6 +245,12 @@
  const [pose,motionName,face,extra]=acts.get(name)
  pet.dataset.mood=name;pet.dataset.face=face
  layer.innerHTML='<g class="prop72">'+(props[name]||'')+'</g><g class="effect72">'+(effects[name]||'')+'</g>'
+ if(lead&&['scan','goggles','sun'].includes(name)){
+ const visor=path('M17 21Q30 16 43 21L41 31Q30 40 19 31Z',name==='sun'?navy:'#b9f5ff55','#35668c',2)+line('M21 26l4-4m0 6 5-6','#ffffffbc',1.6)
+ layer.firstChild.innerHTML=visor+(name==='scan'?props.scan.slice(glasses.length):'')
+ }
+ if(name==='point'&&lead)layer.querySelector('path').setAttribute('fill','#91c9ff')
+ finish(layer)
  if(name==='rest'||name==='sleep')return
  const target=q=>pet.querySelector(q)
  const fast=['run','jog','skip','dance'].includes(name)
@@ -258,7 +311,7 @@
  let position=null,journey=null,inCalendar=false,arrived=0,calendarDay='',lastScene='',gearName=''
  const flying=['balloon','parachute'],launchers=['rocket','trampoline']
  function accessory(name,art=''){
- if(gearName!==name){gear.innerHTML=art;gearName=name;pet.dataset.gear=name}
+ if(gearName!==name){gear.innerHTML=art;finish(gear);gearName=name;pet.dataset.gear=name}
  gear.removeAttribute('transform')
  gear.removeAttribute('opacity')
  }
