@@ -417,6 +417,7 @@ function install53(m){
 }
 const zero53=new Set(['L',...Object.values(seed53).flat().filter(h=>h.hours===0).map(h=>h.code)])
 function working53(h){
+ if(h.code==="DIS" && h.hours!==0 && h.start && h.end && h.start!==h.end)return true
  return h.hours!==0&&!zero53.has(h.code)
 }
 function overnight53(h){return !!h.start&&h.end<=h.start}
