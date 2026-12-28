@@ -228,7 +228,7 @@ function attr63(d){
  return 'aria-label="'+format(d,{dateStyle:'full'})+(name?' · Festivo · '+name+'" title="'+name:'')+'"'
 }
 
-function openMainCalendar(){reset61();if(page===2)render();else go(2)}
+function openMainCalendar(){reset61();if(page===2)render();else go(2);window.scrollTo(0,0)}
 let cardDay69='',cardWeek69=false,cardMode69=0
 function expand(d){
  if(d||!dlg.open||!cardDay69){

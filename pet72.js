@@ -26,17 +26,7 @@
  const wings=path('M0 34Q13 37 19 50Q3 53 0 34M60 34Q47 37 41 50Q57 53 60 34',white)
  const leaf=path('M52 24Q31 19 38 6Q53 7 52 24Q52 7 65 5Q68 19 52 24',green)
  const shades=path('M12 24H48Q49 36 39 35Q32 35 30 28Q28 35 21 35Q12 35 12 24',navy)+line('M17 29l4-3m15 3 4-3',white,2)
- const dog= `<g class="dog72" stroke="#653b2b" stroke-width="2.8">
- <path d="M52 36Q67 59 92 38" stroke="#bf5f46" fill="none"/>
- <g class="puppy72">
- <path d="M69 40q-13-2-8-12" stroke="#bc713c" stroke-width="5"/>
- <g stroke-width="5"><path class="paw72" d="M73 46v8h3m10-8v8h3"/><path class="paw72 back72" d="M79 46v8h3m9-8v8h3"/></g>
- <rect x="66" y="34" width="28" height="15" rx="8" fill="#eeaa5e"/>
- <g class="sniff72"><path d="M86 41l9-1" stroke="#da4862" stroke-width="5"/>
- <path d="M81 33Q80 18 95 21Q102 21 103 29L110 30Q111 41 94 40Q84 42 81 33Z" fill="#ffd392"/>
- <path d="M84 22Q76 22 76 37Q85 43 89 24Z" fill="#ad633e"/>
- <circle cx="98" cy="28" r="2.5" fill="#342324" stroke="none"/><circle cx="109" cy="31" r="3" fill="#342324" stroke="none"/></g></g></g>`
- const props={dog,
+ const props={
  microscope:line('M47 31C66 28 66 49 52 49M51 49v5M40 55h23',navy,5)+path('M46 20l8 4-8 15-8-4Z',sky)+line('M36 42h16')+dot(55,36,4,gold,navy),
  flask:handle+path('M47 25h9v10l9 16H37l10-16Z',white)+path('M44 43q6 4 14 0l3 6H42Z','#26c9ac','none')+line('M45 25h13'),
  pipette:path('M49 30l9-22 6 3-13 21Z',violet)+line('M50 31l-2 5')+path('M39 48h23v5H39Z',sky),
@@ -120,10 +110,10 @@
  'magic stretch shake happy flash','gift hop zoom wink','flower tilt slide closed','rain sway flip smile fall',
  'music sway lift closed float','dance dance lift happy','sing stretch sip happy float','guitar dance shake closed float',
  'meditate rest lift closed','water tilt sip closed','apple sway sip happy','cap hop flip wink',
- 'dog sway lift smile','coffee sway lift smile','toast tilt sip happy','comb nod slide focus','brush tilt slide smile',
+ 'coffee sway lift smile','toast tilt sip happy','comb nod slide focus','brush tilt slide smile',
  'sun stretch lift wink','jog hop lift happy','chef nod lift happy','lunch sway lift happy slide',
  'tea tilt sip closed float','bedtime nod lift tired','light sway shake focus','sleep rest lift closed',
- 'wake stretch lift tired','point sway lift focus','rest rest lift sad'
+ 'wake stretch lift tired','point sway lift focus','rest rest lift sad','climb sway lift focus','glide rest lift happy','nod73 nod lift closed','wait73 tilt lift tired','look73 sway lift wink'
  ]
  const acts=new Map(routines.map(row=>{const [name,...rest]=row.split(' ');return [name,rest]}))
  let active='',animations=[],moodEnd=0,bag=[],phase='',lastAction='',stop=0
@@ -143,9 +133,9 @@
  const fast=['run','jog','skip','dance'].includes(name)
  const duration=fast?330:1050
  if(name!=='wave')animate(target('.bug71'),[{transform:'none'},{transform:moves[pose]}],{duration})
- if(props[name]&&name!=='dog')animate(target('.prop72'),[{transform:'none'},{transform:motion[motionName]||moves.sway}],{duration:['brush','comb'].includes(name)?350:1300})
+ if(props[name])animate(target('.prop72'),[{transform:'none'},{transform:motion[motionName]||moves.sway}],{duration:['brush','comb'].includes(name)?350:1300})
  if(effects[name]&&name!=='point')animate(target('.effect72'),[{transform:'none',opacity:1},{transform:motion[extra],opacity:extra==='spin'?1:.22}],{duration:900})
- if(['dog','walk','skip','jog','dance','ballet'].includes(name)){
+ if(['walk','skip','jog','dance','ballet'].includes(name)){
  for(const [i,leg] of pet.querySelectorAll('.foot71').entries())animate(leg,[{transform:'rotate(-30deg)'},{transform:'rotate(30deg)'}],{duration:fast?195:320,direction:i?'alternate':'alternate-reverse'})
  }
  if(['cheer','weight','juggle','stretch','dance','fly','ballet','wake'].includes(name)){
@@ -153,11 +143,11 @@
  animate(target('.right71'),[{transform:'rotate(45deg)'},{transform:'rotate(-40deg)'}],{duration})
  }
  if(name==='spin')animate(target('.body71'),[{transform:'rotateY(0)'},{transform:'rotateY(360deg)'}],{duration:1700})
- if(name==='wink')animate(target('.eyes71 ellipse'),[{transform:'scaleY(1)'},{transform:'scaleY(.08)'}],{duration:550})
+ if(name==='wink'||name==='look73')animate(target('.eyes71 ellipse'),[{transform:'scaleY(1)'},{transform:'scaleY(.08)'}],{duration:550})
  if(name==='wake')animate(target('.body71'),[{transform:'translateY(5px) rotate(9deg)'},{transform:'rotate(-6deg)'},{transform:'none'}],{duration:2200,iterations:1})
  }
  const common=routines.slice(0,routines.findIndex(x=>x.startsWith('coffee '))).map(x=>x.split(' ')[0])
- const blocks={morning:['coffee','dog','toast','comb','brush','sun','jog'],day:['dog','sun','chef','lunch','tea'],evening:['dog','tea','light','bedtime','book']}
+ const blocks={morning:['coffee','toast','comb','brush','sun','jog'],day:['sun','chef','lunch','tea'],evening:['tea','light','bedtime','book']}
  function nextAction(period){
  if(period!==phase){bag=[];phase=period;stop=0}
  if(!bag.length){
@@ -172,71 +162,126 @@
  }
  return bag.pop()
  }
- let flight,landAt=0,dest='',lastScroll=0,lastTop=0,fastUntil=0
- let firstInput=0,lastInput=0,wakeAt=0,waveUntil=0,frame=0,moving=false
- let stopIndex=-1,scene='',lastCalendar=null
+ // Accesorios del viaje, independientes de la animación del personaje.
+ const gear=document.createElementNS(svg.namespaceURI,'g')
+ gear.setAttribute('class','travel73')
+ svg.insertBefore(gear,svg.firstChild)
+ const ladder=line('M1 0V110M24 0V110','#754323',4)+line('M1 0V110M24 0V110','#efb55d',2)+Array.from({length:10},(_,i)=>line('M1 '+(5+i*11)+'h23','#b26d31',3.5)+line('M1 '+(4+i*11)+'h23','#ffe39c',1.6)).join('')
+ const canopy=line('M-10 -16L8 25M69-16 53 25M16-16 8 25M43-16 53 25','#365976',1.7)+path('M-11-15Q-7-55 30-55T70-15Q57-26 43-15Q30-26 16-15Q2-26-11-15',red)+path('M16-15Q13-42 30-55Q47-42 43-15Q30-26 16-15',gold)
+ const balloon=line('M29-12L8 25M29-12 53 25','#625577',1.8)+path('M30-9C-5-25-1-67 30-67S64-26 30-9L34-5H26Z',red)+line('M15-43Q14-54 23-57',white,4)
+ const rocket=path('M15 40Q10 14 30-9Q52 14 46 40L57 58 40 52H20L4 58Z',red)+path('M18 45Q11 18 30 5Q49 18 42 45Z',white)+
+ '<g class="flame73">'+path('M18 54Q21 69 30 80Q40 69 42 54Z',gold,'#e96523')+path('M25 54L30 70 36 54',white,'none')+'</g>'
+ const trampoline=line('M4 54l-5 13m56-13 6 13',navy,4)+path('M-6 53Q30 46 66 53Q65 63 30 63T-6 53Z',sky)+line('M-4 53Q30 59 64 53',violet,4)
+ const waitDots=[0,1,2].map(i=>dot(44+i*8,4,2.6,navy)).join('')
+ const header=document.querySelector('header')
  const box=el=>el.getBoundingClientRect()
- const visible=el=>el&&box(el).top>=0&&box(el).bottom<=innerHeight
- function travel(x,y,size,id,hop,instant=false){
- const tx=Math.round(Math.max(0,Math.min(innerWidth-size,x-size/2)))
- const ty=Math.round(Math.max(0,Math.min(innerHeight-size,y-size/2)))
- const key=[tx,ty,size,id].join('/')
- if(dest===key)return
- const old=box(pet)
- const startX=old.x+old.width/2-tx-size/2,startY=old.y+old.height/2-ty-size/2
- const distance=Math.hypot(startX,startY)
- flight?.cancel();moving=false
- pet.style.width=size+'px';pet.style.height=size+'px'
- const end='translate('+tx+'px,'+ty+'px)'
- pet.style.transform=end
- if(dest&&!instant&&!reduce.matches&&distance>4){
- const ms=hop?Math.min(800,310+distance*.65):Math.min(3600,500+distance*3.7)
- const arc=hop?Math.min(65,Math.max(9,distance*.21),ty+startY/2):0
- const transform=(x,y,z)=>end+' translate('+x+'px,'+y+'px) scale('+z+')'
- flight=pet.animate([{transform:transform(startX,startY,old.width/size)},{transform:transform(startX*.5,startY*.5-arc,1.04)},{transform:end}],{duration:ms,easing:'cubic-bezier(.34,0,.2,1)'})
- moving=true;landAt=performance.now()+ms
- flight.onfinish=()=>{moving=false;queue()}
+ const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
+ const ease=x=>x*x*(3-2*x)
+ const mix=(a,b,x)=>a+(b-a)*x
+ const between=(a,b,u,arc=0)=>({x:mix(a.x,b.x,u),y:mix(a.y,b.y,u)-arc*Math.sin(Math.PI*u),size:mix(a.size,b.size,u)})
+ const home=()=>{
+ const b=box(header.querySelector('.flask'))
+ return {x:b.left+b.width/2,y:Math.max(16,b.top-13),size:innerWidth<600?35:40}
  }
- dest=key
+ let firstInput=0,lastInput=0,wakeAt=0,waveUntil=0,frame=0
+ let lastScroll=0,lastTop=0,fastUntil=0,lastActionAt=0
+ let position=null,journey=null,inCalendar=false,arrived=0,calendarDay='',lastScene='',gearName=''
+ const flying=['balloon','parachute'],launchers=['rocket','trampoline']
+ function accessory(name,art=''){
+ if(gearName!==name){gear.innerHTML=art;gearName=name;pet.dataset.gear=name}
+ gear.removeAttribute('transform')
+ gear.removeAttribute('opacity')
  }
- function dateTarget(grid,host){
- const feed=host.querySelector('.scroll61')
- let target=grid.querySelector('[aria-pressed=true]')
- if(feed){
- const offset=feed.scrollTop+Math.min(34,feed.clientHeight*.13)
- const groups=feed.querySelectorAll('.group61')
- const first=Array.from(groups).find(el=>el.offsetTop+el.offsetHeight>offset)
- if(first)target=grid.querySelector('[data-day="'+first.id.slice(4)+'"]')||target
- if(!visible(target)&&first&&visible(first.firstElementChild))return first.firstElementChild
+ function place(p,angle=0){
+ position=p
+ const s=p.size
+ pet.style.width=s+'px';pet.style.height=s+'px'
+ pet.style.transform='translate3d('+Math.round(p.x-s/2)+'px,'+Math.round(p.y-s/2)+'px,0) rotate('+angle+'deg)'
  }
- return target
+ function startTrip(type,to,t){
+ const choices=type==='enter'?flying:launchers
+ const ride=choices[Math.floor(Math.random()*choices.length)]
+ const from=position||home()
+ const distance=Math.hypot(to.x-from.x,to.y-from.y)
+ journey={type,from,to,start:t,ride,duration:type==='enter'?3350:type==='leave'?1900:clamp(550+distance*1.5,560,1250)}
+ pet.dataset.trip=type
  }
- function calendarSpot(host,t,instant){
- const grid=host.querySelector('.dates61')
- if(t<fastUntil&&host===lastCalendar&&!instant)return true
- const target=grid?dateTarget(grid,host):Array.from(host.querySelectorAll('.grid50 .day')).find(el=>visible(el)&&el.classList.contains('today'))||Array.from(host.querySelectorAll('.grid50 .day')).find(visible)
- if(!visible(target))return false
- const b=box(target.querySelector('.num63')||target)
- const size=innerWidth<600?26:34
- const label=target.classList.contains('label61')
- travel(label?b.right-33:b.right+size*.36,label?b.top+12:b.top-size*.29,size,'date',true,instant)
- lastCalendar=host
+ function cancelTrip(){
+ journey=null;accessory('');delete pet.dataset.trip
+ }
+ function animateTrip(t){
+ const {from,to,start,ride,duration,type}=journey
+ const u=clamp((t-start)/duration,0,1)
+ if(u>=1){place(to);cancelTrip();arrived=t;return false}
+ if(type==='enter'){
+ const step={x:from.x+12,y:from.y+clamp((to.y-from.y)*.32,38,104),size:36}
+ if(u<.42){
+ const phase=clamp((u-.09)/.33,0,1)
+ const climb=(Math.floor(phase*6)+ease(phase*6%1))/6
+ const p=between(from,step,climb)
+ p.x+=Math.sin(phase*Math.PI*6)*2
+ const ratio=68/p.size
+ const height=(step.y-from.y+18)*ratio/110
+ act('climb');place(p)
+ accessory('ladder',ladder)
+ gear.setAttribute('transform','translate('+(26+(step.x-p.x)*ratio)+' '+(29+(from.y-p.y)*ratio)+') scale(1 '+height*Math.min(1,u/.09)+')')
+ }else{
+ const v=(u-.42)/.58
+ const p=between(step,to,ease(v),8)
+ p.x+=Math.sin(v*Math.PI*3)*10*(1-v)
+ place(p,Math.sin(v*4*Math.PI)*8*(1-v))
+ act('glide');accessory(ride,ride==='balloon'?balloon:canopy)
+ const scale=Math.min(1,v*7,(1-v)*10)
+ gear.setAttribute('transform','translate(30 5) scale('+scale+') translate(-30 -5)')
+ }
+ }else if(type==='leave'){
+ const spring=ride==='trampoline'
+ const v=clamp((u-.28)/.72,0,1)
+ if(u<.28){
+ act('nod73')
+ place({...from,y:from.y+(spring?6:2)*Math.sin(u/.28*Math.PI*3)})
+ accessory(ride,spring?trampoline:rocket)
+ }else{
+ const p=between(from,to,ease(v),spring?Math.min(105,from.y*.23):0)
+ p.y=Math.max(to.y,p.y)
+ if(spring){accessory('');act('cheer')}
+ else{accessory(ride,rocket);act('glide')}
+ place(p,Math.sin(v*Math.PI)*(spring?360:from.x>to.x?-21:21))
+ }
+ }else{
+ act('walk')
+ const p=between(from,to,ease(u),Math.min(26,Math.abs(from.x-to.x)*.2+8))
+ place(p,Math.sin(4*Math.PI*u)*5)
+ }
+ queue()
  return true
  }
- function bannerSpot(sleep,instant){
- const head=box(document.querySelector('header')),brand=box(document.querySelector('header strong')),logo=box(document.querySelector('.bar>img'))
- const small=innerWidth<600
- const size=small?36:42
- const stay=sleep||stopIndex%5===0
- const sites=[[brand.left+25,18],[logo.left+logo.width*.46,18],[brand.left+brand.width*.59,18],[innerWidth*.26,head.bottom-15],[innerWidth*.78,head.bottom-15]]
- let [x,y]=sites[stay?0:stopIndex%5]
- if(lastAction==='dog'&&!sleep)x=Math.min(x,innerWidth-72)
- const top=stay||stopIndex%5<3
- if(head.bottom<40||top&&head.top< -6){
- travel(innerWidth-24,52,35,'corner',false,instant)
- return
+ function visible(el,host){
+ if(!el)return false
+ const b=box(el),dialog=host.closest('dialog')
+ const top=dialog?box(dialog.querySelector('.sticky57')).bottom:box(header).bottom
+ return b.top>=top&&b.bottom<=(dialog?box(dialog).bottom:innerHeight)
  }
- travel(x,top?head.top+y:y,size,'banner',false,instant)
+ function calendarTarget(host){
+ const grid=host.querySelector('.dates61')
+ const feed=host.querySelector('.scroll61')
+ let target=grid?.querySelector('[aria-pressed=true]'),first
+ if(feed){
+ const offset=feed.scrollTop+Math.min(32,feed.clientHeight*.1)
+ first=Array.from(feed.querySelectorAll('.group61')).find(el=>el.offsetTop+el.offsetHeight>offset)
+ if(first)target=grid?.querySelector('[data-day="'+first.id.slice(4)+'"]')||target
+ }
+ if(!grid){
+ const cells=Array.from(host.querySelectorAll('.grid50 .day')).filter(x=>visible(x,host))
+ target=cells.find(x=>x.classList.contains('today'))||cells[0]
+ }
+ if(!visible(target,host))target=first?.firstElementChild
+ if(!visible(target,host))target=Array.from(host.querySelectorAll('.dates61 button,.label61')).find(x=>visible(x,host))
+ if(!target)return null
+ const b=box(target.querySelector('.num63')||target)
+ const label=target.classList.contains('label61')
+ const size=innerWidth<600?27:34
+ return {x:label?b.right-35:b.right+size*.34,y:label?b.top+12:b.top-size*.3,size,id:target.dataset.day||target.getAttribute('aria-label')||target.textContent}
  }
  function update(instant=false){
  if(document.hidden)return
@@ -246,34 +291,54 @@
  if(!night||t-lastInput>60000)wakeAt=0
  const asleep=night&&!wakeAt
  const host=document.querySelector('dialog[open] .home61')||document.querySelector('main .home61')
- const modal=host?.closest('dialog')
- const container=modal||document.body
- if(container&&pet.parentNode!==container)container.append(pet)
+ const container=host?.closest('dialog')||document.body
+ if(pet.parentNode!==container)container.append(pet)
  const down=!['live','saving'].includes(net.dataset.state)
+ const h=home()
  if(down){
- if(active!=='rest'||instant){
- const b=box(pet);flight?.cancel();moving=false;dest=''
- travel(b.width&&b.x>0?b.x+b.width/2:70,b.y>0?b.y+b.height/2:20,40,'offline',false,true)
- act('rest')
+ cancelTrip();inCalendar=false;place(h);act('rest');return
  }
+ const entering=!!host&&!inCalendar,leaving=!host&&inCalendar
+ inCalendar=!!host
+ if(entering||leaving){
+ cancelTrip()
+ const to=entering?calendarTarget(host):h
+ if(to&&!reduce.matches){
+ if(entering)calendarDay=to.id
+ startTrip(entering?'enter':'leave',to,t)
+ }
+ }
+ if(reduce.matches&&journey)cancelTrip()
+ if(journey&&animateTrip(t))return
+ if(host){
+ if(t<fastUntil&&!instant)return
+ const to=calendarTarget(host)
+ if(!to){place(h);act('evening');return}
+ const changed=calendarDay!==to.id
+ if(changed&&position&&!reduce.matches){
+ calendarDay=to.id
+ startTrip('step',to,t);animateTrip(t);return
+ }
+ calendarDay=to.id;place(to)
+ const wait=(t-arrived)%23000
+ const idle=wait>12500&&wait<16700
+ accessory(idle?'thinking':'',idle?waitDots:'')
+ act(idle?'wait73':wait>19500?'look73':'point')
+ lastScene='calendar'
  return
  }
+ accessory('');place(h)
  const period=hour<10?'morning':hour<17?'day':'evening'
- if(!asleep&&!host&&(t>=moodEnd||phase!==period||scene!=='banner')){
+ if(!asleep&&(t>=moodEnd||phase!==period||lastScene!=='banner')){
  lastAction=nextAction(period);moodEnd=t+10500+Math.random()*7500
- stopIndex=reduce.matches?0:(stopIndex+1)%5
  }
- let tracking=false
- if(host)tracking=calendarSpot(host,t,instant)
- if(!tracking)bannerSpot(asleep||stopIndex<0,instant)
- if(!host)lastCalendar=null
- scene=host?'calendar':asleep?'sleep':'banner'
- const walking=moving&&t<landAt
- const reaction=net.dataset.state==='saving'?'run':asleep?'sleep':
- night&&t-wakeAt<4800?'wake':walking?(lastAction==='dog'&&!host?'dog':'walk'):tracking?'point':
- t<waveUntil?'wave':night?'bedtime':host?'evening':lastAction||'wave'
- act(reaction)
+ lastScene=asleep?'sleep':'banner'
+ act(net.dataset.state==='saving'?'run':asleep?'sleep':night&&t-wakeAt<4800?'wake':t<waveUntil?'wave':night?'bedtime':lastAction||'wave')
  }
+ new ResizeObserver(()=>{
+ document.documentElement.style.setProperty('--bar73',Math.ceil(box(header).height)+'px')
+ queue()
+ }).observe(header)
  function queue(){
  if(!frame)frame=requestAnimationFrame(()=>{frame=0;update()})
  }

@@ -771,16 +771,45 @@ body:has(.loading) #pet72,#pet72:not([data-mood]){visibility:hidden}
 @media(max-width:600px){header{padding:24px 0 20px}.bar>img{width:38vw}.dates61{row-gap:7px}}
 @media(max-width:355px){header .bar>img{width:33vw}}
 @media(prefers-reduced-motion:reduce){#pet72 svg *,#net:after{animation:none!important;transition:none!important}}
-#pet72 .puppy72{animation:puppy72 .6s ease-in-out infinite}
-#pet72 .paw72{transform-origin:80px 46px;animation:paws72 .3s ease-in-out alternate infinite}
-#pet72 .back72{animation-direction:alternate-reverse}
-#pet72 .sniff72{transform-origin:90px 39px;animation:sniff72 6s ease-in-out infinite}
-@keyframes puppy72{50%{transform:translateY(-2px)}}
-@keyframes paws72{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
-@keyframes sniff72{65%,95%{transform:rotate(0)}72%,87%{transform:rotate(45deg)}79%{transform:rotate(32deg)}}
 #pet72 .eyes71 ellipse{transform-box:fill-box;transform-origin:center}
-#pet72[data-mood=dog] .right71{transform:rotate(35deg)}
 #pet72[data-mood=point] .arm71{opacity:0}
 #pet72[data-mood=wake] .tired72{animation:tired72 1.5s ease-in-out infinite}
 @keyframes tired72{50%{transform:translateY(2px)}}
 @media(prefers-reduced-motion:reduce){#net:after{opacity:.2}}
+
+/* Una sola superficie para la marca y la navegación. */
+header{position:sticky;top:0;z-index:9;padding:23px 0 4px;background:#f8fbff;box-shadow:0 3px 12px #234c8508}
+header .microflora{inset:0;background:linear-gradient(110deg,#f7fbff,#fff 48%,#f4fbfb)}
+header .bar nav button:not(.active){background:transparent}
+header .bar nav button{justify-content:center;text-align:center;align-items:center;margin:0;line-height:1.2}
+header .bar nav button:hover{background:#e9f1ff}
+header .bar .signal70{transform:translateY(1.5px)}
+#net:before,#net:after{width:6px;height:6px}
+html{scroll-padding-top:calc(var(--bar73,110px) + 10px)}
+main .rail61{top:calc(var(--bar73,110px) + 10px)}
+#pet72{z-index:11}
+#pet72 .travel73{pointer-events:none}
+#pet72[data-mood=point] .effect72{animation:tap73 1.6s ease-in-out infinite}
+#pet72[data-mood=climb] .arm71{animation:wave71 .45s ease-in-out infinite}
+#pet72[data-mood=glide] .arm71{transform:rotate(35deg)}
+#pet72[data-mood=glide] .right71{transform:rotate(-40deg)}
+#pet72 .flame73{animation:flame73 .12s alternate infinite;transform-origin:30px 53px}
+@keyframes tap73{50%{transform:translate(-38px,5px)}}
+@keyframes flame73{to{transform:scaleY(.55)}}
+@media(max-width:760px){
+ header{padding:22px 0 5px}
+ header .bar{gap:6px;padding:6px 0}
+ header .bar nav{display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;align-items:stretch}
+ header .bar nav button{min-height:37px;width:100%;padding:5px 1px;gap:4px;font-size:clamp(10px,2.75vw,12px);border-radius:14px;flex-direction:row}
+ header .bar nav button svg{width:15px;height:16px;flex:none}
+ header .bar nav button:last-child svg{width:19px;height:19px}
+}
+@media(max-width:390px){
+ header .bar nav button{flex-direction:column;gap:2px;min-height:42px;padding:4px 0}
+}
+@media(max-height:480px) and (orientation:landscape){
+ header .bar{padding:2px 0;gap:1px}
+ header .bar nav{display:flex;gap:3px}
+ header .bar nav button{font-size:10px;width:auto;padding:4px}
+ header .bar>img{width:110px}
+}
