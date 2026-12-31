@@ -945,7 +945,10 @@ let chartMonth=month
 render()
 
 let dirty=false
-document.addEventListener('input',()=>{dirty=true;window.dirtyLocal=true})
+document.addEventListener('input',event=>{
+ if(event.target.closest('.home61'))return
+ dirty=true;window.dirtyLocal=true
+})
 window.afterSave=()=>{
  if(delivering34){delivering34=false;clearDelivery34()}
  dirty=false;window.dirtyLocal=false
@@ -1162,7 +1165,13 @@ function clockFace(){
 }
 function tickClock(){
  if(page===0||page===4)updatePM57()
- if(window.serverMillis&&now().slice(0,10)!==today&&!dlg.open&&!document.body.inert&&!document.hidden&&!window.dirtyLocal){location.reload();return}
+ if(window.serverMillis&&now().slice(0,10)!==today&&!document.body.inert&&!document.hidden){
+ // Dialogs with editable data must not be destroyed on rollover.
+ const editing=dlg.open&&dlg.querySelector('form,input,textarea,[contenteditable=true]')
+ if(!editing&&(!window.dirtyLocal||[2,3,5].includes(page)&&!Object.values(drafts).some(v=>Object.values(v).some(Boolean))&&!turnDraft.length)){
+ location.reload();return
+ }
+ }
  const host=$('#colClock')
  if(!host)return
  const ms=window.serverMillis?.()

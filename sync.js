@@ -2,26 +2,53 @@ import {app} from './firebase-config.js'
 import {initializeFirestore,collection,doc,runTransaction,serverTimestamp,onSnapshot} from 'firebase/firestore'
 
 const info=document.querySelector('#info')
-let anchor,refreshing=false
+let anchor,refreshing=false,lastAttempt=-Infinity
 window.serverMillis=()=>anchor?anchor.epoch+performance.now()-anchor.tick:null
 async function syncTime(){
  if(refreshing)return
  refreshing=true
+ lastAttempt=performance.now()
+ try{
+ // readTime is the current server instant, independent of the last record change.
+ const db='projects/'+app.options.projectId+'/databases/(default)/documents'
+ const start=performance.now()
+ const res=await fetch('https://firestore.googleapis.com/v1/'+db+':batchGet',{
+ method:'POST',cache:'no-store',signal:AbortSignal.timeout(6000),
+ headers:{'Content-Type':'application/json'},
+ body:JSON.stringify({documents:[db+'/labturno/directo/registros/config'],mask:{fieldPaths:['saved']}})
+ })
+ if(!res.ok)throw Error()
+ const epoch=Date.parse((await res.json())[0]?.readTime)
+ if(!Number.isFinite(epoch))throw Error()
+ anchor={epoch,tick:(start+performance.now())/2}
+ }catch{
  try{
  const start=performance.now()
  const res=await fetch('mark.svg?time='+crypto.randomUUID(),{method:'HEAD',cache:'no-store',signal:AbortSignal.timeout(6500)})
- const end=performance.now(),epoch=Date.parse(res.headers.get('date'))
- if(res.ok&&Number.isFinite(epoch)&&Number.isFinite(Number(res.headers.get("age")||0)))anchor={epoch:epoch+500+1000*Number(res.headers.get('age')||0),tick:(start+end)/2}
- }catch{}finally{refreshing=false}
+ const end=performance.now(),dates=res.headers.get('date')?.match(/[^,]+?GMT/g)
+ const epoch=Date.parse(dates?.at(-1)),age=Number(res.headers.get('age')||0)
+ const corrected=epoch+500+1000*age
+ if(res.ok&&Number.isFinite(corrected)&&(!anchor||corrected>=window.serverMillis()-1500))anchor={epoch:corrected,tick:(start+end)/2}
+ }catch{}
+ }finally{refreshing=false}
 }
 const firstClock=syncTime()
-setInterval(syncTime,300000)
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncTime()})
-window.addEventListener('online',syncTime)
+setInterval(()=>{if(!document.hidden)syncTime()},1800000)
+// Use local time differences only to detect a suspended monotonic clock.
+let lastWall=Date.now(),lastTick=performance.now()
+function resumeClock(event){
+ const wall=Date.now(),tick=performance.now()
+ const suspended=Math.abs((wall-lastWall)-(tick-lastTick))>2500
+ lastWall=wall;lastTick=tick
+ if(!document.hidden&&(suspended||event?.type==='online'||event?.persisted||event&&tick-lastAttempt>60000))syncTime()
+}
+setInterval(resumeClock,5000)
+document.addEventListener('visibilitychange',resumeClock)
+for(const type of ['online','pageshow','focus'])window.addEventListener(type,resumeClock)
 
 function startApp(){
  const script=document.createElement('script')
- script.src='main.js?v=lab73'
+ script.src='main.js?v=lab81'
  script.onload=()=>window.retryRemote47?.()
  script.onerror=()=>info.textContent='No se pudo cargar LabTurno. Recarga la página.'
  document.body.append(script)

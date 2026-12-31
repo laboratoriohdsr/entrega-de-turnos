@@ -235,6 +235,15 @@ function logWork(i,k,key='',quick=false,initial=quick?today:workDate()){
  showCount()
  for(const group of f.querySelectorAll('.choices28')){
  group.dataset.selected=group.querySelector(':checked')?.value||''
+ const reading=group.closest('.line28').querySelector('input[type=number]')
+ if(reading&&!reading.disabled){
+ const check=group.querySelector('input[value="X"]')
+ reading.addEventListener('input',()=>{
+ check.checked=reading.value!==''&&reading.validity.valid&&Number.isFinite(reading.valueAsNumber)
+ group.dataset.selected=group.querySelector(':checked')?.value||''
+ showCount()
+ })
+ }
  group.addEventListener('click',event=>{
  const input=event.target
  if(input.type!=='radio')return
