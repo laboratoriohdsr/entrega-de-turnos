@@ -770,7 +770,7 @@ body:has(.loading) #pet72,#pet72:not([data-mood]){visibility:hidden}
 @keyframes bed72{from{transform:translateY(10px);opacity:0}}
 @media(max-width:600px){header{padding:24px 0 20px}.bar>img{width:38vw}.dates61{row-gap:7px}}
 @media(max-width:355px){header .bar>img{width:33vw}}
-@media(prefers-reduced-motion:reduce){#pet72 svg *,#net:after{animation:none!important;transition:none!important}}
+@media(prefers-reduced-motion:reduce){#net:after{animation:none!important;transition:none!important}}
 #pet72 .eyes71 ellipse{transform-box:fill-box;transform-origin:center}
 #pet72[data-mood=point] .arm71{opacity:0}
 #pet72[data-mood=wake] .tired72{animation:tired72 1.5s ease-in-out infinite}
@@ -822,3 +822,4 @@ header .bar nav button:not(.active){background:#f2f4f7}
 #pet72[data-mood=sleep] .bed72{display:none}
 #pet72[data-mood=sleep] .body71{transform:none}
 main.wrap .home61{width:100%;max-width:none}
+#pet72[data-motion=reduced] svg *{animation:none!important;transition:none!important}

@@ -1,7 +1,11 @@
 // Mascota original de LabTurno. No lee nombres, textos ni resultados clínicos.
 (()=>{
  const pet=document.querySelector('#pet72'),net=document.querySelector('#net')
- const svg=pet.querySelector('svg'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const svg=pet.querySelector('svg'),systemMotion=matchMedia('(prefers-reduced-motion: reduce)')
+ const motionKey='labturno.motion82'
+ let motionMode='system'
+ try{motionMode=localStorage.getItem(motionKey)||'system'}catch{}
+ const reduce={get matches(){return motionMode==='reduced'||(motionMode!=='full'&&systemMotion.matches)}}
  const layer=document.createElementNS(svg.namespaceURI,'g')
  svg.append(layer)
  const path=(d,c='none',stroke='#183b61',w=2.4)=>`<path d="${d}" fill="${c}" stroke="${stroke}" stroke-width="${w}"/>`
@@ -372,8 +376,8 @@
  function visible(el,host){
  if(!el)return false
  const b=box(el),dialog=host.closest('dialog')
- const top=dialog?box(dialog.querySelector('.sticky57')).bottom:box(header).bottom
- return b.top>=top&&b.bottom<=(dialog?box(dialog).bottom:innerHeight)
+ const top=dialog?(dialog.querySelector('.sticky57')?.getBoundingClientRect().bottom??box(dialog).top):box(header).bottom
+ return b.width>0&&b.height>0&&b.top>=top&&b.bottom<=(dialog?box(dialog).bottom:innerHeight)
  }
  function calendarTarget(host){
  const grid=host.querySelector('.dates61')
@@ -468,6 +472,10 @@
  if(entering||leaving){
  cancelTrip()
  const to=entering?calendarTarget(host):h
+ if(entering&&!to){
+ // Reintentar cuando ya estén visibles los días, sin consumir el viaje de entrada.
+ inCalendar=false;place(h);act('evening');return
+ }
  if(to&&!reduce.matches){
  if(entering)calendarDay=to.id
  startTrip(entering?'enter':'leave',to,t)
@@ -502,6 +510,35 @@
  lastScene=night?'sleep':'banner'
  act(net.dataset.state==='saving'?'run':asleep?'sleep':night&&t-wakeAt<4800?'wake':t<waveUntil?'wave':night?'bedtime':lastAction||'wave')
  }
+ function applyMotion(){
+ pet.dataset.motion=reduce.matches?'reduced':'full'
+ cancelTrip();stroll=null;nextWalk=0;station=0
+ inCalendar=false;active='';place(home());queue()
+ }
+ const flask=header.querySelector('.flask')
+ flask.removeAttribute('aria-hidden')
+ flask.setAttribute('role','button')
+ flask.setAttribute('aria-label','Animaciones de la mascota')
+ flask.title='Animaciones de la mascota'
+ flask.tabIndex=0
+ flask.style.cursor='pointer'
+ flask.addEventListener('keydown',e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();flask.click()}
+ })
+ flask.addEventListener('click',()=>{
+ if(typeof window.modal!=='function')return
+ window.modal('Animaciones de la mascota',
+ '<p>Solo en este navegador. El sistema '+(systemMotion.matches?'pide reducir':'permite')+' las animaciones.</p>'+
+ '<div class="tabs">'+[['full','Activar animaciones'],['system','Usar ajuste del sistema'],['reduced','Reducir movimiento']].map(([key,label])=>
+ '<button type="button" data-motion82="'+key+'" aria-pressed="'+(key===motionMode)+'" class="'+(key===motionMode?'primary':'soft')+'">'+label+'</button>').join('')+'</div>')
+ for(const button of document.querySelectorAll('dialog [data-motion82]'))button.onclick=()=>{
+ motionMode=button.dataset.motion82
+ try{localStorage.setItem(motionKey,motionMode)}catch{}
+ button.closest('dialog').close();applyMotion()
+ }
+ })
+ systemMotion.addEventListener('change',()=>{if(motionMode==='system')applyMotion()})
+ pet.dataset.motion=reduce.matches?'reduced':'full'
  new ResizeObserver(()=>{
  document.documentElement.style.setProperty('--bar73',Math.ceil(box(header).height)+'px')
  queue()
